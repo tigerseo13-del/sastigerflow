@@ -439,6 +439,9 @@ ul{list-style:none}
 .pltrow a i{font-style:normal;font-size:.95rem}
 .pltrow a.on{border-color:#1E3350;background:#EEF1F6;color:#1E3350}
 .pltrow a.more{padding:6px 11px;color:var(--muted)}
+.st-badge.sb-new{background:#EEF1F6;color:#1E3350}
+.rb2new{margin-top:14px;background:#F6F7F9;border-radius:11px;padding:10px 12px;font-size:.78rem;font-weight:600;color:var(--ink-2);line-height:1.45}
+.rb2btn{width:100%;margin-top:8px;justify-content:center}
 /* fiche simplifiée */
 .fdots{position:relative;flex:none}
 .fdb{font-size:1rem!important;line-height:1;padding:5px 10px!important}
@@ -1087,12 +1090,15 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
   function actifs(pl){ return ((pl || {}).postes || []).filter(function(x){ return !x.retire; }); }
   function retires(pl){ return ((pl || {}).postes || []).filter(function(x){ return !!x.retire; }); }
   /* le libellé du statut SUIT le type : capture (mécanique), grignotage (monitoring) */
+  /* 02/12 (patron : « tu poses le poste, c'est écrit RAS ») : un poste jamais relevé = « Nouveau » */
+  function jamaisReleve(x){ return (x.hist || []).length > 0 && (x.hist || []).every(function(h){ return /^Poste installé|^Photo/.test(String(h[1] || "")); }); }
   function stLbl(x){
     if(x.retire) return "Retiré le " + x.retire;
+    if(jamaisReleve(x) && x.statut !== "alerte") return "Nouveau";
     if(x.statut === "conso") return x.type === "mec" ? "Capture" : x.type === "mon" ? "Grignotage" : "Consommation";
     return LBL2[x.statut] || x.statut;
   }
-  function stCls(x){ return x.retire ? "sb-ret" : SB2[x.statut]; }
+  function stCls(x){ return x.retire ? "sb-ret" : (jamaisReleve(x) && x.statut !== "alerte") ? "sb-new" : SB2[x.statut]; }
   /* la TENDANCE : consommation OU grignotage lus dans l'historique */
   function consoSerie(x){
     var out = [];
@@ -1461,9 +1467,11 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
   function relB2(x){
     var H0 = (x.hist || [])[0] || [], auj = aujFR();
     var fait = x.releve === auj && H0[0] === auj && !/^Poste installé|^Photo/.test(String(H0[1] || ""));
+    if(jamaisReleve(x)) return '<div class="rb2new">Posé le ' + esc(((x.hist || []).filter(function(h){ return /^Poste installé/.test(String(h[1] || "")); })[0] || [""])[0]) + ' — pas encore relevé. Le 1er relevé se fait au prochain passage.</div>'
+      + '<button class="btn outline rb2btn" onclick="plRelever()">Saisir un relevé</button>';
     if(fait) return '<div class="rb2done"><span>\u2713 Relevé aujourd\'hui : <b>' + esc(String(H0[1] || "").split(" — ")[0]) + '</b></span><a onclick="plRelever()">Modifier</a></div>';
     var autre = x.type === "pa" || x.type === "mon" || !x.type ? "Consommé" : x.type === "mec" ? "Capture" : "Captures";
-    return '<div class="rb2q">Relevé d\'aujourd\'hui</div>'
+    return '<div class="rb2q">Saisir un relevé</div>'
       + '<button class="rb2ras" onclick="plRasDirect()">\u2713 RAS — rien à signaler</button>'
       + '<div class="rb2alt"><a onclick="plRelever();' + ((x.type === "pa" || !x.type) ? 'setTimeout(function(){if(window.plRelC)plRelC(\'conso\')},30)' : '') + '">' + autre + '</a><a onclick="plNonAccDirect()">Non accessible</a></div>';
   }
@@ -1540,7 +1548,8 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       if(poseD) gris.push("posé le " + esc(poseD));
       var opA = (cur().actions || []).filter(function(a){ return a.poste === x.id && a.st !== "faite"; });
       if(td) gris.push((td.k === "up" ? "en hausse" : td.k === "down" ? "en baisse" : "stable") + " " + FL[td.k]);
-      corps = '<div class="fbig"><div><small>Dernière relève</small><b>' + esc(x.releve || "jamais") + '</b></div><div><small>' + tC + '</small><b style="color:' + cC + '">' + vC + '</b></div></div>'
+      var jr = jamaisReleve(x);
+      corps = '<div class="fbig"><div><small>Dernière relève</small><b>' + (jr ? "—" : esc(x.releve || "jamais")) + '</b></div><div><small>' + tC + '</small><b style="color:' + cC + '">' + (jr ? "—" : vC) + '</b></div></div>'
         + (gris.length ? '<div class="fgris">' + gris.join(" \u00b7 ") + '</div>' : "")
         + (toxAlerte(cur(), x) ? '<div class="ftxal">\u2620 Poste toxique dans une zone « sans toxique » — passez-le en non toxique ou déplacez-le.</div>' : "")
         + (opA.length ? '<div class="fact">' + opA.map(function(a){ return '<div><b>Action ouverte</b> ' + esc(a.txt) + '</div>'; }).join("") + '</div>' : "")
