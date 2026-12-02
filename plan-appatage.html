@@ -340,6 +340,36 @@ ul{list-style:none}
 .plmini span{color:var(--muted);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .plmini span:hover{color:var(--ink-2)}
 .plmini .danger{color:#B3261E}
+/* 02/12 (audit ergonomie) */
+.wrap.real{grid-template-columns:1fr}
+.wrap.real .detail{display:none}
+.wrap.real.open{grid-template-columns:1fr 340px}
+.wrap.real.open .detail{display:block}
+.detail{position:relative}
+.plclose{position:absolute;right:10px;top:10px;width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--muted);cursor:pointer;font-size:.8rem;z-index:2}
+.plclose:hover{color:var(--ink)}
+.wrap.real .detail .d-head{padding-right:30px}
+.d-head .st-badge{white-space:nowrap}
+.wrap.real .detail .d-head .plcorr{margin-right:4px}
+.pltodo{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:0 0 11px}
+.pltodo .lb{font-size:.7rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-right:3px}
+.pltodo a{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--line);border-radius:20px;padding:4px 11px 4px 4px;font:700 .76rem Inter,sans-serif;color:var(--ink-2);cursor:pointer;background:#fff}
+.pltodo a b{width:22px;height:22px;border-radius:7px;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:.7rem}
+.pltodo a.r{border-color:#F5B5AE;background:#FFF6F5;color:#B42318}
+.pltodo a.o{border-color:#F7D49B;background:#FFF9EE;color:#9A5B00}
+.pltodo a:hover{box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.pltodo .ok{font-size:.78rem;font-weight:700;color:#0F6B3F}
+.wrap.real .rview{max-height:640px}
+.plmini .plmenu{display:inline-flex;gap:14px;margin-left:auto}
+.plmini .plmenu[hidden]{display:none}
+.plmini .plmenu:not([hidden]) + .plmore{margin-left:0}
+.legend span[data-f]{white-space:nowrap}
+@media(max-width:760px){
+  #btn-qr,#btn-pdf{font-size:0;padding:10px 12px;gap:0}
+  #btn-qr svg,#btn-pdf svg{width:18px;height:18px;margin:0}
+  .head .actions{flex-wrap:nowrap;gap:8px}
+  .head .actions #btn-add{flex:1}
+}
 .rel3{display:flex;gap:7px}
 .rel3 a{flex:1;border:1.5px solid var(--line);border-radius:12px;padding:10px 2px;text-align:center;font:700 .76rem Inter,sans-serif;color:var(--ink-2);cursor:pointer;user-select:none}
 .rel3 a i{display:block;font-style:normal;font-size:1.15rem;margin-bottom:3px}
@@ -679,6 +709,7 @@ body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}b
         <!-- 27/08 (GO plan réel) : le fond est LA photo/scan du client, les
              postes sont posés en FRACTIONS (x,y de 0 à 1) — ils survivent au
              zoom, au téléphone et même à un changement de fond. -->
+        <div class="pltodo" id="pltodo" hidden></div>
         <div class="plguide" id="plguide" hidden></div>
         <div class="rview" id="rview" hidden><div class="plzoom"><button onclick="plZ(1)" title="Zoomer">+</button><button onclick="plZ(-1)" title="Reculer">−</button><button onclick="plZ(0)" title="Vue entière">⛶</button></div><div class="rin" id="rin"><img id="rimg" alt="Plan du site"><div id="rdots"></div></div></div>
         <button class="plvide" id="plvide" hidden onclick="document.getElementById('pl-file').click()">
@@ -690,10 +721,10 @@ body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}b
         <div class="plsans" id="plsans" hidden>Pas d'image du local ? <a onclick="plSansPlan()">Commencer sans plan</a> — une grille vide, tu poses les postes dessus et tu ajoutes le vrai plan plus tard.</div>
 
         <div class="legend">
-          <span data-f="ok" onclick="plLegF(this)" title="Ne montrer que ces postes"><i class="pastille" style="background:var(--green)"></i>Poste rongeurs — RAS</span>
-          <span data-f="conso" onclick="plLegF(this)" title="Ne montrer que ces postes"><i class="pastille" style="background:#E8930C"></i>Consommation / capture constatée</span>
-          <span data-f="alerte" onclick="plLegF(this)" title="Ne montrer que ces postes"><i class="pastille" style="background:var(--red)"></i>À remplacer / manquant</span>
-          <span data-f="div" onclick="plLegF(this)" title="Ne montrer que ces postes"><i class="pastille" style="background:var(--blue)"></i>DEIV (désinsectiseur UV)</span>
+          <span data-f="ok" onclick="plLegF(this)" title="Ne montrer que ces postes"><i class="pastille" style="background:var(--green)"></i>RAS</span>
+          <span data-f="conso" onclick="plLegF(this)" title="Ne montrer que ces postes"><i class="pastille" style="background:#E8930C"></i>Consommation</span>
+          <span data-f="alerte" onclick="plLegF(this)" title="Ne montrer que ces postes"><i class="pastille" style="background:var(--red)"></i>À remplacer</span>
+          <span data-f="div" onclick="plLegF(this)" title="Ne montrer que ces postes"><i class="pastille" style="background:var(--blue)"></i>DEIV</span>
         </div>
 
         <div class="zoom">
@@ -1035,8 +1066,11 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
         var nbSites = demo ? 2 : Object.keys(lireP()).filter(function(k){ return nomDe(k).client === cl; }).length;
         sl.style.display = nbSites < 2 ? "none" : ""; }
       var rs = document.querySelector(".relstats");
-      if(rs) rs.style.display = (!demo && !actifs(pl).some(function(x){ return (x.hist || []).length > 1; })) ? "none" : "";
-      var wr = document.querySelector(".wrap"); if(wr) wr.classList.toggle("pose", enPose && BULLE());
+      /* 02/12 (audit ergonomie) : les compteurs doublaient les filtres du registre → masqués hors démo */
+      if(rs) rs.style.display = demo ? "" : "none";
+      var wr = document.querySelector(".wrap"); if(wr){ wr.classList.toggle("pose", enPose && BULLE());
+        /* le plan prend toute la largeur ; la fiche ne s'ouvre à droite que si un poste est sélectionné */
+        wr.classList.toggle("real", !demo); wr.classList.toggle("open", !demo && !enPose && (!!SELID || PENDNIV || (!!PENDING && !BULLE()))); }
     })();
     $("rview").classList.toggle("arm", !demo && (ADD || !!MOVE));
     var gd = $("plguide");
@@ -1069,14 +1103,14 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     var ri = retardInfo(pl); window.PLFRQ = ri.f || 30; window.plPaint = paint; window.tst = window.tst || tst; window.tstU = window.tstU || tstU;
     var derniere = act.map(function(x){ var d = dParse(x.releve); return d ? d.getTime() : 0; }).sort().reverse()[0];
     $("pl-titre").textContent = "Plan d'appâtage — " + (n.site || n.client);
-    var sub = n.client + (act.length ? " · " + act.length + " poste" + (act.length > 1 ? "s" : "") + " en service" + (ret.length ? " · " + ret.length + " retiré" + (ret.length > 1 ? "s" : "") : "") + (derniere ? " · dernière relève le " + FDC(new Date(derniere)) : "") : " · aucun poste pour l'instant");
+    var sub = (act.length ? act.length + " poste" + (act.length > 1 ? "s" : "") + " en service" + (ret.length ? " · " + ret.length + " retiré" + (ret.length > 1 ? "s" : "") : "") + (derniere ? " · dernière relève le " + FDC(new Date(derniere)) : "") : "aucun poste pour l'instant");
     $("pl-sub").innerHTML = esc(sub) + (act.length
       ? (ri.retard ? ' <span class="plret ko">Relevé en retard de ' + ri.retard + ' j</span>'
         : (ri.ech ? ' <span class="plret ok">prochain avant le ' + FDC(ri.ech) + '</span>' : ""))
         + ' <label class="plfq" title="Changer la fréquence de relevé">relevé tous les <select onchange="plFreq(this.value)">' + [30, 45, 60, 90, 180].map(function(v){ return '<option value="' + v + '"' + (v === ri.f ? " selected" : "") + '>' + v + '</option>'; }).join("") + '</select> jours</label>'
       : "");
-    $("pl-bar").innerHTML = esc(n.site || n.client) + (fonds.length
-      ? ' · plan du client<span class="plpw"><span class="plchg" onclick="plPlus(event)" title="Pièces du site, image du plan, pivoter">\u2699 Réglages du plan</span>'
+    $("pl-bar").innerHTML = (n.site ? esc(n.site) + " · " : "") + "Plan du site" + (fonds.length
+      ? '<span class="plpw"><span class="plchg" onclick="plPlus(event)" title="Pièces du site, image du plan, pivoter">\u2699 Réglages du plan</span>'
         + '<span class="plplus" id="plplus"' + (window.PLPLUS ? "" : " hidden") + ' onclick="event.stopPropagation()">'
         + '<a onclick="plPlusFerme();document.getElementById(\'pl-file\').click()"><b>Remplacer l\'image du plan' + (fonds.length > 1 ? " (" + esc((fonds[NIV] || {}).nom || "") + ")" : "") + '</b><small>les postes restent en place</small></a>'
         + '<a onclick="plPlusFerme();plPiecesEdit()"><b>Pièces du site</b><small>' + ((pl.pieces && pl.pieces.length) ? esc(pl.pieces.slice(0, 3).join(", ")) + (pl.pieces.length > 3 ? "…" : "") : "les nommer pour poser plus vite") + '</small></a>'
@@ -1087,7 +1121,19 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     /* 02/12 : la légende sert de filtre, les compteurs suivent le filtre en cours */
     document.querySelectorAll(".legend span[data-f]").forEach(function(l9){ l9.classList.toggle("on", window.PLFILT === l9.getAttribute("data-f")); });
     document.querySelectorAll(".relstats .rs").forEach(function(r9){ r9.classList.toggle("on", !!window.PLFILT && window.PLFILT !== "tous" && r9.classList.contains(window.PLFILT)); });
-    $("pl-reg").textContent = "Registre des postes — " + (n.site || n.client) + (derniere ? " · relève du " + FDC(new Date(derniere)) : "");
+    (function(){
+      var td = $("pltodo"); if(!td) return;
+      if(demo || !fonds.length || ADD || PENDING || MOVE || PIECES){ td.hidden = true; return; }
+      var frq = ri.f || 60, L = [];
+      act.forEach(function(x){
+        var why = x.statut === "alerte" ? "À remplacer" : "";
+        if(!why){ var d0 = dParse(x.releve); if(!d0 || (Date.now() - d0.getTime()) / 864e5 > frq) why = "À relever"; }
+        if(why) L.push('<a class="' + (why === "À remplacer" ? "r" : "o") + '" onclick="plSelNiv(\'' + esc(x.id) + '\',' + (x.niv || 0) + ')"><b style="background:' + HEX2[x.statut] + '">' + esc(numDe(x)) + '</b>' + why + (x.zone ? ' · ' + esc(String(x.zone).split(/\s[—-]\s/)[0]) : "") + '</a>');
+      });
+      td.hidden = !act.length;
+      td.innerHTML = L.length ? '<span class="lb">À traiter</span>' + L.join("") : '<span class="ok">\u2713 Rien à traiter : tous les postes sont à jour</span>';
+    })();
+    $("pl-reg").textContent = "Registre des postes" + (derniere ? " · dernière relève le " + FDC(new Date(derniere)) : "");
     $("rs-tot").textContent = act.length;
     $("rs-ok").textContent = act.filter(function(x){ return x.statut === "ok"; }).length;
     $("rs-conso").textContent = act.filter(function(x){ return x.statut === "conso"; }).length;
@@ -1127,8 +1173,8 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
   /* 29/08 : la synthèse des passages — mêmes textes d'hist que la tendance */
   function synthVal(t, ty){
     var m = /(?:Consommation|Grignotage) (\d+) ?%/.exec(t); if(m) return {v: +m[1], aff: m[1] + " %"};
-    m = /^(\d+) capture/.exec(t); if(m) return {v: Math.min(100, +m[1] * 10), aff: m[1] + " c."};
-    if(/^RAS/.test(t)) return {v: 0, aff: (ty === "div" || ty === "eko") ? "0 c." : "RAS"};
+    m = /^(\d+) capture/.exec(t); if(m) return {v: Math.min(100, +m[1] * 10), aff: m[1] + (+m[1] > 1 ? " captures" : " capture")};
+    if(/^RAS/.test(t)) return {v: 0, aff: (ty === "div" || ty === "eko") ? "0 capture" : "RAS"};
     if(/Capture constat/.test(t)) return {v: 60, aff: "capt."};
     return null;
   }
@@ -1142,7 +1188,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     var dates = Object.keys(dset).sort(function(a, b){
       return a.split("/").reverse().join("") < b.split("/").reverse().join("") ? -1 : 1;
     }).slice(-6);
-    if(dates.length < 2 || !act.length){ card.hidden = true; return; }
+    if(dates.length < 3 || !act.length){ card.hidden = true; return; }
     card.hidden = false;
     $("synthead").innerHTML = "<tr><th>N°</th><th>Emplacement</th>" + dates.map(function(d){ return "<th>" + esc(d.slice(0, 5)) + "</th>"; }).join("") + "</tr>";
     $("synthbody").innerHTML = act.map(function(p){
@@ -1171,7 +1217,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       if(!x){ SELID = ""; box.innerHTML = DEMO_EMPTY; return; }
       html = fiche(x);
     }
-    box.innerHTML = html;
+    box.innerHTML = (MODE && !PENDING && !PENDNIV && SELID ? '<button class="plclose" title="Fermer" onclick="plFerme()">\u2715</button>' : "") + html;
     if(PENDING && !PENDNIV){ var zf0 = $("pf-zone"); if(zf0){ try{ zf0.focus({preventScroll: true}); }catch(e){ zf0.focus(); }
       zf0.onkeydown = function(ev){ if(ev.key === "Enter"){ ev.preventDefault(); plNewSave(); } }; } }
     if(window.matchMedia("(max-width:980px)").matches){
@@ -1238,12 +1284,12 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       /* 02/12 (patron : « modifier ou relever, c'est dur à comprendre » → design A) :
          UN seul bouton orange, « Corriger » devient un crayon dans l'en-tête. */
       + '<div class="d-actions"><button class="btn primary" style="flex:1" onclick="plRelever()">+ Saisir un relevé</button></div>'
-      + '<div class="plmini"><span onclick="plPhotoBtn()">Ajouter une photo</span><span onclick="plMove()">Déplacer sur le plan</span>'
-      + (x.type === "div" ? "" : '<span onclick="plAlerte()">À remplacer</span>')
-      + (ARMSUP ? "" : '<span class="plmore" title="Plus d\'actions" onclick="this.nextElementSibling.hidden=false;this.remove()">\u22ef</span>')
-      + '<span class="danger"' + (ARMSUP ? "" : " hidden") + ' onclick="plSup(this)">' + supLbl(x) + '</span></div>';
+      + '<div class="plmini"><span onclick="plPhotoBtn()">Photo</span><span onclick="plMove()">Déplacer</span>'
+      + '<span class="plmenu"' + (ARMSUP ? "" : " hidden") + '>' + ((x.type === "div" || x.statut === "alerte" || ARMSUP) ? "" : '<span onclick="plAlerte()">Marquer à remplacer</span>')
+      + '<span class="danger" onclick="plSup(this)">' + supLbl(x) + '</span></span>'
+      + (ARMSUP ? "" : '<span class="plmore" title="Plus d\'actions" onclick="var m=this.parentNode.querySelector(\'.plmenu\');m.hidden=!m.hidden">\u22ef</span>') + '</div>';
     return '<div class="d-head"><span class="d-num" style="background:' + (x.retire ? "#9AA0AC" : HEX2[x.statut]) + '">' + esc(numDe(x)) + '</span>'
-      + '<div style="flex:1;min-width:0"><b title="' + esc(x.id) + ' — ' + esc(TYPL[x.type || "pa"]) + '">Poste ' + esc(numDe(x)) + ' · ' + esc(TYPC[x.type || "pa"]) + '</b><small>' + esc(x.zone || "emplacement à préciser") + ' <span class="st-badge ' + stCls(x) + '" style="margin-left:4px">' + esc(stLbl(x)) + '</span></small></div>'
+      + '<div style="flex:1;min-width:0"><b title="' + esc(x.id) + ' — ' + esc(TYPL[x.type || "pa"]) + '">Poste ' + esc(numDe(x)) + ' · ' + esc(TYCO[x.type || "pa"]) + '</b><small>' + esc(x.zone || "emplacement à préciser") + ' <span class="st-badge ' + stCls(x) + '" style="margin-left:4px">' + esc(stLbl(x)) + '</span></small></div>'
       + ((x.retire || RELEV || EDIT) ? "" : '<button class="plcorr" onclick="plEdit()" title="Emplacement, produit, fixation, numéro">\u270E Corriger</button>') + '</div>' + corps;
   }
   /* la vraie suppression n'existe QUE pour une pose du jour sans vie —
@@ -1518,6 +1564,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     pl.freq = +v || 60;
     if(sauve(pl)){ paint(); tst("Cadence enregistrée — relevé tous les " + pl.freq + " jours."); }
   };
+  window.plFerme = function(){ SELID = ""; RELEV = false; EDIT = false; ARMSUP = false; paint(); };
   window.plSel = function(id){
     if(MOVE) return;
     /* 02/12 (patron : « tu poses un poste, tu cliques dessus, il se passe rien ») : pendant la pose,
@@ -2732,8 +2779,8 @@ if(window.plPaint){ try{ plPaint(); }catch(e){} }
   var PRST = {ok: "RAS", conso: "Consommation", alerte: "À remplacer", div: "DEIV"};
   var prSv = function(t, ty){
     var m = /(?:Consommation|Grignotage) (\d+) ?%/.exec(t); if(m) return {v: +m[1], aff: m[1] + " %"};
-    m = /^(\d+) capture/.exec(t); if(m) return {v: Math.min(100, +m[1] * 10), aff: m[1] + " c."};
-    if(/^RAS/.test(t)) return {v: 0, aff: (ty === "div" || ty === "eko") ? "0 c." : "RAS"};
+    m = /^(\d+) capture/.exec(t); if(m) return {v: Math.min(100, +m[1] * 10), aff: m[1] + (+m[1] > 1 ? " captures" : " capture")};
+    if(/^RAS/.test(t)) return {v: 0, aff: (ty === "div" || ty === "eko") ? "0 capture" : "RAS"};
     if(/Capture constat/.test(t)) return {v: 60, aff: "capt."};
     return null;
   };
