@@ -4985,15 +4985,15 @@ button.bill{cursor:pointer}
 </style>
 <script>
 /* ═ 02/12 (patron : « publie » le visuel stock) — MON CAMION : le stock du tech sur son téléphone.
-   Lit le stock du bureau (tigerflow-stock-v5) : son camion, ses interventions de demain, ce qui lui manque,
+   Lit le stock du bureau (tigerflow-stock-v6) : son camion, ses interventions de demain, ce qui lui manque,
    « Demander le réassort » (S.dem, visible au bureau). + le LOT proposé tout seul (stockLot). ═ */
 function camN2(t){ return String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim(); }
 function camMoi(){ return (document.getElementById("hnm-user") || {}).textContent || window.TF_USER || "Thomas"; }
 function camLire(){
-  let S = null; try{ S = JSON.parse(localStorage.getItem("tigerflow-stock-v5")); }catch(e){}
+  let S = null; try{ S = JSON.parse(localStorage.getItem("tigerflow-stock-v6")); }catch(e){}
   if(!S || !S.lieux) return null;
   const k = camN2(camMoi()).split(" ")[0];
-  const c = S.lieux.find(l => l.t === "c" && camN2(l.nom.replace(/^(Camion|Véhicule|Utilitaire|Fourgon) d[e']\s?/, "")).split(" ")[0] === k);
+  const c = S.lieux.find(l => l.t === "c" && l.tech && camN2(l.tech).split(" ")[0] === k) || S.lieux.find(l => l.t === "c" && camN2(l.nom.replace(/^(Camion|Véhicule|Utilitaire|Fourgon) d[e']\s?/, "")).split(" ")[0] === k);
   return c ? {S: S, c: c} : {S: S, c: null};
 }
 function camCalc(S, c){
@@ -5032,12 +5032,12 @@ window.camDem = function(){
   const r = camLire(); if(!r || !r.c) return;
   r.S.dem = r.S.dem || {}; r.S.dem[r.c.id] = new Date().toISOString().slice(0, 10);
   r.S.hist = r.S.hist || []; r.S.hist.unshift({d: r.S.dem[r.c.id], t: "Réassort demandé · " + r.c.nom, u: camMoi()});
-  try{ localStorage.setItem("tigerflow-stock-v5", JSON.stringify(r.S)); }catch(e){}
+  try{ localStorage.setItem("tigerflow-stock-v6", JSON.stringify(r.S)); }catch(e){}
   camRender(); toast("✓ Réassort demandé — le bureau le voit dans Stock.");
 };
 /* le LOT proposé tout seul : celui du produit dans le camion du tech (sinon au dépôt) */
 window.stockLot = function(prodNom, tech){
-  let S = null; try{ S = JSON.parse(localStorage.getItem("tigerflow-stock-v5")); }catch(e){}
+  let S = null; try{ S = JSON.parse(localStorage.getItem("tigerflow-stock-v6")); }catch(e){}
   if(!S || !S.produits) return null;
   const k = camN2(prodNom); if(!k) return null;
   const p = S.produits.find(z => camN2(z.nom) === k) || S.produits.find(z => { const a = camN2(z.nom); return a.indexOf(k) === 0 || k.indexOf(a) === 0; });
