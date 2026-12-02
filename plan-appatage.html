@@ -421,6 +421,7 @@ ul{list-style:none}
 .pt.synth td:nth-child(n+3){text-align:center}
 .pt.synth .synbil td:not(:first-child){text-align:center}
 .pt.synth .synbil td{font-weight:700;font-size:.72rem;color:var(--ink-2);border-bottom:0;cursor:default}
+.pt.synth .syngh{border:1.5px dashed #D5D8DF;border-top:0;border-bottom:0;background:#FAFBFC}.pt.synth th.syngh{border-top:1.5px dashed #D5D8DF;border-radius:8px 8px 0 0}.pt.synth th.syngh b,.pt.synth th.syngh small{color:#9AA0AC}
 .synthc.svx{background:#F1F2F5;color:#6B7280}
 .card-h .synsub{font-weight:500;color:var(--muted);font-size:.8rem;margin-left:4px}
 .card-h .synyr{margin-left:12px;border:1.5px solid var(--line);border-radius:8px;padding:3px 8px;font:700 .78rem Inter,sans-serif;background:#fff}
@@ -1217,7 +1218,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     /* au moins un vrai relevé (pas seulement des poses) pour compter comme passage */
     var annees = {}; pas.forEach(function(q){ annees[new Date(q.t0).getFullYear()] = 1; });
     var ys = Object.keys(annees).map(Number).sort();
-    if(pas.length < 2 || !act.length){ card.hidden = true; return; }
+    if(pas.length < 1 || !act.length){ card.hidden = true; return; }
     var y = (window.SYNY && annees[window.SYNY]) ? window.SYNY : ys[ys.length - 1];
     var tous = pas.filter(function(q){ return new Date(q.t0).getFullYear() === y; });
     var idx0 = pas.indexOf(tous[0]);
@@ -1234,7 +1235,8 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     $("synthead").innerHTML = "<tr><th>Poste</th><th>Emplacement</th>" + vis.map(function(q, k){
       var n = idx0 + tous.indexOf(q) + 1 - idx0, t = tech(q);
       return '<th class="synph' + (k === vis.length - 1 ? " cur" : "") + '"><b>Passage ' + n + '</b><small>' + esc(lab(q)) + (t ? " · " + esc(t) : "") + '</small></th>';
-    }).join("") + "</tr>";
+    }).join("") + (vis.length === 1 ? '<th class="synph syngh"><b>Passage 2</b><small>au prochain passage</small></th>' : "") + "</tr>";
+    var gh = vis.length === 1 ? '<td class="syngh"></td>' : "";
     var bil = vis.map(function(){ return {ras: 0, al: 0, na: 0}; });
     $("synthbody").innerHTML = act.map(function(p){
       var tds = vis.map(function(q, k){
@@ -1246,12 +1248,12 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
         var cl = sv.v === -1 ? "svx" : sv.v <= 0 ? "sv0" : sv.v < 40 ? "sv1" : sv.v < 70 ? "sv2" : "sv3";
         return "<td class=\"" + cur + "\"><span class=\"synthc " + cl + "\">" + esc(sv.aff) + "</span></td>";
       }).join("");
-      return "<tr onclick=\"plSelNiv('" + esc(p.id) + "'," + (p.niv || 0) + ")\" style=\"cursor:pointer\"><td><b>" + esc(numDe(p)) + "</b></td><td>" + esc(p.zone || "—") + "</td>" + tds + "</tr>";
+      return "<tr onclick=\"plSelNiv('" + esc(p.id) + "'," + (p.niv || 0) + ")\" style=\"cursor:pointer\"><td><b>" + esc(numDe(p)) + "</b></td><td>" + esc(p.zone || "—") + "</td>" + tds + gh + "</tr>";
     }).join("") + '<tr class="synbil"><td colspan="2">Bilan du passage</td>' + bil.map(function(b2, k){
       var t = [];
       if(b2.ras) t.push(b2.ras + " RAS"); if(b2.al) t.push(b2.al + " alerte" + (b2.al > 1 ? "s" : "")); if(b2.na) t.push(b2.na + " non acc.");
       return '<td class="' + (k === vis.length - 1 ? "cur" : "") + '">' + (t.join(" · ") || "—") + '</td>';
-    }).join("") + '</tr>';
+    }).join("") + gh + '</tr>';
   }
 
   /* ⚠️ cur() re-parse le stockage : on cherche le poste DANS l'objet sauvé. */
