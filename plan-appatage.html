@@ -1464,16 +1464,13 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
 
   /* 02/12 (patron : « fais le B2 ») — le relevé DANS la fiche : un gros bouton vert RAS (1 clic,
      « Annuler » quelques secondes), les cas rares en liens. Déjà relevé aujourd'hui → « Modifier ». */
+  /* 02/12 (patron : « remets comme avant, tu cliquais et tu avais les 3 call to action ») :
+     UN bouton orange « Saisir un relevé » → le relevé s'ouvre avec RAS / Consommé / Non accessible.
+     On garde seulement : un poste jamais relevé affiche « Nouveau » et le dit. */
   function relB2(x){
-    var H0 = (x.hist || [])[0] || [], auj = aujFR();
-    var fait = x.releve === auj && H0[0] === auj && !/^Poste installé|^Photo/.test(String(H0[1] || ""));
-    if(jamaisReleve(x)) return '<div class="rb2new">Posé le ' + esc(((x.hist || []).filter(function(h){ return /^Poste installé/.test(String(h[1] || "")); })[0] || [""])[0]) + ' — pas encore relevé. Le 1er relevé se fait au prochain passage.</div>'
-      + '<button class="btn outline rb2btn" onclick="plRelever()">Saisir un relevé</button>';
-    if(fait) return '<div class="rb2done"><span>\u2713 Relevé aujourd\'hui : <b>' + esc(String(H0[1] || "").split(" — ")[0]) + '</b></span><a onclick="plRelever()">Modifier</a></div>';
-    var autre = x.type === "pa" || x.type === "mon" || !x.type ? "Consommé" : x.type === "mec" ? "Capture" : "Captures";
-    return '<div class="rb2q">Saisir un relevé</div>'
-      + '<button class="rb2ras" onclick="plRasDirect()">\u2713 RAS — rien à signaler</button>'
-      + '<div class="rb2alt"><a onclick="plRelever();' + ((x.type === "pa" || !x.type) ? 'setTimeout(function(){if(window.plRelC)plRelC(\'conso\')},30)' : '') + '">' + autre + '</a><a onclick="plNonAccDirect()">Non accessible</a></div>';
+    var btn = '<div class="d-actions"><button class="btn primary" style="flex:1" onclick="plRelever()">+ Saisir un relevé</button></div>';
+    if(jamaisReleve(x)) return '<div class="rb2new">Posé le ' + esc(((x.hist || []).filter(function(h){ return /^Poste installé/.test(String(h[1] || "")); })[0] || [""])[0]) + ' — pas encore relevé.</div>' + btn;
+    return btn;
   }
   function relDirect(texte, muta){
     var pl = cur(), x = poste(pl, SELID); if(!x) return;
