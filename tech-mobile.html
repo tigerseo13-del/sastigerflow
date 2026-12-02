@@ -2300,7 +2300,7 @@ function passBtn(m){
   if(!act.length) return "";
   const fini = nf >= act.length;
   const nPose = act.filter(z => (z.hist || []).length && (z.hist || []).every(h => /^Poste installé|^Photo/.test(h[1] || "")) && (z.hist[0] || [])[0] === auj).length;
-  if(nPose === act.length) return `<button type="button" class="psgbtn fini" onclick="pbAddGo()"><span class="psgic">✓</span><span class="psgtx"><b>Plan créé · ${act.length} poste${act.length > 1 ? "s" : ""} posé${act.length > 1 ? "s" : ""}</b><small>1er relevé au prochain passage · touche pour en poser un autre</small></span></button>`;
+  if(nPose === act.length) return `<button type="button" class="psgbtn fini" onclick="pbAddGo()"><span class="psgic">✓</span><span class="psgtx"><b>Plan créé · ${act.length} poste${act.length > 1 ? "s" : ""} posé${act.length > 1 ? "s" : ""}</b><small>1er contrôle au prochain passage · touche pour en poser un autre</small></span></button>`;
   return `<button type="button" class="psgbtn${fini ? " fini" : ""}" onclick="pbPassGo()"><span class="psgic">${fini ? "✓" : "📍"}</span><span class="psgtx"><b>${fini ? "Tous les postes sont contrôlés" : "Contrôler les postes"}</b><small>${fini ? "touche pour revoir un poste" : "scanne ou touche chaque poste, un par un"}</small></span><span class="psgn">${nf} / ${act.length}</span></button>`;
 }
 window.pbPassGo = function(){ window.PSG = 1; window.PSGID = ""; go("passage"); rpassage(); };
@@ -2317,17 +2317,17 @@ function rpassage(){
   const rest = act.filter(z => z.releve !== auj && z.statut !== "alerte" && z.id !== window.PSGID).length;
   const TY = {pa: "Poste d'appâtage", div: "DEIV", eko: "Ekomille", mec: "Piège", mon: "Monitoring"};
   const corps = !p
-    ? `<div class="psgfin"><div class="psgok">✓</div><b>Tous les postes sont relevés</b><small>${nf} / ${act.length} postes · le bureau voit déjà tout</small><button type="button" class="bo" onclick="pbPassFin()">Terminer le passage</button></div>`
+    ? `<div class="psgfin"><div class="psgok">✓</div><b>Tous les postes sont contrôlés</b><small>${nf} / ${act.length} postes · le bureau voit déjà tout</small><button type="button" class="bo" onclick="pbPassFin()">Terminer le passage</button></div>`
     : `<div class="psgcard">
         <div class="psghd"><span class="psgnum" style="background:${col(p)}">${e2(p.nom || p.id.split("-")[1])}</span><div class="psgid"><b>${(p.type || "pa") === "pa" ? "Poste d'appâtage " + e2(p.nom || p.id.split("-")[1]) : "Poste " + e2(p.nom || p.id.split("-")[1]) + " · " + (TY[p.type] || "")}</b><small>${e2(p.zone || "")}${p.produit ? " · " + e2(p.produit) : ""}</small></div><button type="button" class="psgcam" onclick="pbPhoto('${p.id}')" aria-label="Photo du poste">📷</button></div>
-        ${p.releve === auj ? `<div class="psgdeja">✓ Déjà relevé aujourd'hui — tu peux le corriger.</div>` : ""}
+        ${p.releve === auj ? `<div class="psgdeja">✓ Déjà contrôlé aujourd'hui — tu peux le corriger.</div>` : ""}
         ${pbActs(p)}
-        ${(function(){ const h = (p.hist || []).filter(x => !/^Photo/.test(x[1] || "")).slice(0, 3); return h.length ? `<details class="psghist"><summary>Derniers relevés</summary>${h.map(x => `<div><i>${e2(x[0])}</i>${e2(x[1])}</div>`).join("")}</details>` : ""; })()}
+        ${(function(){ const h = (p.hist || []).filter(x => !/^Photo/.test(x[1] || "")).slice(0, 3); return h.length ? `<details class="psghist"><summary>Derniers contrôles</summary>${h.map(x => `<div><i>${e2(x[0])}</i>${e2(x[1])}</div>`).join("")}</details>` : ""; })()}
       </div>
       <div class="psgnav"><button type="button" ${i > 0 ? `onclick="window.PSGID='${(act[i - 1] || {}).id}';rpassage()"` : "disabled"}>‹ Précédent</button><button type="button" ${i < act.length - 1 ? `onclick="window.PSGID='${(act[i + 1] || {}).id}';rpassage()"` : "disabled"}>Passer ›</button></div>
       ${rest >= 2 ? `<button type="button" class="psgras${window.PBRAS ? " arm" : ""}" onclick="pbRasAll()">${window.PBRAS ? "Confirmer : les " + (rest + 1) + " postes non relevés sont RAS ?" : "Les autres postes sont RAS ? Les valider en une fois"}</button>` : ""}`;
   el.innerHTML = `<div class="dhead"><button class="tico" onclick="pbPassFin()"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><div class="dtt"><b>Passage</b><small>${e2(m.client)}</small></div><span class="tico" style="visibility:hidden"></span></div>
-    <div class="psgprog"><div class="psgpt"><b>${nf} / ${act.length}</b> postes relevés</div><div class="psgbar"><i style="width:${act.length ? Math.round(nf * 100 / act.length) : 0}%"></i></div></div>
+    <div class="psgprog"><div class="psgpt"><b>${nf} / ${act.length}</b> postes contrôlés</div><div class="psgbar"><i style="width:${act.length ? Math.round(nf * 100 / act.length) : 0}%"></i></div></div>
     <div class="psgstrip">${strip}</div>
     ${p ? `<button type="button" class="psgscan" onclick="pbScanGo()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10"/></svg>Scanner l'étiquette du poste</button>` : ""}
     ${corps}

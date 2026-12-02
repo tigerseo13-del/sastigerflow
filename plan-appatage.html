@@ -442,6 +442,7 @@ ul{list-style:none}
 .st-badge.sb-new{background:#EEF1F6;color:#1E3350}
 .rb2new{margin-top:14px;background:#F6F7F9;border-radius:11px;padding:10px 12px;font-size:.78rem;font-weight:600;color:var(--ink-2);line-height:1.45}
 .rb2btn{width:100%;margin-top:8px;justify-content:center}
+.pltabs[hidden]{display:none!important}
 /* fiche simplifiée */
 .fdots{position:relative;flex:none}
 .fdb{font-size:1rem!important;line-height:1;padding:5px 10px!important}
@@ -1224,14 +1225,17 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     $("pl-titre").textContent = "Plan d'appâtage — " + (n.site || n.client);
     var sub = (act.length ? act.length + " poste" + (act.length > 1 ? "s" : "") + " en service" + (ret.length ? " · " + ret.length + " retiré" + (ret.length > 1 ? "s" : "") : "") : "aucun poste pour l'instant");
     $("pl-sub").innerHTML = esc(sub) + (act.length
-      ? (ri.retard ? ' <span class="plret ko">Relevé en retard de ' + ri.retard + ' j</span>'
+      ? (ri.retard ? ' <span class="plret ko">Contrôle en retard de ' + ri.retard + ' j</span>'
         : (ri.ech ? ' <span class="plret ok">prochain avant le ' + FDC(ri.ech) + '</span>' : ""))
-        + ' · relevé tous les ' + ri.f + ' jours'
+        + ' · contrôle tous les ' + ri.f + ' jours'
         + (function(){
           /* 02/12 : « Dernier passage : 2 déc. · Karim · 4 / 5 postes relevés » — le bureau voit si c'est complet */
           var pas = window.plPassages ? plPassages(act) : [], dp = pas[pas.length - 1]; if(!dp) return "";
-          var SV = window.plSynthVal, nb = act.filter(function(p){ return (p.hist || []).some(function(h){ if(dp.ds.indexOf(h[0]) < 0) return false; var v = SV(String(h[1] || ""), p.type); return v && v.v !== -2; }); }).length;
-          return '<span class="plpas"><span>Dernier passage : ' + esc(dp.lab) + (dp.tech ? " · " + esc(dp.tech) : "") + ' · </span><b class="' + (nb >= act.length ? "ok" : "ko") + '">' + nb + ' / ' + act.length + ' postes relevés</b></span>';
+          var SV = window.plSynthVal, nbDe = function(q){ return act.filter(function(p){ return (p.hist || []).some(function(h){ if(q.ds.indexOf(h[0]) < 0) return false; var v = SV(String(h[1] || ""), p.type); return v && v.v !== -2; }); }).length; };
+          /* 02/12 (audit) : la journée de POSE n'est pas un passage — on prend le dernier vrai contrôle */
+          while(dp && !nbDe(dp)){ pas.pop(); dp = pas[pas.length - 1]; } if(!dp) return "";
+          var nb = nbDe(dp);
+          return '<span class="plpas"><span>Dernier passage : ' + esc(dp.lab) + (dp.tech ? " · " + esc(dp.tech) : "") + ' · </span><b class="' + (nb >= act.length ? "ok" : "ko") + '">' + nb + ' / ' + act.length + ' postes contrôlés</b></span>';
         })()
       : "");
     $("pl-bar").innerHTML = (n.site ? esc(n.site) + " · " : "") + "Plan du site" + (fonds.length
@@ -1284,7 +1288,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
         + '<td>' + (x.type === "mec" ? "—" : (x.type === "div" || x.type === "eko") ? (x.conso || 0) + " capture" + ((x.conso || 0) > 1 ? "s" : "")
             : '<span class="regbar"><i style="width:' + Math.max(0, Math.min(100, x.conso || 0)) + '%;background:' + (x.statut === "alerte" ? "#DC2626" : (x.conso || 0) > 0 ? "#E8930C" : "#16A34A") + '"></i></span>' + (x.conso || 0) + " %")
           + (td && td.k !== "flat" ? '<span class="tdn ' + td.k + '" title="' + td.de + ' \u2192 ' + td.a + '">' + FL[td.k] + '</span>' : "") + '</td>'
-        + '<td>' + esc(x.releve || "—") + '</td>'
+        + '<td>' + (jamaisReleve(x) ? "—" : esc(x.releve || "—")) + '</td>'
         + '<td class="regact">' + (x.retire ? "" : '<a onclick="event.stopPropagation();plSelNiv(\'' + esc(x.id) + '\',' + (x.niv || 0) + ');plRelever()">Contrôler \u203a</a>') + '</td></tr>';
     };
     var actF = (window.PLFILT === "ret") ? [] : (window.plfMatch ? act.filter(plfMatch) : act); var retF = (!window.PLFILT || window.PLFILT === "tous" || window.PLFILT === "ret") ? ret : []; $("tbody").innerHTML = (actF.length || retF.length) ? actF.map(ligneDe).join("") + retF.map(ligneDe).join("") : (act.length || ret.length) ? '<tr><td colspan="6" style="color:var(--muted);font-weight:600;padding:18px 10px">Aucun poste ne correspond à ce filtre.</td></tr>' : '<tr><td colspan="6" style="color:var(--muted);font-weight:600;padding:18px 10px">Aucun poste — « Ajouter un poste » puis cliquez sur le plan.</td></tr>'; if(window.plfPaint) plfPaint(act, ret, demo); synthRender(act); plTabApply(act);
@@ -1315,7 +1319,9 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     var synOk = !!window.PLMODE && !sc.hidden;
     var ok = !!window.PLMODE && (act || []).length > 0;
     tb.hidden = !ok; rc.classList.toggle("tabbed", ok);
-    if(!ok){ rc.hidden = false; if(ac) ac.hidden = true; return; }
+    /* 02/12 (audit) : site sans poste = ni registre vide, ni légende — la page dit juste quoi faire */
+    var lg = document.querySelector(".plancard .legend"); if(lg) lg.style.display = (window.PLMODE && !(act || []).length) ? "none" : "";
+    if(!ok){ rc.hidden = !!window.PLMODE; if(ac) ac.hidden = true; return; }
     if(window.PLTAB === "syn" && !synOk) window.PLTAB = "reg";
     var np = window.plPassages ? plPassages(act || []).length : 0;
     $("pltn1").textContent = (act || []).length; $("pltn2").textContent = np; $("pltsyn").hidden = !synOk;
@@ -1759,6 +1765,8 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     var lettres = (t.match(/[A-Za-zÀ-ÿ]/g) || []).length;
     if(lettres < 3 || lettres / t.length < .7) return "";
     if(!/[aeiouyéèêàâîôûAEIOUYÉÈ]/.test(t)) return "";
+    /* 02/12 (audit) : les mots du cartouche d'un plan d'évacuation ne sont pas des pièces */
+    if(/plan|[ée]vacuation|issue|secours|extincteur|vous [êe]tes|sortie|consigne|alarme|rassemblement|l[ée]gende|[ée]chelle|incendie/i.test(t)) return "";
     if(t === t.toUpperCase() && t.length > 3) t = t.charAt(0) + t.slice(1).toLowerCase();
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
@@ -1910,7 +1918,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
   window.plFreq = function(v){
     var pl = cur(); if(!pl) return;
     pl.freq = +v || 60;
-    if(sauve(pl)){ paint(); tst("Cadence enregistrée — relevé tous les " + pl.freq + " jours."); }
+    if(sauve(pl)){ paint(); tst("Cadence enregistrée — contrôle tous les " + pl.freq + " jours."); }
   };
   window.plFerme = function(){ SELID = ""; RELEV = false; EDIT = false; ARMSUP = false; paint(); };
   window.plSel = function(id){
@@ -2195,16 +2203,18 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     if(sauve(pl)){
       /* 02/12 (patron : « tu poses le poste, après ça doit afficher un truc ») : la bande bleue confirme
          le poste posé, la pastille clignote, et « Terminé » ouvre la fiche du dernier poste. */
-      if(SERIE){ ADD = true; SELID = ""; DERNIER = {id: x.id, n: numDe(x), z: x.zone || "", t: TYCO[x.type || "pa"]}; paint();
+      if(SERIE){ ADD = true; SELID = ""; DERNIER = {id: x.id, n: numDe(x), z: x.zone || "", t: TYCO[x.type || "pa"]}; var sy0 = window.scrollY; paint(); window.scrollTo(0, sy0); setTimeout(function(){ window.scrollTo(0, sy0); }, 30);
         var dn = document.querySelector('.rdot[data-id="' + x.id + '"]'); if(dn){ dn.classList.add("ping"); setTimeout(function(){ dn.classList.remove("ping"); }, 2100); }
         tdiv.style.display = "none"; }
       else { paint(); tst("✓ " + x.id + " posé sur le plan."); }
     }
   };
 
+  /* 02/12 (audit) : la bulle de pose est toujours entièrement visible (sinon le bouton « Poser » sort de l'écran) */
+  function plPopVue(){ setTimeout(function(){ var p = document.querySelector(".plpop"); if(p){ var r = p.getBoundingClientRect(); if(r.bottom > window.innerHeight - 8 || r.top < 8) p.scrollIntoView({block: "nearest", behavior: "smooth"}); } }, 40); }
   $("rin").addEventListener("click", function(e){
     if(e.target.closest(".rdot") || e.target.closest(".plpop")) return;
-    if(PENDING && BULLE()){ var r0 = $("rin").getBoundingClientRect(); PENDING = {x: Math.min(1, Math.max(0, (e.clientX - r0.left) / r0.width)), y: Math.min(1, Math.max(0, (e.clientY - r0.top) / r0.height)), niv: NIV}; paint(); return; }
+    if(PENDING && BULLE()){ var r0 = $("rin").getBoundingClientRect(); PENDING = {x: Math.min(1, Math.max(0, (e.clientX - r0.left) / r0.width)), y: Math.min(1, Math.max(0, (e.clientY - r0.top) / r0.height)), niv: NIV}; paint(); plPopVue(); return; }
     if(!ADD && !MOVE) return;
     var r = $("rin").getBoundingClientRect();
     var fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
@@ -2214,7 +2224,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       SELID = MOVE; MOVE = ""; paint(); return;
     }
     ADD = false; PENDING = {x: fx, y: fy, niv: NIV}; SELID = ""; tdiv.style.display = "none";
-    paint();
+    paint(); plPopVue();
   });
 
   window.plSansPlan = function(){
