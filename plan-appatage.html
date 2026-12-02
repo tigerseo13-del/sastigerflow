@@ -340,6 +340,19 @@ ul{list-style:none}
 .plmini span{color:var(--muted);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .plmini span:hover{color:var(--ink-2)}
 .plmini .danger{color:#B3261E}
+.rel3{display:flex;gap:7px}
+.rel3 a{flex:1;border:1.5px solid var(--line);border-radius:12px;padding:10px 2px;text-align:center;font:700 .76rem Inter,sans-serif;color:var(--ink-2);cursor:pointer;user-select:none}
+.rel3 a i{display:block;font-style:normal;font-size:1.15rem;margin-bottom:3px}
+.rel3 a:hover{border-color:#94A3B8}
+.rel3 a.on{border-color:#16A34A;background:#EAF8F0;color:#0F6B3F}
+.rel3 a.on[data-k="conso"]{border-color:#E8930C;background:#FFF6E5;color:#9A5B00}
+.rel3 a.on[data-k="nonacc"]{border-color:#9AA0AC;background:#F1F2F5;color:#3D434E}
+#relsave{flex:2.2;white-space:nowrap}
+.relplus{margin-top:12px}
+.relplus summary{list-style:none;cursor:pointer;font:700 .78rem Inter,sans-serif;color:#1E3350}
+.relplus summary::-webkit-details-marker{display:none}
+.relplus summary small{display:block;font-weight:500;color:var(--muted);font-size:.7rem;margin-top:2px}
+.relplus[open] summary small{display:none}
 .pt .regty{margin-left:10px;font-weight:600;color:var(--ink-2)}
 .pt .regbar{display:inline-block;width:84px;height:7px;border-radius:4px;background:#EEF0F3;vertical-align:middle;margin-right:9px;overflow:hidden}
 .pt .regbar i{display:block;height:100%;border-radius:4px}
@@ -1262,21 +1275,36 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       + '</div>';
     else if(estMon) haut = '<div class="plrad"><label><input type="radio" name="pf-r" value="ras" checked>RAS — intact</label><label><input type="radio" name="pf-r" value="conso">Grignotage</label><label><input type="radio" name="pf-r" value="nonacc">Non accessible</label></div>'
       + '<label>Grignotage (%)</label><input type="number" id="pf-pc" min="0" max="100" value="0">';
-    else haut = '<div class="plrad"><label><input type="radio" name="pf-r" value="rel" checked>Relevé</label><label><input type="radio" name="pf-r" value="nonacc">Non accessible</label></div>'
-      + '<label>Consommation (%)</label><div class="paseg" id="pf-pc2" data-v="' + (x.conso === 25 || x.conso === 50 || x.conso === 75 || x.conso === 100 ? x.conso : 0) + '">'
-      + [0, 25, 50, 75, 100].map(function(n2){ return '<b data-n="' + n2 + '" onclick="paSeg(this)">' + n2 + '</b>'; }).join("")
-      + '</div>'
+    /* 02/12 (patron : « fais le A ») — l'essentiel d'abord : UNE question, 3 gros choix.
+       « Consommé » ouvre 25/50/75/100 ; tout le reste est replié dans « + Ajouter des détails ».
+       Les champs gardent leurs identifiants : l'enregistrement ne change pas. */
+    var detPa = "";
+    if(estMec || estEko || estDiv || estMon){ /* formulaires spécifiques : inchangés */ }
+    else {
+      var c0 = (x.conso === 25 || x.conso === 50 || x.conso === 75 || x.conso === 100 ? x.conso : 0);
+      haut = '<span hidden><input type="radio" name="pf-r" value="rel"' + (c0 >= 0 ? " checked" : "") + '><input type="radio" name="pf-r" value="nonacc"></span>'
+        + '<label>Qu\'as-tu constaté ?</label><div class="rel3" id="rel3">'
+        + '<a data-k="ras" class="' + (c0 ? "" : "on") + '" onclick="plRelC(\'ras\')"><i>\u2713</i>RAS</a>'
+        + '<a data-k="conso" class="' + (c0 ? "on" : "") + '" onclick="plRelC(\'conso\')"><i>\ud83e\uddc0</i>Consommé</a>'
+        + '<a data-k="nonacc" onclick="plRelC(\'nonacc\')"><i>\ud83d\udeab</i>Non accessible</a></div>'
+        + '<div id="relpc"' + (c0 ? "" : " hidden") + '><label>Quelle part de l\'appât ? (%)</label><div class="paseg" id="pf-pc2" data-v="' + c0 + '">'
+        + [25, 50, 75, 100].map(function(n2){ return '<b data-n="' + n2 + '" onclick="paSeg(this);plRelLbl()">' + n2 + '</b>'; }).join("")
+        + '</div></div>';
+      detPa = ""
       + '<label>État du poste</label><select id="pf-etat"><option value="">\u2014</option><option>Ré-alimenté</option><option>Contrôlé</option><option>Nettoyé</option><option>Nouveau</option><option>Déplacé</option><option>Disparu</option><option>Autre</option></select>'
       + '<label>Type d\'appâtage</label><div class="dvseg pa3" id="pf-typap" data-v=""><b onclick="dvSeg(this,\'placebo\')">Placebo</b><b onclick="dvSeg(this,\'biocide\')">Biocide</b><b onclick="dvSeg(this,\'capture\')">Capture</b></div>'
       + '<label>Produit rongeurs</label><input type="text" id="pf-prod2" list="plprods" value="' + esc(x.produit || "") + '">'
       + '<label>Fixation</label><select id="pf-fix2"><option value="">\u2014</option><option' + (x.fix === "Non fixé" ? ' selected' : '') + '>Non fixé</option><option' + (x.fix === "Fixé" ? ' selected' : '') + '>Fixé</option><option' + (x.fix === "Amarré" ? ' selected' : '') + '>Amarré</option><option' + (x.fix === "Vissé" ? ' selected' : '') + '>Vissé</option><option' + (x.fix === "Collé" ? ' selected' : '') + '>Collé</option></select>'
       + '<label>Recommandation (le client la lira sur son rapport)</label><input type="text" id="pf-reco" placeholder="ex. : boucher le passage sous la porte de la réserve">';
+    }
     return '<div class="plform">'
       + '<label>Relevé du ' + aujFR() + '</label>' + haut
       + (estMec || estDiv || estEko ? "" : '<label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:.78rem"><input type="checkbox" id="pf-rmp" style="width:auto;accent-color:var(--orange)"> Bloc remplacé</label>')
+      + (detPa ? '<details class="relplus"><summary>+ Ajouter des détails <small>lot, fixation, recommandation, note</small></summary>' + detPa : "")
       + (estDiv || estMec || estEko ? "" : '<label>N° de lot du produit posé (l\'auditeur le demande)</label><input type="text" id="pf-lot" placeholder="ex. 24B117" value="">')
       + '<label>Note (facultatif)</label><input type="text" id="pf-note" placeholder="' + (estEko ? "captures, appât rechargé…" : estDiv ? "mouches, moucherons…" : estMec ? "souris, réarmé, appât mécanique changé…" : "zone à surveiller, passage renforcé…") + '">'
-      + '<div class="d-actions"><button class="btn primary" onclick="plRelSave()">Enregistrer le relevé</button><button class="btn outline" onclick="plRelAnnule()">Annuler</button></div></div>';
+      + (detPa ? '</details>' : "")
+      + '<div class="d-actions"><button class="btn primary" id="relsave" onclick="plRelSave()">' + (detPa ? "Enregistrer \u00b7 " + ((x.conso === 25 || x.conso === 50 || x.conso === 75 || x.conso === 100) ? "Consommé " + x.conso + " %" : "RAS") : "Enregistrer le relevé") + '</button><button class="btn outline" onclick="plRelAnnule()">Annuler</button></div></div>';
   }
   function formEdit(x){
     return '<div class="plform">'
@@ -1530,6 +1558,19 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     if(sauve(pl)){ paint(); tst("Niveau supprimé."); }
   };
   window.paSeg = function(b2){ b2.parentNode.dataset.v = b2.dataset.n; };
+  window.plRelLbl = function(){
+    var bs = $("relsave"), on = document.querySelector("#rel3 a.on"), pc = $("pf-pc2"); if(!bs || !on) return;
+    var k = on.getAttribute("data-k");
+    bs.textContent = "Enregistrer \u00b7 " + (k === "ras" ? "RAS" : k === "nonacc" ? "Non accessible" : "Consommé " + (pc ? pc.dataset.v : "") + " %");
+  };
+  window.plRelC = function(k){
+    document.querySelectorAll("#rel3 a").forEach(function(a){ a.classList.toggle("on", a.getAttribute("data-k") === k); });
+    var rs = document.querySelectorAll('input[name="pf-r"]'); if(rs.length > 1){ rs[0].checked = k !== "nonacc"; rs[1].checked = k === "nonacc"; }
+    var pc = $("pf-pc2"), bx = $("relpc");
+    if(pc){ if(k === "ras" || k === "nonacc") pc.dataset.v = "0"; else if(pc.dataset.v === "0" || !pc.dataset.v) pc.dataset.v = "25"; }
+    if(bx) bx.hidden = k !== "conso";
+    plRelLbl();
+  };
   window.dvSeg = function(b2, v){
     var p2 = b2.parentNode;
     p2.dataset.v = (p2.dataset.v === v ? "" : v);
