@@ -1324,8 +1324,10 @@ function ficheLieu(l){ var C=l.t==="c", T=S.tour[l.id]||[], dep=C?(lieu(l.dep)||
   var h='<a href="#" class="sk-lk" style="display:inline-block;margin-bottom:10px" onclick="event.preventDefault();skTab(\'\')">‹ Tous les lieux</a>'+
     '<section class="skhead fl"><div class="skh1">'+avatar(l).replace('class="skav','class="skav big')+'<div class="tt"><h1>'+esc(l.nom)+' <span class="stp '+stc+'">'+stt+'</span></h1><div class="sub">'+((S.brou||{})[l.id]?"Comptage en cours · ":"")+cptTxt(l.id)+(C&&dep?" · se charge à "+esc(dep.nom):"")+(on("prix")&&val>0?" · "+eur(val)+" HT":"")+(S.dem[l.id]?' · <b style="color:#B42318">réassort demandé</b>':'')+'</div></div>'+
       '<div class="act">'+(manq.length?(C?(peut("move")?'<button class="skb o" onclick="skCharge(\''+l.id+'\')">Charger ce qui manque</button>':''):(peut("cmd")?'<button class="skb o" onclick="skCommande(\''+l.id+'\')">Commander ('+manq.length+')</button>':'')):'')+
-        (peut("corr")?'<button class="skb w" onclick="skAddIci(\''+l.id+'\')">+ Ajouter</button>':'')+
-        ((peut("corr")||peut("gest"))?'<details class="skdd"><summary class="skb w" title="Plus">⋯</summary><div>'+(peut("corr")?'<a onclick="skCount(\''+l.id+'\')">Recompter</a>':'')+(peut("gest")?'<a onclick="skLieuEdit(\''+l.id+'\')">Renommer ou supprimer</a>':'')+'</div></details>':'')+'</div></div></section>';
+        /* 02/12 (patron : « Charger ce qui manque + Ajouter, c'est un peu doublon ») — UN bouton visible ;
+           « Ajouter un article » passe dans le ⋯ */
+        (C&&!manq.length&&peut("move")?'<button class="skb w" onclick="skCharge(\''+l.id+'\')">Charger</button>':'')+
+        ((peut("corr")||peut("gest"))?'<details class="skdd"><summary class="skb w" title="Plus">⋯</summary><div>'+(peut("corr")?'<a onclick="skAddIci(\''+l.id+'\')">Ajouter un article ou un matériel</a><a onclick="skCount(\''+l.id+'\')">Recompter</a>':'')+(peut("gest")?'<a onclick="skLieuEdit(\''+l.id+'\')">Renommer ou supprimer</a>':'')+'</div></details>':'')+'</div></div></section>';
   var vis2=P.filter(function(p){ return q(l.id,p.id)>0||etat(l.id,p.id)>0||(!C&&S.cmd[p.id]); }), abs=P.filter(function(p){ return vis2.indexOf(p)<0; });
   var ligne=function(p){ var e=etat(l.id,p.id), n=q(l.id,p.id), b=C?bes(l.id,p.id):(p.seuil||0), c=!C&&S.cmd[p.id];
     var tg=C?(e>0?'<span class="stp o'+(peut("move")?' go" onclick="skChargeArt(\''+l.id+'\',\''+p.id+'\')':'')+'">manque '+nf(b-n)+(peut("move")?' ›':'')+'</span>':'')
