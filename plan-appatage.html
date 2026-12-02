@@ -1181,7 +1181,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       if(demo || !fonds.length) gh = "";
       else if(PIECES && OCRWAIT) gh = '<span class="plocr"><i></i>Je lis les pièces écrites sur ton plan…</span>';
       else if(PIECES) gh = '<span>' + (OCRN > 0 ? 'J\'ai trouvé ' + OCRN + ' pièce' + (OCRN > 1 ? "s" : "") + ' sur ton plan <small>· corrige si besoin, puis valide</small>'
-          : OCRN === 0 || OCRN === -2 ? 'Je n\'ai pas pu lire de pièces sur ce plan. <small>Écris-les :</small>' : 'Quelles sont les pièces du site ?') + '</span>'
+          : 'Pièces du site <small>· séparées par des virgules</small>') + '</span>'
         + '<input class="plpin" id="plpieces" placeholder="ex. : Cuisine, Réserve, Congélateur, Bureau" value="' + esc(piecesLues(pl).join(", ")) + '" onkeydown="if(event.key===\'Enter\')plPiecesOk()">'
         + '<span class="sp"><button class="go" onclick="plPiecesOk()">Valider</button> <button onclick="plPiecesOk(true)">Passer</button></span>';
       else if(MOVE) gh = '<span class="n">↔</span><span>Clique sur le plan, au nouvel emplacement du poste</span><span class="sp"><button onclick="plFin()">Annuler</button></span>';
@@ -2216,7 +2216,9 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       }
       if(pl.niveaux.length){ pl.niveaux[NIV].fond = d; delete pl.sansplan; }
       else { pl.niveaux = [{nom: "Rez-de-chaussée", fond: d}]; NIV = 0; }
-      var demandePieces = !actifs(pl).length && !pl.pieces;
+      /* 02/12 (patron : « supprime ça ») : plus d'étape « écris les pièces » après l'import —
+         on lit le plan en silence (les pièces lues servent de suggestions) et on pose directement. */
+      var demandePieces = false;
       if(sauve(pl)){ if(demandePieces){ PIECES = true; ADD = false; plLitPlan(img.src, NIV); } else { if(!actifs(pl).length) ADD = true; plLitPlanDiscret(img.src, NIV); } paint(); if(demandePieces) setTimeout(function(){ var e = $("plpieces"); if(e) e.focus(); }, 40); remplirSel(); if(demandePieces) tst("✓ Plan posé — nomme les pièces du site, puis pose les postes."); else if(!ADD) tst("✓ Fond du plan remplacé — les postes restent en place."); }
     };
     img.onerror = function(){ tst("Ce fichier n'est pas une image lisible — une photo ou un scan (JPG/PNG)."); };
