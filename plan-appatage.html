@@ -1631,6 +1631,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     if(estMec) haut = '<div class="plrad"><label><input type="radio" name="pf-r" value="ras" checked>RAS — rien</label><label><input type="radio" name="pf-r" value="capt">Capture</label><label><input type="radio" name="pf-r" value="nonacc">Non accessible</label></div>';
     else if(estEko) haut = '<div class="plrad"><label><input type="radio" name="pf-r" value="rel" checked>Relevé</label><label><input type="radio" name="pf-r" value="nonacc">Non accessible</label></div>'
       + '<label>Rongeurs capturés (compteur / bac)</label><input type="number" id="pf-cap" min="0" inputmode="numeric" value="' + (x.conso || 0) + '">'
+      + '<label>Espèce <i>(optionnel)</i></label><div class="paseg mseg" id="pf-ekesp" data-v="">' + [["souris", "Souris"], ["rat", "Rat"], ["autre", "Autre"]].map(function(v){ return '<b data-n="' + v[0] + '" onclick="ekSeg(this)">' + v[1] + '</b>'; }).join("") + '</div>'
       + '<label>Entretien de l\'appareil (l\'auditeur le demande)</label><div class="dvmnt">'
       + '<div class="dvrow"><span>Bac de collecte vidé</span><span class="dvseg" id="pf-ek-bac" data-v=""><b onclick="dvSeg(this,\'oui\')">Oui</b><b onclick="dvSeg(this,\'non\')">Non</b></span></div>'
       + '<div class="dvrow"><span>Liquide conservateur (Ekofix)</span><span class="dvseg ek3" id="pf-ek-liq" data-v=""><b onclick="dvSeg(this,\'ras\')">RAS</b><b onclick="dvSeg(this,\'complete\')">Complété</b><b onclick="dvSeg(this,\'change\')">Changé</b></span></div>'
@@ -2045,6 +2046,8 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     if(sauve(pl)){ paint(); tst("Niveau supprimé."); }
   };
   window.paSeg = function(b2){ b2.parentNode.dataset.v = b2.dataset.n; };
+  window.ekSeg = function(b2){ var p2 = b2.parentNode, on = !b2.classList.contains("on");
+    p2.querySelectorAll("b").forEach(function(z){ z.classList.toggle("on", on && z === b2); }); p2.dataset.v = on ? b2.dataset.n : ""; };
   window.mecSeg = function(b2){ b2.parentNode.dataset.v = b2.dataset.n; b2.parentNode.querySelectorAll("b").forEach(function(z){ z.classList.toggle("on", z === b2); }); plRelLbl(); };
   window.mecCapTxt = function(){
     var n = (($("pf-ncap") || {dataset: {}}).dataset.v) || "1", e = (($("pf-mesp") || {dataset: {}}).dataset.v) || "souris";
@@ -2189,8 +2192,10 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       if(ekBac === "oui") ekG.push("bac vidé");
       if(ekLiq === "complete") ekG.push("liquide complété"); else if(ekLiq === "change") ekG.push("liquide changé");
       if(ekGra === "oui") ekG.push("graines rechargées");
-      x.eko = {cap: x.conso, bac: ekBac, liq: ekLiq, gra: ekGra, eta: ekEta};
-      t = x.conso ? x.conso + " capture" + (x.conso > 1 ? "s" : "") : "RAS — aucune capture";
+      var ekEsp = (($("pf-ekesp") || {dataset: {}}).dataset || {}).v || "";
+      x.eko = {cap: x.conso, bac: ekBac, liq: ekLiq, gra: ekGra, eta: ekEta, esp: ekEsp};
+      var ekPl = x.conso > 1, ekE = ekEsp === "souris" ? "souris" : ekEsp === "rat" ? (ekPl ? "rats" : "rat") : ekEsp ? (ekPl ? "autres" : "autre") : "";
+      t = x.conso ? x.conso + " capture" + (x.conso > 1 ? "s" : "") + (ekE ? " (" + ekE + ")" : "") : "RAS — aucune capture";
       if(ekG.length) t += " — " + ekG.join(", ");
       if(ekEta && ekEta !== "Fonctionne") t += " \u00b7 " + ekEta.toLowerCase();
     } else if(x.type === "div"){

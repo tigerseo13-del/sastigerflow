@@ -881,7 +881,9 @@ body.soleil .card b,body.soleil .cd b,body.soleil .pscard .pst,body.soleil .psgc
 .pbB .pb3 a{border:1.5px solid #E3E5EA;border-radius:13px;padding:11px 2px;text-align:center;font:800 .8rem Inter,sans-serif;color:#3D434E;background:#fff}
 .pbB .pb3 a i{display:block;font-style:normal;font-size:1.15rem;margin-bottom:3px}
 .pbB .pb3 a.on{border-color:#1B8A46;background:#ECFDF5;color:#047857}
-.pbB .pb3 a[data-k="conso"].on{border-color:#E8930C;background:#FEF6E7;color:#A16207}
+.paseg.mseg b.on{background:var(--orange,#FF5A1F);color:#fff}
+.pbM .pbmcap .paseg{margin-bottom:6px}
+.pbB .pb3 a[data-k="capt"].on,.pbB .pb3 a[data-k="conso"].on{border-color:#E8930C;background:#FEF6E7;color:#A16207}
 .pbB .pb3 a[data-k="nonacc"].on{border-color:#6B7280;background:#F1F2F5;color:#3D434E}
 .pbacts.pbB{display:block!important}.pbB>*{width:100%}.pbB .pbchips,.pbB .pbmini{width:auto}
 .pbB .paseg{display:flex!important;width:100%}.pbB .paseg b{flex:1;text-align:center;white-space:nowrap}
@@ -2138,6 +2140,7 @@ function pbActs(p){
   if(p.type === "eko") return `<div class="pbacts pbdeiv">
     <label class="pbl2">Rongeurs capturés (compteur / bac)</label>
     <input type="number" inputmode="numeric" min="0" id="pbek-cap" value="${p.conso || 0}" onclick="event.stopPropagation()">
+    <label class="pbl2">Espèce <i>(optionnel)</i></label><div class="paseg mseg" id="pbek-esp" data-v="">${[["souris","Souris"],["rat","Rat"],["autre","Autre"]].map(v => `<b data-n="${v[0]}" onclick="event.stopPropagation();pbSegT(this,1)">${v[1]}</b>`).join("")}</div>
     <div class="pbdvm">
       <button class="pbmt" id="pbek-bac" data-v="" data-l="Bac vidé" onclick="event.stopPropagation();pbMntTog(this)">Bac vidé \u00b7 \u2014</button>
       <button class="pbmt" id="pbek-gra" data-v="" data-l="Graines / appât" onclick="event.stopPropagation();pbMntTog(this)">Graines / appât \u00b7 \u2014</button>
@@ -2170,12 +2173,22 @@ function pbActs(p){
     ${nonacc}${photo}${mv}
   </div>`;
   /* piège mécanique : capture ou rien — pas de pourcentage, pas de lot */
-  if(p.type === "mec") return `<div class="pbacts">
-    <button class="pba ok" onclick="event.stopPropagation();pbRas('${p.id}')">✓ RAS</button>
-    <button class="pba co" onclick="event.stopPropagation();pbCapt('${p.id}')">Capture — réarmé</button>
-    <button class="pba ko" onclick="event.stopPropagation();pbKo('${p.id}')">À remplacer</button>
-    ${nonacc}${photo}${mv}
-  </div>`;
+  /* 02/12 (patron : « fais le ») — PIÈGE MÉCANIQUE, comme au bureau : RAS / Capture / Non accessible ;
+     Capture → combien + espèce, « Réarmé » coché tout seul ; pastilles Appât changé, Déclenché à vide, Abîmé, Note. */
+  if(p.type === "mec"){ const sg = (id2, v0, vals) => `<div class="paseg mseg" id="${id2}" data-v="${v0}">${vals.map(v => `<b data-n="${v[0]}" class="${v[0] === v0 ? "on" : ""}" onclick="event.stopPropagation();pbSegT(this,0)">${v[1]}</b>`).join("")}</div>`;
+    const pl0 = pbPlanOf(), acts = ((pl0 || {}).actions || []).filter(a => a.poste === p.id && a.st !== "faite");
+    return `<div class="pbacts pbB pbM" onclick="event.stopPropagation()">
+    ${acts.map(a => `<div class="pbact"><span><b>Action ouverte</b> ${pbesc(a.txt)}</span><a onclick="event.stopPropagation();pbActFait('${a.id}',this)">✓ Faite</a></div>`).join("")}
+    <div class="pb3"><a data-k="ras" class="on" onclick="pbMC(this)"><i>✓</i>RAS</a><a data-k="capt" onclick="pbMC(this)"><i>🪤</i>Capture</a><a data-k="nonacc" onclick="pbMC(this)"><i>🚫</i>Non accessible</a></div>
+    <div class="pbmcap" hidden><div class="pb2c"><div><label class="pbl2">Combien ?</label>${sg("pbm-n", "1", [["1", "1"], ["2", "2"], ["3", "3 et +"]])}</div><div><label class="pbl2">Espèce</label>${sg("pbm-e", "souris", [["souris", "Souris"], ["rat", "Rat"], ["autre", "Autre"]])}</div></div></div>
+    <div class="pbchips"><a data-c="rea" onclick="pbMChip(this)">Réarmé</a><a data-c="apc" onclick="pbMChip(this)">Appât changé</a><a data-c="vide" onclick="pbMChip(this)">Déclenché à vide</a><a data-c="abm" class="warn" onclick="pbMChip(this)">Piège abîmé / disparu</a><a data-c="note" onclick="pbMChip(this)">Note</a></div>
+    <div class="pbf" data-f="vide" hidden><div class="pbabm" style="background:#FFF7E6;color:#8A5300">Un passage probable : le piège sera noté <b>à surveiller</b>.</div></div>
+    <div class="pbf" data-f="abm" hidden><div class="pbabm">Le piège passera <b>À remplacer</b> : le bureau le verra dans « À traiter ».</div></div>
+    <div class="pbf" data-f="note" hidden><label class="pbl2">Note interne <i>(le client ne la voit pas)</i></label><input type="text" id="pbm-note" placeholder="zone à surveiller…" oninput="pbMLbl()" onclick="event.stopPropagation()"></div>
+    <div class="pbsum" id="pbmsum">Résumé : <b>RAS</b></div>
+    <button class="pba ok pbsave" id="pbmsave" onclick="event.stopPropagation();pbMSave('${p.id}')">Enregistrer · RAS</button>
+    <div class="pbmini"><a onclick="event.stopPropagation();pbPhoto('${p.id}')">+ Photo</a><a onclick="event.stopPropagation();pbMoveGo('${p.id}')">Déplacer</a></div>
+  </div>`; }
   /* 02/12 (patron : « on termine le plan équipement, go ») — RELEVÉ B, comme au bureau :
      3 gros choix, pastilles qui ouvrent leur champ, résumé, UN bouton. Un RAS = 2 taps.
      Plus d'État du poste / Type d'appâtage / Produit / Fixation : infos DU POSTE (bureau). */
@@ -2389,7 +2402,7 @@ function pbIdx(box){
   return a.length || e ? a.join(", ") + (e ? (a.length ? " " : "") + "(" + e.textContent + ")" : "") : "";
 }
 window.pbLbl = function(){
-  const box = (document.querySelector(".scr.on .pbB") || document.querySelector(".pbB")); if(!box) return;
+  const box = (document.querySelector(".scr.on .pbB:not(.pbM)") || document.querySelector(".pbB:not(.pbM)")); if(!box) return;
   const k = (box.querySelector(".pb3 a.on") || {dataset: {k: "ras"}}).dataset.k, pc = +box.querySelector("#pbpa-pc").dataset.v || 0;
   const abm = box.querySelector('.pbchips a[data-c="abm"].on'), rmp = box.querySelector('.pbchips a[data-c="rmp"].on');
   const c = k === "nonacc" ? "Non accessible" : abm ? "Poste abîmé → à remplacer" : k === "conso" ? "Consommé " + pc + " %" : "RAS";
@@ -2401,7 +2414,7 @@ window.pbLbl = function(){
   box.querySelector("#pbsave").textContent = "Enregistrer · " + c;
 };
 window.pbBSave = function(id){
-  const box = (document.querySelector(".scr.on .pbB") || document.querySelector(".pbB")); if(!box) return;
+  const box = (document.querySelector(".scr.on .pbB:not(.pbM)") || document.querySelector(".pbB:not(.pbM)")); if(!box) return;
   const k = (box.querySelector(".pb3 a.on") || {dataset: {k: "ras"}}).dataset.k, pc = +box.querySelector("#pbpa-pc").dataset.v || 0;
   const abm = !!box.querySelector('.pbchips a[data-c="abm"].on'), rmp = !!box.querySelector('.pbchips a[data-c="rmp"].on');
   const lot = (box.querySelector("#pb-lot").value || "").trim(), qte = Math.max(0, +box.querySelector("#pb-qte").value || 0);
@@ -2417,6 +2430,53 @@ window.pbBSave = function(id){
     if(reco){ t += " · reco : " + reco; p.reco = reco;
       pl.actions = (pl.actions || []).concat([{id: "A" + Date.now(), txt: reco, poste: p.id, num: p.nom || p.id.split("-")[1], d: pbAuj(), st: "ouverte"}]); }
     if(note) t += " — " + note;
+    return t;
+  });
+};
+/* ═ piège mécanique + espèce Ekomille ═ */
+window.pbEspTxt = function(e, n){ const pl = +n > 1 || n === "3"; return e === "souris" ? "souris" : e === "rat" ? (pl ? "rats" : "rat") : (pl ? "autres" : "autre"); };
+window.pbSegT = function(b, opt){ const p2 = b.parentNode, on = !(opt && b.classList.contains("on"));
+  p2.querySelectorAll("b").forEach(z => z.classList.toggle("on", on && z === b)); p2.dataset.v = on ? b.dataset.n : ""; if(p2.closest(".pbM")) pbMLbl(); };
+const pbMBox = () => document.querySelector(".scr.on .pbM") || document.querySelector(".pbM");
+window.pbMC = function(a){
+  event && event.stopPropagation && event.stopPropagation();
+  const box = a.closest(".pbM"), k = a.dataset.k; box.querySelectorAll(".pb3 a").forEach(z => z.classList.toggle("on", z === a));
+  box.querySelector(".pbmcap").hidden = k !== "capt";
+  box.querySelector('.pbchips a[data-c="rea"]').classList.toggle("on", k === "capt"); pbMLbl();
+};
+window.pbMChip = function(a){
+  event && event.stopPropagation && event.stopPropagation();
+  const on = !a.classList.contains("on"); a.classList.toggle("on", on);
+  const f = a.closest(".pbM").querySelector('.pbf[data-f="' + a.dataset.c + '"]');
+  if(f){ f.hidden = !on; const i = f.querySelector("input"); if(i){ if(on) i.focus(); else i.value = ""; } }
+  pbMLbl();
+};
+function pbMEtat(box){
+  const k = (box.querySelector(".pb3 a.on") || {dataset: {k: "ras"}}).dataset.k, ch = c => !!box.querySelector('.pbchips a[data-c="' + c + '"].on');
+  const n = box.querySelector("#pbm-n").dataset.v || "1", e = box.querySelector("#pbm-e").dataset.v || "souris";
+  return {k: k, ch: ch, n: n, e: e, cap: (n === "3" ? "3 et +" : n) + " " + pbEspTxt(e, n), note: (box.querySelector("#pbm-note").value || "").trim()};
+}
+window.pbMLbl = function(){
+  const box = pbMBox(); if(!box) return; const s2 = pbMEtat(box);
+  const c = s2.k === "nonacc" ? "Non accessible" : s2.ch("abm") ? "Piège abîmé → à remplacer" : s2.k === "capt" ? "Capture · " + s2.cap : "RAS";
+  const t = [c]; if(s2.ch("rea")) t.push("réarmé"); if(s2.ch("apc")) t.push("appât changé"); if(s2.ch("vide")) t.push("déclenché à vide"); if(s2.note) t.push("note");
+  box.querySelector("#pbmsum").innerHTML = "Résumé : <b>" + t.join(" · ").replace(/</g, "&lt;") + "</b>";
+  box.querySelector("#pbmsave").textContent = "Enregistrer · " + c;
+};
+window.pbMSave = function(id){
+  const box = pbMBox(); if(!box) return; const s2 = pbMEtat(box);
+  pbEcrit(id, function(p){
+    let t;
+    if(s2.k === "nonacc") t = "Poste non accessible ce jour";
+    else if(s2.ch("abm")){ p.statut = "alerte"; t = "Piège abîmé ou disparu — À REMPLACER"; }
+    else {
+      if(s2.k === "capt"){ p.statut = "conso"; p.conso = +s2.n; p.mcap = {n: +s2.n, esp: s2.e}; t = "Capture constatée — " + s2.cap; }
+      else if(s2.ch("vide")){ p.statut = "ok"; p.conso = 0; t = "RAS — déclenché à vide, passage à surveiller"; }
+      else { p.statut = "ok"; p.conso = 0; t = "RAS — rien au piège"; }
+      const ex = []; if(s2.ch("rea")) ex.push("piège réarmé"); if(s2.ch("apc")) ex.push("appât changé"); if(s2.k === "capt" && s2.ch("vide")) ex.push("déclenché à vide");
+      if(ex.length) t += " — " + ex.join(", ");
+    }
+    if(s2.note) t += " — " + s2.note;
     return t;
   });
 };
@@ -2513,10 +2573,11 @@ window.pbEkoSave = function(id){
   if(bac === "oui") g2.push("bac vidé");
   if(liq === "complete") g2.push("liquide complété"); else if(liq === "change") g2.push("liquide changé");
   if(gra === "oui") g2.push("graines rechargées");
+  var esp = ((document.querySelector(".scr.on #pbek-esp") || document.getElementById("pbek-esp") || {dataset: {}}).dataset || {}).v || "";
   pbEcrit(id, function(p){
     p.conso = cap; p.statut = cap > 0 ? "conso" : "ok";
-    p.eko = {cap: cap, bac: bac, liq: liq, gra: gra, eta: eta};
-    var t2 = cap ? cap + " capture" + (cap > 1 ? "s" : "") : "RAS — aucune capture";
+    p.eko = {cap: cap, bac: bac, liq: liq, gra: gra, eta: eta, esp: esp};
+    var t2 = cap ? cap + " capture" + (cap > 1 ? "s" : "") + (esp ? " (" + pbEspTxt(esp, cap) + ")" : "") : "RAS — aucune capture";
     if(g2.length) t2 += " — " + g2.join(", ");
     if(eta && eta !== "Fonctionne") t2 += " \u00b7 " + eta.toLowerCase();
     return t2;
