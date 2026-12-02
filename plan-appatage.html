@@ -389,6 +389,7 @@ ul{list-style:none}
 /* 02/12 métier : toxique, indices, actions */
 .rdot .rtx{position:absolute;right:-8px;top:-8px;width:16px;height:16px;border-radius:50%;background:#16181D;color:#fff;font-size:9px;line-height:1;display:grid;place-items:center;border:1.5px solid #fff;font-style:normal;pointer-events:none}
 .rdot .rtx.al{background:#DC2626;box-shadow:0 0 0 3px rgba(220,38,38,.3)}
+.d-head small{white-space:nowrap}
 .toxb{display:inline-block;margin-left:4px;font:800 .62rem Inter,sans-serif;border-radius:6px;padding:2px 6px;background:#16181D;color:#fff;vertical-align:1px}
 .toxb.n{background:#E8F6EE;color:#1B8A46}
 .famm{color:var(--ink-2);font-weight:700}
@@ -410,6 +411,9 @@ ul{list-style:none}
 .relact div span{flex:1}.relact b{color:#A16207;margin-right:4px}
 .relact a{flex:none;border:1.5px solid #1B8A46;color:#1B8A46;border-radius:8px;padding:4px 9px;font-weight:800;cursor:pointer;background:#fff}
 .relact .done{opacity:.6}.aokd{color:#1B8A46;font-weight:800}
+.hmtox0{border-top:1px solid #F0F1F4;margin-top:4px}
+.hmag{cursor:pointer}.hmag b small{display:block;font:500 .68rem Inter,sans-serif;color:var(--muted);margin-top:1px}
+.hmag .plhsw{flex:none}
 .hmtox{padding:8px 10px;border-top:1px solid #F0F1F4;margin-top:4px}
 .hmtox b{display:block;font:700 .8rem Inter,sans-serif}.hmtox small{display:block;font:500 .7rem Inter,sans-serif;color:var(--muted);margin:1px 0 6px}
 .hmtox div{display:flex;flex-wrap:wrap;gap:5px}.hmtox a{border:1.5px solid var(--line);border-radius:7px;padding:3px 8px;font:700 .72rem Inter,sans-serif;cursor:pointer}
@@ -1509,7 +1513,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
         + '<div class="d-actions"><button class="btn primary" style="flex:1" onclick="plRelever()">+ Saisir un relevé</button></div>';
     }
     return '<div class="d-head"><span class="d-num" style="background:' + (x.retire ? "#9AA0AC" : HEX2[x.statut]) + '">' + esc(numDe(x)) + '</span>'
-      + '<div style="flex:1;min-width:0"><b title="' + esc(x.id) + ' — ' + esc(TYPL[x.type || "pa"]) + '">Poste ' + esc(numDe(x)) + ' · ' + esc(TYCO[x.type || "pa"]) + '</b><small>' + esc(x.zone || "emplacement à préciser") + ' <span class="st-badge ' + stCls(x) + '" style="margin-left:4px">' + esc(stLbl(x)) + '</span>' + ((x.type === "pa" || !x.type) ? (toxDe(x) ? '<span class="toxb">\u2620 Toxique</span>' : '<span class="toxb n">Non toxique</span>') : "") + '</small></div>'
+      + '<div style="flex:1;min-width:0"><b title="' + esc(x.id) + ' — ' + esc(TYPL[x.type || "pa"]) + '">Poste ' + esc(numDe(x)) + ' · ' + esc(TYCO[x.type || "pa"]) + '</b><small>' + esc(x.zone || "emplacement à préciser") + ' <span class="st-badge ' + stCls(x) + '" style="margin-left:4px">' + esc(stLbl(x)) + '</span>' + ((x.type === "pa" || !x.type) ? (toxDe(x) ? '<span class="toxb" title="Appât toxique">\u2620</span>' : '<span class="toxb n">Non toxique</span>') : "") + '</small></div>'
       + ((x.retire || RELEV || EDIT) ? "" : '<span class="fdots"><button class="plcorr fdb" onclick="event.stopPropagation();var m=this.nextSibling;m.hidden=!m.hidden" title="Corriger, photo, déplacer, retirer">\u22ef</button><span class="fmenu"' + (ARMSUP ? "" : " hidden") + ' onclick="event.stopPropagation()">'
         + '<a onclick="plEdit()">\u270E Corriger la fiche</a><a onclick="plPhotoBtn()">\ud83d\udcf7 Ajouter une photo</a><a onclick="plMove()">\u2194 Déplacer sur le plan</a>'
         + ((x.type === "div" || x.statut === "alerte") ? "" : '<a onclick="plAlerte()">\u26a0 Marquer à remplacer</a>')
@@ -1630,7 +1634,14 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     var z = String(x.zone || "").toLowerCase(); if(!z) return false;
     return (pl.ntox || []).some(function(n){ n = String(n).toLowerCase(); return z === n || z.indexOf(n + " ") === 0 || z.indexOf(n + "—") === 0 || z.indexOf(n) === 0; });
   }
-  function toxAlerte(pl, x){ return toxDe(x) && (x.type === "pa" || !x.type) && zoneSansTox(pl, x); }
+  /* 02/12 : « zones sans toxique » = clients ALIMENTAIRES seulement (restauration, agro).
+     Deviné d'après le nom du client/site, réglable dans ⋯ › Site alimentaire. */
+  function agroDe(pl){
+    if(pl && pl.agro != null) return !!pl.agro;
+    return /restau|boulang|p[aâ]tiss|traiteur|cuisine|brasserie|bistro|caf[ée]|h[oô]tel|agro|boucher|charcut|cantine|pizz|food|fromag|[ée]picer|supermarch|march[ée]|snack|kebab|sushi|cr[eê]per/i.test(String(window.PLMODE || ""));
+  }
+  window.plAgroDe = agroDe;
+  function toxAlerte(pl, x){ return agroDe(pl) && toxDe(x) && (x.type === "pa" || !x.type) && zoneSansTox(pl, x); }
   var DERNIER = null;
   var BZ = "", BTCHG = false, BLIBRE = false, LASTZ = "", LASTXY = null, PIECES = false, BZLU = false;
   function bulleHTML(){
@@ -1797,11 +1808,14 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       + (function(){
         var pcs = {}; (pl.pieces || []).forEach(function(q){ pcs[q] = 1; }); actifs(pl).forEach(function(x){ var z = String(x.zone || "").split(/\s[—-]\s/)[0].trim(); if(z) pcs[z] = 1; });
         var nt = (pl.ntox || []).map(function(q){ return q.toLowerCase(); });
-        var ks = Object.keys(pcs); if(!ks.length) return "";
-        return '<div class="hmtox"><b>Zones sans toxique</b><small>ex. production : un poste toxique y déclenche une alerte</small><div>' + ks.map(function(k){ var on = nt.indexOf(k.toLowerCase()) > -1; return '<a class="' + (on ? "on" : "") + '" onclick="plNtox(\'' + esc(k).replace(/'/g, "\\'") + '\')">' + (on ? "\u2713 " : "") + esc(k) + '</a>'; }).join("") + '</div></div>';
+        var ks = Object.keys(pcs), ag = agroDe(pl);
+        var sw = '<label class="hmf hmag" onclick="plAgro()"><b>Site alimentaire<small>restauration, agro : active les zones sans toxique</small></b><span class="plhsw' + (ag ? " on" : "") + '"><i></i></span></label>';
+        if(!ag || !ks.length) return '<div class="hmtox0">' + sw + '</div>';
+        return '<div class="hmtox0">' + sw + '</div><div class="hmtox"><b>Zones sans toxique</b><small>ex. production : un poste toxique y déclenche une alerte</small><div>' + ks.map(function(k){ var on = nt.indexOf(k.toLowerCase()) > -1; return '<a class="' + (on ? "on" : "") + '" onclick="plNtox(\'' + esc(k).replace(/'/g, "\\'") + '\')">' + (on ? "\u2713 " : "") + esc(k) + '</a>'; }).join("") + '</div></div>';
       })();
     m.hidden = false;
   };
+  window.plAgro = function(){ var pl = cur(); if(!pl) return; pl.agro = !agroDe(pl); if(sauve(pl)){ paint(); var m = $("plhmenu"); if(m){ m.hidden = true; plHM(); } } };
   window.plNtox = function(k){
     var pl = cur(); if(!pl) return; var L = pl.ntox || [], i = L.map(function(q){ return q.toLowerCase(); }).indexOf(k.toLowerCase());
     if(i > -1) L.splice(i, 1); else L.push(k); pl.ntox = L;
