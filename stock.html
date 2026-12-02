@@ -632,6 +632,17 @@ table.sk-t{width:100%;border-collapse:separate;border-spacing:0;background:#fff;
 .mq{font:600 .84rem Inter,sans-serif;color:#3D434E}.mq.ok{color:#6B7280}.mq.r{color:#C0362C}.mq.n{font-size:.76rem;color:#8A90A0}
 .sk-lc.nw .nb{margin-top:12px}.sk-lc.nw .nb .skb{width:100%;padding:10px}
 .sk-lc.add{border-radius:16px;min-height:96px}
+.skls{background:#fff;border-radius:16px;padding:4px 22px;border:1px solid #EEF0F4;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.skth,.sktr{display:grid;grid-template-columns:52px minmax(150px,1.1fr) 170px 2fr 140px;align-items:center;gap:14px}
+.skth{font:800 .66rem Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#8A90A0;padding:14px 0 6px}
+.sktr{padding:13px 0;border-top:1px solid #F0F1F4;cursor:pointer}.sktr:hover{background:#FAFBFC}
+.sktr>b{font:800 .95rem Inter,sans-serif;color:#16181D;min-width:0}.sktr>b small{display:block;font:600 .74rem Inter,sans-serif;color:#8A90A0}
+.sktr .q{font:600 .86rem Inter,sans-serif;color:#3D434E;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sktr .q .mu{color:#8A90A0}
+.sktr .a{text-align:right}.sktr.add{grid-template-columns:52px 1fr}.sktr.add b{color:#1E3350}
+@media(max-width:800px){.skth{display:none}.skls{padding:2px 14px}.sktr{grid-template-columns:42px 1fr auto;column-gap:12px;row-gap:4px;align-items:start}
+.sktr>.skav{grid-column:1;grid-row:1 / span 2;width:40px;height:40px}.sktr>b{grid-column:2;grid-row:1}.sktr .e{grid-column:3;grid-row:1}
+.sktr .q{grid-column:2 / span 2;grid-row:2;white-space:normal;font-size:.82rem}.sktr .a{grid-column:2 / span 2;grid-row:3;text-align:left}.sktr .a:empty{display:none}
+.sktr.add{grid-template-columns:42px 1fr;align-items:center}.sktr.add>b{grid-row:1}}
 .sk-tg.mv3{grid-template-columns:1fr}.sk-tg.mv3 .sk-tl{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;padding:14px 16px}.sk-tg.mv3 .sk-tl .ic{grid-row:1 / span 2;margin:0}
 .mvlk{margin-top:14px;font-size:.82rem;color:#6B7280;text-align:center}
 .skav.big{width:52px;height:52px;font-size:1.3rem}.skav.big.dep{border-radius:14px}
@@ -1257,8 +1268,19 @@ function cartes(){ if(!peut("voir")){ var mien=cams()[0]; return '<div class="sk
   var pbl=function(l){ return (l.t==="c"?aCharger(l):aCmd(l)).length?0:1; }, tri=function(a){ return a.map(function(l,i){return [l,i];}).sort(function(x,y){ return (pbl(x[0])-pbl(y[0]))||(x[1]-y[1]); }).map(function(x){return x[0];}); };
   if(cams().length>8) return '<div class="sk-g2">'+tri(deps()).map(carte).join("")+'</div><div class="sk-vl">'+tri(cams()).map(function(c){ var m=aCharger(c), pm=mats().filter(function(p){ return (S.mat[p.id]||{}).l===c.id&&((S.mat[p.id]||{}).e>0||ctlE(p.id)===2); }).length;
       return '<div class="sk-vr'+(EXPV[c.id]?" op":"")+'" onclick="skExpV(\''+c.id+'\')"><b>'+ic(c)+esc(c.nom)+'</b><span class="mi">'+(m.length?'<i class="dot d2"></i>il lui manque '+esc(m.slice(0,2).map(function(p){return p.nom;}).join(", "))+(m.length>2?" + "+(m.length-2):""):(vide(c)?'<i class="dot d1"></i>Vide : à remplir':'<i class="dot d0"></i>Prêt'))+(pm?' · <span class="sk-warn">'+pl(pm,"matériel")+' à voir</span>':'')+(S.dem[c.id]?' · <span class="sk-warn">réassort demandé</span>':'')+'</span><span style="display:flex;gap:6px;align-items:center">'+(m.length&&peut("move")?'<button class="skb o s" onclick="event.stopPropagation();skCharge(\''+c.id+'\')">Charger</button>':'')+'<span class="sk-hint">'+(EXPV[c.id]?"Fermer":"Ouvrir")+'</span></span></div>'+(EXPV[c.id]?'<div class="sk-g2" style="margin:8px 0 12px">'+carte(c)+'</div>':''); }).join("")+'</div>'+(peut("gest")?'<div class="sk-lc add" style="min-height:64px;margin-top:10px" onclick="skLieuNew()"><b>+ Ajouter un véhicule ou un dépôt</b></div>':'');
-  var L=tri(deps()).concat(tri(cams()));
-  return '<div class="sk-g2">'+L.map(carte).join("")+(peut("gest")?'<div class="sk-lc add" onclick="skLieuNew()"><b>+ Ajouter un véhicule ou un dépôt</b></div>':'')+'</div>'; }
+  var L=tri(cams()).concat(tri(deps()));
+  /* 02/12 (patron : « fais A ») — LISTE : une ligne par camion (photo, état, ce qui manque, bouton), comme le registre des postes */
+  return '<div class="skls"><div class="skth"><span></span><span>Lieu</span><span>État</span><span>Ce qui manque</span><span></span></div>'+L.map(ligneLieu).join("")+
+    (peut("gest")?'<div class="sktr add" onclick="skLieuNew()"><span class="skav dep" style="background:#F3F5F8">+</span><b>Ajouter un véhicule ou un dépôt</b></div>':'')+'</div>'; }
+function ligneLieu(l){ var C=l.t==="c", m=C?aCharger(l):aCmd(l);
+  var M=mats().filter(function(p){ return (S.mat[p.id]||{}).l===l.id; }), pan=on("mat")?M.filter(function(p){ return (S.mat[p.id]||{}).e>0; }):[];
+  var nc=!C?Object.keys(S.cmd).filter(function(p){ return prod(p)&&S.cmd[p].l===l.id; }).length:0;
+  var stc=S.dem[l.id]?"n":m.length?"o":pan.length?"r":vide(l)?"n":"g";
+  var stt=S.dem[l.id]?"Réassort demandé":m.length?(C?m.length+" à charger":m.length+" à commander"):pan.length?pl(pan.length,"matériel")+" en panne":vide(l)?"Vide":(C?"Prêt":"OK");
+  var quoi=m.length?esc(m.slice(0,2).map(function(p){ return p.nom.replace(/ \d+ ?(g|L|kg)$/,""); }).join(", "))+(m.length>2?" +"+(m.length-2):""):pan.length?esc(pan.map(function(p){ return p.nom; }).join(", "))+" en panne":'<span class="mu">Rien ne manque</span>';
+  var sub=C?"Camion · "+cptTxt(l.id).toLowerCase():(nc?pl(nc,"commande")+" en route":"Dépôt");
+  var btn=m.length?(C?(peut("move")?'<button class="skb o s" onclick="event.stopPropagation();skCharge(\''+l.id+'\')">Charger</button>':''):(peut("cmd")?'<button class="skb o s" onclick="event.stopPropagation();skCommande(\''+l.id+'\')">Commander</button>':'')):(pan.length?'<button class="skb w s" onclick="event.stopPropagation();skTab(\''+l.id+'\')">Voir</button>':'');
+  return '<div class="sktr" onclick="skTab(\''+l.id+'\')" title="Ouvrir">'+avatar(l)+'<b>'+esc(C?court(l.nom):l.nom)+'<small>'+esc(sub)+'</small></b><span class="e"><span class="stp '+stc+'">'+stt+'</span></span><span class="q">'+quoi+'</span><span class="a">'+btn+'</span></div>'; }
 /* 25/11 (patron : « c'est surchargé, on n'a pas envie de lire ») — carte RÉSUMÉ : deux chiffres,
    seulement ce qui pose problème, un bouton. La liste complète est dans la fiche (« Voir tout »). */
 /* 02/12 (patron : « camion de Fredo : ajoute la photo du tech ») — la photo de la fiche technicien
