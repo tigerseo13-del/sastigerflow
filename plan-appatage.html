@@ -443,6 +443,28 @@ ul{list-style:none}
 .rb2new{margin-top:14px;background:#F6F7F9;border-radius:11px;padding:10px 12px;font-size:.78rem;font-weight:600;color:var(--ink-2);line-height:1.45}
 .rb2btn{width:100%;margin-top:8px;justify-content:center}
 .pltabs[hidden]{display:none!important}
+/* 02/12 : poste oublié dans la synthèse */
+.synthc.svo{background:#FFF1DC;color:#B45309;border:1.5px dashed #E8930C}
+/* 02/12 : piège mécanique */
+.paseg.mseg b.on{background:var(--orange);color:#fff}
+/* 02/12 : en-tête H1 */
+.head.h1{align-items:center}
+.head.h1 > div:nth-child(2){flex:1;min-width:0}
+#pltiles{flex-basis:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px}
+#pltiles[hidden]{display:none}
+.plt{background:#F6F7F9;border-radius:12px;padding:11px 14px}
+.plt small{display:block;font:800 .66rem Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.plt b{display:block;font:800 1rem Inter,sans-serif;margin-top:3px;color:var(--ink)}
+.plt b.ok{color:#1B8A46}
+.plt em{display:block;font-style:normal;font:600 .76rem Inter,sans-serif;color:var(--muted);margin-top:1px}
+.plt em.ok{color:#1B8A46}.plt em.ko{color:#A16207}
+.plt.al{background:#FBE5E3}.plt.al b{color:#C0362C}
+#placchost{flex-basis:100%}
+#placchost .placc{margin-top:2px}
+#placchost .placc.vide{display:block;background:none;border:0;padding:0;font-size:.8rem;font-weight:700;color:var(--muted);cursor:pointer}
+#placchost .placc.vide u{color:#1E3350}
+#placchost .placc.vide .pam{font-weight:600}
+@media (max-width:760px){#pltiles{grid-template-columns:1fr}}
 /* fiche simplifiée */
 .fdots{position:relative;flex:none}
 .fdb{font-size:1rem!important;line-height:1;padding:5px 10px!important}
@@ -473,7 +495,7 @@ ul{list-style:none}
 .rel3 a i{display:block;font-style:normal;font-size:1.15rem;margin-bottom:3px}
 .rel3 a:hover{border-color:#94A3B8}
 .rel3 a.on{border-color:#16A34A;background:#EAF8F0;color:#0F6B3F}
-.rel3 a.on[data-k="conso"]{border-color:#E8930C;background:#FFF6E5;color:#9A5B00}
+.rel3 a.on[data-k="conso"],.rel3 a.on[data-k="capt"]{border-color:#E8930C;background:#FFF6E5;color:#9A5B00}
 .rel3 a.on[data-k="nonacc"]{border-color:#9AA0AC;background:#F1F2F5;color:#3D434E}
 #relsave{flex:2.2;white-space:nowrap}
 .relplus{margin-top:12px}
@@ -1211,6 +1233,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     if(demo){
       $("pl-titre").textContent = "Plan d'appâtage — Site rue de la République";
       $("pl-sub").textContent = "Ironwood Solutions · Contrat CTR-2026-04729 · Dernier contrôle le 12/06/2026 par Pablo";
+      $("pl-sub").style.display = ""; var hd0 = document.querySelector("section.head"); if(hd0) hd0.classList.remove("h1"); var tl0 = $("pltiles"); if(tl0) tl0.hidden = true;
       $("pl-bar").textContent = "Rez-de-chaussée · 240 m²";
       $("pl-reg").textContent = "Registre des postes — relève du 12/06/2026";
       $("rs-tot").textContent = "14"; $("rs-ok").textContent = "10"; $("rs-conso").textContent = "3"; $("rs-alerte").textContent = "1";
@@ -1238,6 +1261,29 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
           return '<span class="plpas"><span>Dernier passage : ' + esc(dp.lab) + (dp.tech ? " · " + esc(dp.tech) : "") + ' · </span><b class="' + (nb >= act.length ? "ok" : "ko") + '">' + nb + ' / ' + act.length + ' postes contrôlés</b></span>';
         })()
       : "");
+    /* 02/12 (patron : « fais H1 ») — EN-TÊTE H1 : titre + boutons sur une ligne, puis 3 cases
+       Postes · Dernier passage · Prochain passage ; les consignes d'accès en petite ligne dessous. */
+    (function(){
+      var head = document.querySelector("section.head"); if(!head) return;
+      head.classList.add("h1");
+      $("pl-sub").style.display = "none";
+      var tl = $("pltiles"); if(!tl){ tl = document.createElement("div"); tl.id = "pltiles"; head.appendChild(tl); }
+      var ah = $("placchost"); if(!ah){ ah = document.createElement("div"); ah.id = "placchost"; head.appendChild(ah); }
+      tl.hidden = !act.length;
+      if(!act.length){ tl.innerHTML = ""; return; }
+      var pas = window.plPassages ? plPassages(act) : [], dp = pas[pas.length - 1], SV = window.plSynthVal;
+      var nbDe = function(q){ return act.filter(function(p){ return (p.hist || []).some(function(h){ if(q.ds.indexOf(h[0]) < 0) return false; var v = SV(String(h[1] || ""), p.type); return v && v.v !== -2; }); }).length; };
+      while(dp && !nbDe(dp)){ pas.pop(); dp = pas[pas.length - 1]; }
+      var nb = dp ? nbDe(dp) : 0;
+      var c1 = '<div class="plt"><small>Postes</small><b>' + act.length + ' en service</b><em>contrôle tous les ' + ri.f + ' jours' + (ret.length ? " · " + ret.length + " retiré" + (ret.length > 1 ? "s" : "") : "") + '</em></div>';
+      var c2 = dp ? '<div class="plt"><small>Dernier passage</small><b>' + esc(dp.labc || dp.lab) + (dp.tech ? " · " + esc(dp.tech) : "") + '</b><em class="' + (nb >= act.length ? "ok" : "ko") + '">' + nb + ' / ' + act.length + ' postes contrôlés</em></div>'
+        : '<div class="plt"><small>Dernier passage</small><b>Aucun contrôle</b><em>le 1er se fera au prochain passage</em></div>';
+      var c3;
+      if(ri.retard) c3 = '<div class="plt al"><small>Prochain passage</small><b>En retard de ' + ri.retard + ' j</b><em>prévu avant le ' + FDC(ri.ech) + '</em></div>';
+      else if(ri.ech){ var j = Math.max(0, Math.round((ri.ech - new Date()) / 864e5)); c3 = '<div class="plt"><small>Prochain passage</small><b class="ok">avant le ' + FDC(ri.ech) + '</b><em>dans ' + j + ' jour' + (j > 1 ? "s" : "") + '</em></div>'; }
+      else c3 = '<div class="plt"><small>Prochain passage</small><b>À planifier</b><em>contrôle tous les ' + ri.f + ' jours</em></div>';
+      tl.innerHTML = c1 + c2 + c3;
+    })();
     $("pl-bar").innerHTML = (n.site ? esc(n.site) + " · " : "") + "Plan du site" + (fonds.length
       ? ''
         + (act.length ? '<span class="plheat"><span class="plhsw' + (window.PLHEAT ? " on" : "") + '" role="switch" tabindex="0" aria-checked="' + (window.PLHEAT ? "true" : "false") + '" onclick="plHeatTog()" onkeydown="if(event.key===\' \'||event.key===\'Enter\'){event.preventDefault();plHeatTog()}" title="Montre où ça consomme le plus depuis 90 jours"><i></i>Zones actives</span>' + (window.PLHEAT ? '<span class="plhleg">0<i></i>100 %</span>' : "") + '</span>' : "")
@@ -1304,7 +1350,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     var m = /(?:Consommation|Grignotage) (\d+) ?%/.exec(t); if(m) return {v: +m[1], aff: m[1] + " %"};
     m = /^(\d+) capture/.exec(t); if(m) return {v: Math.min(100, +m[1] * 10), aff: m[1] + (+m[1] > 1 ? " captures" : " capture")};
     if(/^RAS/.test(t)) return {v: 0, aff: (ty === "div" || ty === "eko") ? "0 capture" : "RAS"};
-    if(/Capture constat/.test(t)) return {v: 60, aff: "capture"};
+    if(/Capture constat/.test(t)){ var mc = /Capture constatée — (\d[^—]*?)\s*(?:—|$)/.exec(t); return {v: 60, aff: mc ? mc[1] : "capture"}; }
     if(/non accessible/i.test(t)) return {v: -1, aff: "non accessible"};
     if(/REMPLACER/.test(t)) return {v: 100, aff: "à remplacer"};
     if(/^Poste installé/.test(t)) return {v: -2, aff: "posé"};
@@ -1426,12 +1472,17 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       return '<th class="synph' + (k === vis.length - 1 ? " cur" : "") + '"><b>Passage ' + n + '</b><small>' + esc(lab(q)) + (t ? " · " + esc(t) : "") + '</small></th>';
     }).join("") + (vis.length === 1 ? '<th class="synph syngh"><b>Passage 2</b><small>au prochain passage</small></th>' : "") + "</tr>";
     var gh = vis.length === 1 ? '<td class="syngh"></td>' : "";
-    var bil = vis.map(function(){ return {ras: 0, al: 0, na: 0}; });
+    var bil = vis.map(function(){ return {ras: 0, al: 0, na: 0, ou: 0}; });
+    /* 02/12 : un poste déjà posé AVANT ce passage mais sans contrôle = OUBLIÉ (orange, compté au bilan) */
+    var nePas = function(p, q){ var hs = (p.hist || []).map(function(h){ return dKey(h[0]).getTime(); }); if(!hs.length) return false;
+      var t0 = Math.min.apply(null, hs), tq = Math.min.apply(null, q.ds.map(function(d){ return dKey(d).getTime(); }));
+      return t0 < tq && !(p.retire && dKey(p.retire).getTime() <= tq); };
     $("synthbody").innerHTML = act.map(function(p){
       var tds = vis.map(function(q, k){
         var h = null; (p.hist || []).forEach(function(hh){ if(!h && q.ds.indexOf(hh[0]) > -1 && synthVal(String(hh[1] || ""), p.type)) h = hh; });
         var cur = k === vis.length - 1 ? " cur" : "";
-        if(!h) return "<td class=\"" + cur + "\"><span class=\"synthc svn\">—</span></td>";
+        if(!h){ if(nePas(p, q)){ bil[k].ou++; return "<td class=\"" + cur + "\"><span class=\"synthc svo\" title=\"posé avant ce passage, rien n'a été noté\">oublié</span></td>"; }
+          return "<td class=\"" + cur + "\"><span class=\"synthc svn\">—</span></td>"; }
         var sv = synthVal(String(h[1] || ""), p.type);
         if(sv.v === 0) bil[k].ras++; else if(sv.v === -1) bil[k].na++; else if(sv.v > 0) bil[k].al++;
         var cl = sv.v === -1 ? "svx" : sv.v <= 0 ? "sv0" : sv.v < 40 ? "sv1" : sv.v < 70 ? "sv2" : "sv3";
@@ -1440,7 +1491,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       return "<tr onclick=\"plSelNiv('" + esc(p.id) + "'," + (p.niv || 0) + ")\" style=\"cursor:pointer\"><td><b>" + esc(numDe(p)) + "</b></td><td>" + esc(p.zone || "—") + "</td>" + tds + gh + "</tr>";
     }).join("") + '<tr class="synbil"><td colspan="2">Bilan du passage</td>' + bil.map(function(b2, k){
       var t = [];
-      if(b2.ras) t.push(b2.ras + " RAS"); if(b2.al) t.push(b2.al + " alerte" + (b2.al > 1 ? "s" : "")); if(b2.na) t.push(b2.na + " non acc.");
+      if(b2.ras) t.push(b2.ras + " RAS"); if(b2.al) t.push(b2.al + " alerte" + (b2.al > 1 ? "s" : "")); if(b2.na) t.push(b2.na + " non acc."); if(b2.ou) t.push('<span style="color:#B45309">' + b2.ou + " oublié" + (b2.ou > 1 ? "s" : "") + '</span>');
       return '<td class="' + (k === vis.length - 1 ? "cur" : "") + '">' + (t.join(" · ") || "—") + '</td>';
     }).join("") + gh + '</tr>';
   }
@@ -1598,6 +1649,36 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     /* 02/12 (patron : « fais le A ») — l'essentiel d'abord : UNE question, 3 gros choix.
        « Consommé » ouvre 25/50/75/100 ; tout le reste est replié dans « + Ajouter des détails ».
        Les champs gardent leurs identifiants : l'enregistrement ne change pas. */
+    /* 02/12 (patron : « fais le ») — PIÈGE MÉCANIQUE façon relevé B : RAS / Capture / Non accessible ;
+       Capture ouvre combien (1, 2, 3+) et quelle espèce ; pastilles Réarmé (cochée seule si capture),
+       Appât changé, Déclenché à vide, Piège abîmé / disparu, Note, Photo. */
+    if(estMec){
+      var sg = function(id, vals){ return '<div class="paseg mseg" id="' + id + '" data-v="' + vals[0][0] + '">' + vals.map(function(v, i){ return '<b data-n="' + v[0] + '" class="' + (i ? "" : "on") + '" onclick="mecSeg(this)">' + v[1] + '</b>'; }).join("") + '</div>'; };
+      return '<div class="plform relB mec">'
+        + '<label>Contrôle du ' + aujFR() + '</label>'
+        + '<span hidden><input type="radio" name="pf-r" value="ras" checked><input type="radio" name="pf-r" value="capt"><input type="radio" name="pf-r" value="nonacc"></span>'
+        + '<label>Qu\'as-tu constaté ?</label><div class="rel3" id="rel3">'
+        + '<a data-k="ras" class="on" onclick="plRelC(\'ras\')"><i>\u2713</i>RAS</a>'
+        + '<a data-k="capt" onclick="plRelC(\'capt\')"><i>\ud83e\udea4</i>Capture</a>'
+        + '<a data-k="nonacc" onclick="plRelC(\'nonacc\')"><i>\ud83d\udeab</i>Non accessible</a></div>'
+        + '<div id="relcap" hidden><div class="rel2c"><div><label>Combien ?</label>' + sg("pf-ncap", [["1", "1"], ["2", "2"], ["3", "3 et +"]]) + '</div>'
+        + '<div><label>Espèce</label>' + sg("pf-mesp", [["souris", "Souris"], ["rat", "Rat"], ["autre", "Autre"]]) + '</div></div></div>'
+        + '<input type="checkbox" id="pf-abm" hidden>'
+        + (function(){ var oa = (cur().actions || []).filter(function(a){ return a.poste === x.id && a.st !== "faite"; });
+            return oa.length ? '<div class="relact">' + oa.map(function(a){ return '<div><span><b>Action ouverte</b> ' + esc(a.txt) + '</span><a onclick="plActFait(\'' + esc(a.id) + '\',this)">\u2713 Faite</a></div>'; }).join("") + '</div>' : ""; })()
+        + '<div class="relchips">'
+        + '<a data-c="rea" onclick="plRelChip(this)">Réarmé</a>'
+        + '<a data-c="apc" onclick="plRelChip(this)">Appât changé</a>'
+        + '<a data-c="vide" onclick="plRelChip(this)" title="le piège a claqué sans rien attraper : un passage à surveiller">Déclenché à vide</a>'
+        + '<a data-c="abm" class="warn" onclick="plRelChip(this)">Piège abîmé / disparu</a>'
+        + '<a data-c="note" onclick="plRelChip(this)">Note interne</a>'
+        + '<a data-c="ph" id="chip-ph" onclick="plRelPhoto(this)">Photo</a></div>'
+        + '<div class="relf" data-f="vide" hidden><div class="relabm" style="background:#FFF7E6;color:#8A5300">Un passage de rongeur probable : le piège sera noté <b>à surveiller</b>.</div></div>'
+        + '<div class="relf" data-f="abm" hidden><div class="relabm">Le piège passera <b>À remplacer</b> : il apparaîtra dans « À traiter » et dans le dossier.</div></div>'
+        + '<div class="relf" data-f="note" hidden><label>Note interne <i>(le client ne la voit pas)</i></label><input type="text" id="pf-note" placeholder="zone à surveiller, piège déplacé…" oninput="plRelLbl()"></div>'
+        + '<div class="relsum" id="relsum"></div>'
+        + '<div class="d-actions"><button class="btn primary" id="relsave" onclick="plRelSave()">Enregistrer</button><button class="btn outline" onclick="plRelAnnule()">Annuler</button></div></div>';
+    }
     var detPa = "";
     if(estMec || estEko || estDiv || estMon){ /* formulaires spécifiques : inchangés */ }
     else {
@@ -1964,14 +2045,23 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     if(sauve(pl)){ paint(); tst("Niveau supprimé."); }
   };
   window.paSeg = function(b2){ b2.parentNode.dataset.v = b2.dataset.n; };
+  window.mecSeg = function(b2){ b2.parentNode.dataset.v = b2.dataset.n; b2.parentNode.querySelectorAll("b").forEach(function(z){ z.classList.toggle("on", z === b2); }); plRelLbl(); };
+  window.mecCapTxt = function(){
+    var n = (($("pf-ncap") || {dataset: {}}).dataset.v) || "1", e = (($("pf-mesp") || {dataset: {}}).dataset.v) || "souris";
+    var pl2 = n !== "1";
+    var esp = e === "souris" ? "souris" : e === "rat" ? (pl2 ? "rats" : "rat") : (pl2 ? "autres" : "autre");
+    return (n === "3" ? "3 et +" : n) + " " + esp;
+  };
   window.plRelLbl = function(){
     var bs = $("relsave"), on = document.querySelector("#rel3 a.on"), pc = $("pf-pc2"); if(!bs || !on) return;
     var k = on.getAttribute("data-k");
-    var c = k === "ras" ? "RAS" : k === "nonacc" ? "Non accessible" : "Consommé " + (pc ? pc.dataset.v : "") + " %";
+    var c = k === "ras" ? "RAS" : k === "nonacc" ? "Non accessible" : k === "capt" ? "Capture" : "Consommé " + (pc ? pc.dataset.v : "") + " %";
+    if(k === "capt" && $("pf-ncap")) c = "Capture \u00b7 " + mecCapTxt();
     bs.textContent = "Enregistrer \u00b7 " + c;
     var sm = $("relsum"); if(!sm) return;
     var t = [($("pf-abm") || {}).checked ? "poste abîmé / disparu → à remplacer" : c];
     var ix = window.plRelIdx ? plRelIdx() : ""; if(ix) t.push("indices : " + ix);
+    [["rea", "réarmé"], ["apc", "appât changé"], ["vide", "déclenché à vide"]].forEach(function(q){ if(document.querySelector('.relchips a[data-c="' + q[0] + '"].on')) t.push(q[1]); });
     if(($("pf-rmp") || {}).checked){ var lq = [(($("pf-lot") || {}).value || "").trim() ? "lot " + $("pf-lot").value.trim() : "", (($("pf-qte") || {}).value || "").trim() ? $("pf-qte").value.trim() + " g" : ""].filter(Boolean); t.push("bloc remplacé" + (lq.length ? " (" + lq.join(", ") + ")" : "")); }
     if((($("pf-reco") || {}).value || "").trim()) t.push("conseil au client");
     if((($("pf-note") || {}).value || "").trim()) t.push("note");
@@ -1996,7 +2086,11 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
   window.plRelPhoto = function(a){ window.__RELPHA = a; plPhotoBtn(); };
   window.plRelC = function(k){
     document.querySelectorAll("#rel3 a").forEach(function(a){ a.classList.toggle("on", a.getAttribute("data-k") === k); });
-    var rs = document.querySelectorAll('input[name="pf-r"]'); if(rs.length > 1){ rs[0].checked = k !== "nonacc"; rs[1].checked = k === "nonacc"; }
+    var rs = document.querySelectorAll('input[name="pf-r"]'), hit = false;
+    rs.forEach(function(r){ if(r.value === k){ r.checked = true; hit = true; } });
+    if(!hit && rs.length > 1){ rs[0].checked = k !== "nonacc"; rs[1].checked = k === "nonacc"; }
+    var rc = $("relcap"); if(rc) rc.hidden = k !== "capt";
+    var rea = document.querySelector('.relchips a[data-c="rea"]'); if(rea) rea.classList.toggle("on", k === "capt");
     var pc = $("pf-pc2"), bx = $("relpc");
     if(pc){ if(k === "ras" || k === "nonacc") pc.dataset.v = "0"; else if(pc.dataset.v === "0" || !pc.dataset.v) pc.dataset.v = "25"; }
     if(bx) bx.hidden = k !== "conso";
@@ -2076,8 +2170,14 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       /* l'auditeur veut le voir ÉCRIT : le passage a eu lieu, le poste non */
       t = "Poste non accessible ce jour";
     } else if(x.type === "mec"){
-      if(choix === "capt"){ x.statut = "conso"; t = "Capture constatée — piège réarmé"; }
-      else { x.statut = "ok"; t = "RAS — rien au piège"; }
+      var on2 = function(c){ return !!document.querySelector('.relchips a[data-c="' + c + '"].on'); };
+      if(choix === "capt"){ x.statut = "conso"; x.conso = +((($("pf-ncap") || {dataset: {}}).dataset.v) || 1); x.mcap = {n: x.conso, esp: (($("pf-mesp") || {dataset: {}}).dataset.v) || "souris"}; t = "Capture constatée — " + mecCapTxt(); }
+      else if(on2("vide")){ x.statut = "ok"; x.conso = 0; t = "RAS — déclenché à vide, passage à surveiller"; }
+      else { x.statut = "ok"; x.conso = 0; t = "RAS — rien au piège"; }
+      var ex = []; if(on2("rea")) ex.push("piège réarmé"); if(on2("apc")) ex.push("appât changé");
+      if(choix === "capt" && on2("vide")) ex.push("déclenché à vide");
+      if(ex.length) t += " — " + ex.join(", ");
+      if(($("pf-abm") || {}).checked){ x.statut = "alerte"; t = "Piège abîmé ou disparu — À REMPLACER"; }
     } else if(x.type === "eko"){
       x.conso = Math.max(0, +($("pf-cap") || {value: 0}).value || 0);
       x.statut = x.conso > 0 ? "conso" : "ok";
@@ -3303,13 +3403,16 @@ if(window.plPaint){ try{ plPaint(); }catch(e){} }
     if(pas.length){
       var vis = pas.slice(-8), i0 = pas.length - vis.length;
       var CSY = {sv0: ["#E8F6EE", "#1B8A46"], sv1: ["#FEF6E7", "#A16207"], sv2: ["#FDEBD7", "#C2410C"], sv3: ["#FBE5E3", "#C0362C"], svx: ["#F1F2F5", "#6B7280"]};
-      var bl = vis.map(function(){ return {ras: 0, al: 0, na: 0}; });
+      var bl = vis.map(function(){ return {ras: 0, al: 0, na: 0, ou: 0}; });
+      var nePas2 = function(p, q){ var hs = (p.hist || []).map(function(z){ var d = String(z[0]).split("/"); var y = +d[2]; if(y < 100) y += 2000; return new Date(y, +d[1] - 1, +d[0]).getTime(); });
+        var tq = Math.min.apply(null, q.ds.map(function(z){ var d = String(z).split("/"); var y = +d[2]; if(y < 100) y += 2000; return new Date(y, +d[1] - 1, +d[0]).getTime(); }));
+        return hs.length && Math.min.apply(null, hs) < tq && !p.retire; };
       h += '<div class="prpage">' + ent("Synthèse des passages") + '<table class="prtab prsyn"><thead><tr><th>N°</th><th>Emplacement</th>'
         + vis.map(function(q, k){ return '<th class="c' + (k === vis.length - 1 ? " cur" : "") + '">Passage ' + (i0 + k + 1) + '<small>' + prEsc(q.labc) + (q.tech ? " · " + prEsc(q.tech) : "") + '</small></th>'; }).join("") + '</tr></thead><tbody>';
       h += act.map(function(p){
         return '<tr><td><b>' + prEsc(prNum(p)) + '</b></td><td>' + prEsc(p.zone || "") + '</td>' + vis.map(function(q, k){
           var hh = (p.hist || []).find(function(z){ return q.ds.indexOf(z[0]) > -1 && SV(String(z[1] || ""), p.type); });
-          if(!hh) return '<td class="c"><span class="prsy" style="color:#bbb">—</span></td>';
+          if(!hh){ if(nePas2(p, q)){ bl[k].ou++; return '<td class="c"><span class="prsy" style="background:#FFF1DC;color:#B45309">oublié</span></td>'; } return '<td class="c"><span class="prsy" style="color:#bbb">—</span></td>'; }
           var v = SV(String(hh[1] || ""), p.type);
           if(v.v === 0) bl[k].ras++; else if(v.v === -1) bl[k].na++; else if(v.v > 0) bl[k].al++;
           var cl = v.v === -1 ? "svx" : v.v <= 0 ? "sv0" : v.v < 40 ? "sv1" : v.v < 70 ? "sv2" : "sv3";
@@ -3317,7 +3420,7 @@ if(window.plPaint){ try{ plPaint(); }catch(e){} }
         }).join("") + '</tr>';
       }).join("");
       h += '<tr class="prbilr"><td colspan="2">Bilan du passage</td>' + bl.map(function(b2){
-        var t = []; if(b2.ras) t.push(b2.ras + " RAS"); if(b2.al) t.push(b2.al + " alerte" + (b2.al > 1 ? "s" : "")); if(b2.na) t.push(b2.na + " non acc.");
+        var t = []; if(b2.ras) t.push(b2.ras + " RAS"); if(b2.al) t.push(b2.al + " alerte" + (b2.al > 1 ? "s" : "")); if(b2.na) t.push(b2.na + " non acc."); if(b2.ou) t.push(b2.ou + " oublié" + (b2.ou > 1 ? "s" : ""));
         return '<td class="c">' + (t.join(" · ") || "—") + '</td>';
       }).join("") + '</tr></tbody></table><div class="prnote">Chaque colonne est un passage (relevés à quelques jours d\'écart regroupés). Vert = rien à signaler, rouge = forte consommation — la couleur doit redescendre au fil des passages.</div>' + prPied(pl, ++pg, tot) + '</div>';
     }
@@ -3513,6 +3616,7 @@ if(window.plPaint){ try{ plPaint(); }catch(e){} }
     var sub = document.getElementById("pl-sub"); if(!sub) return;
     var el = document.getElementById("placc");
     if(!el){ el = document.createElement("div"); el.id = "placc"; sub.insertAdjacentElement("afterend", el); }
+    var host = document.getElementById("placchost"); if(host && el.parentNode !== host && !demo) host.appendChild(el);
     if(demo){ el.hidden = true; return; }
     el.hidden = false;
     var pl = planCur(); var v = (pl && pl.acces) ? String(pl.acces) : "";
@@ -3526,7 +3630,7 @@ if(window.plPaint){ try{ plPaint(); }catch(e){} }
       el.innerHTML = '<b>Accès</b><span>' + esc2(v) + '</span><span class="pae" onclick="plAccEdit()">Modifier</span>';
     } else {
       el.className = "placc vide";
-      el.innerHTML = '+ Consignes d\u2019accès (clé, code, contact sur place…) — le technicien les verra sur son intervention';
+      el.innerHTML = '🔑 Consignes d\u2019accès : <u>ajouter</u> <span class="pam">— le technicien les verra sur son intervention</span>';
       el.onclick = function(){ if(el.classList.contains("vide")) plAccEdit(); };
     }
   }
