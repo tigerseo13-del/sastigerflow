@@ -158,6 +158,9 @@ ul{list-style:none}
 .wrap.pose{grid-template-columns:1fr}.wrap.pose .detail{display:none}
 .plguide .plpin{flex:1;min-width:220px;border:0;border-radius:9px;padding:9px 11px;font:600 .84rem Inter,sans-serif;color:#1E2430}
 .plguide .plpin:focus{outline:2px solid #FFB08A}
+.plocr{display:inline-flex;align-items:center;gap:10px}.plocr i{width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:plsp .8s linear infinite}
+@keyframes plsp{to{transform:rotate(360deg)}}
+.plpop .pldet{font-size:.66rem;font-weight:600;color:#16A34A;margin-left:6px;letter-spacing:0}
 .plancard{background:var(--card);border-radius:var(--r);box-shadow:0 1px 3px rgba(20,20,30,.05);padding:24px 26px;position:relative}
 .plancard .bar{display:flex;align-items:center;gap:10px;margin-bottom:20px;flex-wrap:wrap}
 .plancard .bar b{font-size:.99rem}
@@ -1001,8 +1004,10 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     if(gd){
       var nb0 = demo ? 0 : actifs(pl).length, gh = "", doux = false;
       if(demo || !fonds.length) gh = "";
-      else if(PIECES) gh = '<span>Quelles sont les pièces du site ? <small>· elles s\'afficheront quand tu poseras les postes</small></span>'
-        + '<input class="plpin" id="plpieces" placeholder="ex. : Cuisine, Réserve, Congélateur, Bureau" value="' + esc((pl && pl.pieces || []).join(", ")) + '" onkeydown="if(event.key===\'Enter\')plPiecesOk()">'
+      else if(PIECES && OCRWAIT) gh = '<span class="plocr"><i></i>Je lis les pièces écrites sur ton plan…</span>';
+      else if(PIECES) gh = '<span>' + (OCRN > 0 ? 'J\'ai trouvé ' + OCRN + ' pièce' + (OCRN > 1 ? "s" : "") + ' sur ton plan <small>· corrige si besoin, puis valide</small>'
+          : OCRN === 0 || OCRN === -2 ? 'Je n\'ai pas pu lire de pièces sur ce plan. <small>Écris-les :</small>' : 'Quelles sont les pièces du site ?') + '</span>'
+        + '<input class="plpin" id="plpieces" placeholder="ex. : Cuisine, Réserve, Congélateur, Bureau" value="' + esc(piecesLues(pl).join(", ")) + '" onkeydown="if(event.key===\'Enter\')plPiecesOk()">'
         + '<span class="sp"><button class="go" onclick="plPiecesOk()">Valider</button> <button onclick="plPiecesOk(true)">Passer</button></span>';
       else if(MOVE) gh = '<span class="n">↔</span><span>Clique sur le plan, au nouvel emplacement du poste</span><span class="sp"><button onclick="plFin()">Annuler</button></span>';
       else if(ADD || PENDING) gh = '<span>Clique sur le plan pour poser un poste' + (nb0 ? ' <small>· ' + nb0 + ' posé' + (nb0 > 1 ? "s" : "") + '</small>' : "") + '</span><span class="sp"><button onclick="plFin()">' + (nb0 ? "Terminé" : "Annuler") + '</button></span>';
@@ -1256,13 +1261,16 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
      « Changer » ouvre les grosses icônes ; « + autre » ouvre la saisie libre. */
   var TYIC = {pa:"🐀", div:"💡", eko:"🪤", mec:"🪳", mon:"📊"};
   var TYCO = {pa:"Appât", div:"DEIV", eko:"Ekomille", mec:"Piège", mon:"Monitoring"};
-  var BZ = "", BTCHG = false, BLIBRE = false, LASTZ = "", LASTXY = null, PIECES = false;
+  var BZ = "", BTCHG = false, BLIBRE = false, LASTZ = "", LASTXY = null, PIECES = false, BZLU = false;
   function bulleHTML(){
     var gauche = PENDING.x > .55, haut = PENDING.y > .5;
     var pl = cur(), num = ((pl && pl.seq) || 0) + 1;
     var zs = zoneListe();
     /* la pièce n'est pré-choisie que si on clique PRÈS du poste d'avant (même pièce probable) ;
        sinon rien n'est choisi : on ne propose jamais « Réserve » pour un poste posé dans l'épicerie. */
+    var lu = (!BZ && !BLIBRE) ? pieceProche(PENDING.x, PENDING.y, PENDING.niv || 0) : "";
+    if(lu){ BZ = lu; BZLU = true; } else if(!BZ) BZLU = false;
+    if(lu && zs.map(function(q){ return q.toLowerCase(); }).indexOf(lu.toLowerCase()) < 0) zs.unshift(lu);
     if(!BZ && !BLIBRE && LASTZ && LASTXY && Math.abs(PENDING.x - LASTXY[0]) < .14 && Math.abs(PENDING.y - LASTXY[1]) < .18 && (PENDING.niv || 0) === LASTXY[2]) BZ = LASTZ;
     if(LASTZ && zs.indexOf(LASTZ) > 0){ zs.splice(zs.indexOf(LASTZ), 1); zs.unshift(LASTZ); }
     var dejaPose = actifs(pl).length > 0;
@@ -1276,7 +1284,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     } else {
       h += '<div class="pltsum"><i>' + TYIC[LASTT] + '</i><span><b>' + TYCO[LASTT] + '</b><small>' + (dejaPose ? "comme le poste précédent" : "type par défaut") + '</small></span><a onclick="plBChg()">Changer</a></div>';
     }
-    h += '<div class="pltlab">OÙ ?</div><div class="plzchips">'
+    h += '<div class="pltlab">OÙ ?' + (BZLU && BZ ? '<span class="pldet">· lu sur le plan</span>' : "") + '</div><div class="plzchips">'
       + zs.map(function(z){ return '<span class="' + (!BLIBRE && z === BZ ? "on" : "") + '" onclick="plBZone(this.textContent)">' + esc(z) + '</span>'; }).join("")
       + '<span class="' + (BLIBRE ? "on" : "") + '" onclick="plBLibre()">+ autre</span></div>';
     if(BLIBRE) h += '<div class="plpopl"><input type="text" id="pf-zone" placeholder="ex. : Cuisine, sous l\'évier" value="' + esc(BZ) + '" oninput="plBLibreTape(this.value)"></div>';
@@ -1288,7 +1296,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
   }
   window.plBChg = function(){ BTCHG = true; paint(); };
   window.plBType = function(k){ LASTT = k; LASTP = ""; BTCHG = false; paint(); };
-  window.plBZone = function(z){ BZ = z; BLIBRE = false; paint(); var b = $("plposer"); if(b) b.focus(); };
+  window.plBZone = function(z){ BZ = z; BLIBRE = false; BZLU = false; paint(); var b = $("plposer"); if(b) b.focus(); };
   window.plBLibre = function(){ BLIBRE = true; BZ = ""; paint(); };
   window.plBLibreTape = function(v){ BZ = v; var b = $("plposer"); if(b){ b.classList.toggle("off", !v.trim()); b.textContent = v.trim() ? "✓ Poser · " + TYCO[LASTT] + ", " + v.trim() : "Choisis la pièce ↑"; } };
   /* 02/12 (parcours bureau) : les pastilles = les PIÈCES DU SITE (nommées une fois, pl.pieces),
@@ -1297,8 +1305,9 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     var vus = {}, out = [], pl = cur() || {};
     var add = function(z){ z = String(z || "").trim(); if(z && !vus[z.toLowerCase()]){ vus[z.toLowerCase()] = 1; out.push(z); } };
     (pl.pieces || []).forEach(add);
+    (pl.labels || []).filter(function(q){ return (q.niv || 0) === NIV; }).forEach(function(q){ add(q.t); });
     actifs(pl).forEach(function(x){ add(String(x.zone || "").split(/\s[—-]\s/)[0]); });
-    if(!pl.pieces || !pl.pieces.length) ["Cuisine", "Réserve", "Entrée", "Local poubelles", "Sous-sol", "Extérieur"].forEach(function(z){ if(out.length < 7) add(z); });
+    if((!pl.pieces || !pl.pieces.length) && !(pl.labels || []).length) ["Cuisine", "Réserve", "Entrée", "Local poubelles", "Sous-sol", "Extérieur"].forEach(function(z){ if(out.length < 7) add(z); });
     return out;
   }
   window.plPiecesOk = function(passer){
@@ -1309,6 +1318,83 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     pl.pieces = L; PIECES = false;
     if(sauve(pl)){ if(!actifs(pl).length) ADD = true; paint(); if(L.length) tst("✓ " + L.length + " pièce" + (L.length > 1 ? "s" : "") + " enregistrée" + (L.length > 1 ? "s" : "") + " — clique sur le plan pour poser les postes."); }
   };
+  /* 02/12 (patron : « il faut se baser sur le plan qu'on va télécharger ») — on LIT le plan :
+     les mots écrits dessus (Congélateur, Épicerie, Bureau du responsable…) deviennent les pièces,
+     avec leur position. Un clic près d'un mot pré-choisit cette pièce dans la bulle.
+     Lecture faite dans le navigateur (Tesseract, fichiers dans ocr/), rien n'est envoyé ailleurs. */
+  var OCRWAIT = false, OCRN = -1;
+  function ocrCharge(){
+    return new Promise(function(ok, ko){
+      if(window.Tesseract) return ok(window.Tesseract);
+      var sc = document.createElement("script"); sc.src = "ocr/tesseract.min.js";
+      sc.onload = function(){ ok(window.Tesseract); }; sc.onerror = ko; document.head.appendChild(sc);
+    });
+  }
+  function ocrNettoie(t){
+    t = String(t || "").replace(/[|_~^*"«»<>{}\[\]=]/g, " ").replace(/\s+/g, " ").trim().replace(/^[^A-Za-zÀ-ÿ]+|[^A-Za-zÀ-ÿ)]+$/g, "");
+    var lettres = (t.match(/[A-Za-zÀ-ÿ]/g) || []).length;
+    if(lettres < 3 || lettres / t.length < .7) return "";
+    if(!/[aeiouyéèêàâîôûAEIOUYÉÈ]/.test(t)) return "";
+    if(t === t.toUpperCase() && t.length > 3) t = t.charAt(0) + t.slice(1).toLowerCase();
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  function plLitPlan(dataUrl, niv){
+    var pl0 = cur(); if(!pl0) return;
+    OCRWAIT = true; OCRN = -1; paint();
+    var im = new Image();
+    im.onload = function(){
+      var W = im.naturalWidth, H = im.naturalHeight, worker = null;
+      ocrCharge().then(function(T){
+        return T.createWorker("fra", 1, {workerPath: "ocr/worker.min.js", corePath: "ocr/", langPath: "ocr/lang", workerBlobURL: false});
+      }).then(function(w){ worker = w; return w.setParameters({tessedit_pageseg_mode: "11"}); }).then(function(){
+        /* mode « texte épars » : un plan = des mots isolés, pas des paragraphes */
+        return worker.recognize(dataUrl, {}, {blocks: true});
+      }).then(function(r){
+        var lab = [];
+        (r.data.blocks || []).forEach(function(b){ (b.paragraphs || []).forEach(function(pg){ (pg.lines || []).forEach(function(l){
+          /* on regroupe les mots proches d'une même ligne (« Bureau du responsable »),
+             on coupe là où l'écart est grand (deux pièces sur la même hauteur) */
+          var grp = [], flush = function(){
+            if(!grp.length) return;
+            var c = grp.reduce(function(a2, w2){ return a2 + (w2.confidence || 0); }, 0) / grp.length;
+            var t = ocrNettoie(grp.map(function(w2){ return w2.text; }).join(" "));
+            var x0 = grp[0].bbox.x0, x1 = grp[grp.length - 1].bbox.x1, y0 = Math.min.apply(null, grp.map(function(w2){ return w2.bbox.y0; })), y1 = Math.max.apply(null, grp.map(function(w2){ return w2.bbox.y1; }));
+            if(c >= 55 && t && t.length <= 40) lab.push({t: t, x: (x0 + x1) / 2 / W, y: (y0 + y1) / 2 / H, niv: niv});
+            grp = [];
+          };
+          (l.words || []).forEach(function(w2){
+            var prev = grp[grp.length - 1], hgt = Math.max(8, w2.bbox.y1 - w2.bbox.y0);
+            if(prev && (w2.bbox.x0 - prev.bbox.x1) > hgt * 1.6) flush();
+            if(ocrNettoie(w2.text) || /^(du|de|la|le|des|et|à|d'|l')$/i.test(w2.text)) grp.push(w2); else flush();
+          });
+          flush();
+        }); }); });
+        var pl = cur(); if(!pl) return;
+        pl.labels = (pl.labels || []).filter(function(q){ return q.niv !== niv; }).concat(lab);
+        var deja = (pl.pieces || []).map(function(q){ return q.toLowerCase(); });
+        OCRN = 0; lab.forEach(function(q){ if(deja.indexOf(q.t.toLowerCase()) < 0){ deja.push(q.t.toLowerCase()); OCRN++; } });
+        sauve(pl);
+      }).catch(function(){ OCRN = -2; }).then(function(){
+        if(worker) try{ worker.terminate(); }catch(e){}
+        OCRWAIT = false; paint();
+        var e = $("plpieces"); if(e){ e.focus(); try{ e.setSelectionRange(e.value.length, e.value.length); }catch(er){} }
+      });
+    };
+    im.src = dataUrl;
+  }
+  function piecesLues(pl){
+    var vus = {}, out = [];
+    ((pl && pl.pieces) || []).concat(((pl && pl.labels) || []).map(function(q){ return q.t; })).forEach(function(z){ if(z && !vus[z.toLowerCase()]){ vus[z.toLowerCase()] = 1; out.push(z); } });
+    return out;
+  }
+  /* la pièce écrite sur le plan la plus proche du clic (même niveau) */
+  function pieceProche(x, y, niv){
+    var pl = cur(), best = null, bd = 1e9;
+    ((pl && pl.labels) || []).forEach(function(q){ if((q.niv || 0) !== (niv || 0)) return; var d = Math.hypot(q.x - x, (q.y - y) * .8); if(d < bd){ bd = d; best = q; } });
+    return (best && bd < .3) ? best.t : "";
+  }
+  /* fond remplacé : on relit en silence, les nouvelles pièces rejoignent la liste */
+  function plLitPlanDiscret(d, niv){ var p0 = PIECES; plLitPlan(d, niv); PIECES = p0; }
   window.plPiecesEdit = function(){ PIECES = true; ADD = false; PENDING = null; paint(); setTimeout(function(){ var e = $("plpieces"); if(e) e.focus(); }, 30); };
   window.plZoneOk = function(z){ var e = $("pf-zone"); if(!e) return; e.value = z; plNewSave(); };
   window.plBulleType = function(inp){ LASTT = inp.value; LASTP = ""; document.querySelectorAll(".plpopt label").forEach(function(l){ l.classList.toggle("on", l.contains(inp)); }); var e = $("pf-zone"); if(e) e.focus(); };
@@ -1657,7 +1743,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       if(pl.niveaux.length){ pl.niveaux[NIV].fond = d; delete pl.sansplan; }
       else { pl.niveaux = [{nom: "Rez-de-chaussée", fond: d}]; NIV = 0; }
       var demandePieces = !actifs(pl).length && !pl.pieces;
-      if(sauve(pl)){ if(demandePieces){ PIECES = true; ADD = false; } else if(!actifs(pl).length) ADD = true; paint(); if(demandePieces) setTimeout(function(){ var e = $("plpieces"); if(e) e.focus(); }, 40); remplirSel(); if(demandePieces) tst("✓ Plan posé — nomme les pièces du site, puis pose les postes."); else if(!ADD) tst("✓ Fond du plan remplacé — les postes restent en place."); }
+      if(sauve(pl)){ if(demandePieces){ PIECES = true; ADD = false; plLitPlan(img.src, NIV); } else { if(!actifs(pl).length) ADD = true; plLitPlanDiscret(img.src, NIV); } paint(); if(demandePieces) setTimeout(function(){ var e = $("plpieces"); if(e) e.focus(); }, 40); remplirSel(); if(demandePieces) tst("✓ Plan posé — nomme les pièces du site, puis pose les postes."); else if(!ADD) tst("✓ Fond du plan remplacé — les postes restent en place."); }
     };
     img.onerror = function(){ tst("Ce fichier n'est pas une image lisible — une photo ou un scan (JPG/PNG)."); };
     var rd = new FileReader();
