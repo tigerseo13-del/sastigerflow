@@ -371,6 +371,14 @@ ul{list-style:none}
   .head .actions #btn-add{flex:1}
 }
 .rel3{display:flex;gap:7px}
+.relchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.relchips a{border:1.5px dashed #C9CDD6;border-radius:999px;padding:6px 12px;font:700 .74rem Inter,sans-serif;color:var(--ink-2);cursor:pointer;user-select:none}
+.relchips a:before{content:"+ "}
+.relchips a.on{border-style:solid;border-color:#1E3350;background:#EEF1F6;color:#1E3350}
+.relchips a.on:before{content:"\2713  "}
+.relB .relf label i{font-style:normal;font-weight:600;color:var(--muted)}
+.relsum{margin-top:12px;background:#F6F7F9;border-radius:10px;padding:8px 11px;font-size:.76rem;font-weight:600;color:var(--ink-2)}
+.relsum b{color:var(--ink)}
 .rel3 a{flex:1;border:1.5px solid var(--line);border-radius:12px;padding:10px 2px;text-align:center;font:700 .76rem Inter,sans-serif;color:var(--ink-2);cursor:pointer;user-select:none}
 .rel3 a i{display:block;font-style:normal;font-size:1.15rem;margin-bottom:3px}
 .rel3 a:hover{border-color:#94A3B8}
@@ -1409,12 +1417,23 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
         + '<div id="relpc"' + (c0 ? "" : " hidden") + '><label>Quelle part de l\'appât ? (%)</label><div class="paseg" id="pf-pc2" data-v="' + c0 + '">'
         + [25, 50, 75, 100].map(function(n2){ return '<b data-n="' + n2 + '" onclick="paSeg(this);plRelLbl()">' + n2 + '</b>'; }).join("")
         + '</div></div>';
-      detPa = ""
-      + '<label>État du poste</label><select id="pf-etat"><option value="">\u2014</option><option>Ré-alimenté</option><option>Contrôlé</option><option>Nettoyé</option><option>Nouveau</option><option>Déplacé</option><option>Disparu</option><option>Autre</option></select>'
-      + '<label>Type d\'appâtage</label><div class="dvseg pa3" id="pf-typap" data-v=""><b onclick="dvSeg(this,\'placebo\')">Placebo</b><b onclick="dvSeg(this,\'biocide\')">Biocide</b><b onclick="dvSeg(this,\'capture\')">Capture</b></div>'
-      + '<label>Produit rongeurs</label><input type="text" id="pf-prod2" list="plprods" value="' + esc(x.produit || "") + '">'
-      + '<label>Fixation</label><select id="pf-fix2"><option value="">\u2014</option><option' + (x.fix === "Non fixé" ? ' selected' : '') + '>Non fixé</option><option' + (x.fix === "Fixé" ? ' selected' : '') + '>Fixé</option><option' + (x.fix === "Amarré" ? ' selected' : '') + '>Amarré</option><option' + (x.fix === "Vissé" ? ' selected' : '') + '>Vissé</option><option' + (x.fix === "Collé" ? ' selected' : '') + '>Collé</option></select>'
-      + '<label>Recommandation (le client la lira sur son rapport)</label><input type="text" id="pf-reco" placeholder="ex. : boucher le passage sous la porte de la réserve">';
+      /* 02/12 (patron : « go » sur le B) — RELEVÉ B : constat + pastilles.
+         Plus d'État du poste / Type d'appâtage / Produit / Fixation (infos DU POSTE →
+         ⋯ Corriger la fiche). Chaque pastille ouvre SON champ ; un RAS = 2 clics.
+         Ligne « Résumé » au-dessus d'Enregistrer (l'idée gardée du C). */
+      return '<div class="plform relB">'
+        + '<label>Relevé du ' + aujFR() + '</label>' + haut
+        + '<input type="checkbox" id="pf-rmp" hidden>'
+        + '<div class="relchips">'
+        + '<a data-c="rmp" onclick="plRelChip(this)">Bloc remplacé</a>'
+        + '<a data-c="reco" onclick="plRelChip(this)">Conseil au client</a>'
+        + '<a data-c="note" onclick="plRelChip(this)">Note interne</a>'
+        + '<a data-c="ph" id="chip-ph" onclick="plRelPhoto(this)">Photo</a></div>'
+        + '<div class="relf" data-f="rmp" hidden><label>N° de lot du nouveau bloc <i>(l\'auditeur le demande)</i></label><input type="text" id="pf-lot" placeholder="ex. 24B117" oninput="plRelLbl()"></div>'
+        + '<div class="relf" data-f="reco" hidden><label>Conseil au client <i>(sur son rapport)</i></label><input type="text" id="pf-reco" placeholder="ex. : boucher le passage sous la porte" oninput="plRelLbl()"></div>'
+        + '<div class="relf" data-f="note" hidden><label>Note interne <i>(le client ne la voit pas)</i></label><input type="text" id="pf-note" placeholder="zone à surveiller, passage renforcé…" oninput="plRelLbl()"></div>'
+        + '<div class="relsum" id="relsum"></div>'
+        + '<div class="d-actions"><button class="btn primary" id="relsave" onclick="plRelSave()">Enregistrer</button><button class="btn outline" onclick="plRelAnnule()">Annuler</button></div></div>';
     }
     return '<div class="plform">'
       + '<label>Relevé du ' + aujFR() + '</label>' + haut
@@ -1684,8 +1703,25 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
   window.plRelLbl = function(){
     var bs = $("relsave"), on = document.querySelector("#rel3 a.on"), pc = $("pf-pc2"); if(!bs || !on) return;
     var k = on.getAttribute("data-k");
-    bs.textContent = "Enregistrer \u00b7 " + (k === "ras" ? "RAS" : k === "nonacc" ? "Non accessible" : "Consommé " + (pc ? pc.dataset.v : "") + " %");
+    var c = k === "ras" ? "RAS" : k === "nonacc" ? "Non accessible" : "Consommé " + (pc ? pc.dataset.v : "") + " %";
+    bs.textContent = "Enregistrer \u00b7 " + c;
+    var sm = $("relsum"); if(!sm) return;
+    var t = [c];
+    if(($("pf-rmp") || {}).checked) t.push("bloc remplacé" + ((($("pf-lot") || {}).value || "").trim() ? " (lot " + $("pf-lot").value.trim() + ")" : ""));
+    if((($("pf-reco") || {}).value || "").trim()) t.push("conseil au client");
+    if((($("pf-note") || {}).value || "").trim()) t.push("note");
+    if(window.__RELPH) t.push("photo");
+    sm.innerHTML = "Résumé : <b>" + esc(t.join(" \u00b7 ")) + "</b>";
   };
+  window.plRelChip = function(a){
+    var c = a.getAttribute("data-c"), on = !a.classList.contains("on");
+    a.classList.toggle("on", on);
+    var f = document.querySelector('.relf[data-f="' + c + '"]');
+    if(f){ f.hidden = !on; var i = f.querySelector("input"); if(on && i && c !== "rmp") i.focus(); if(!on && i) i.value = ""; }
+    if(c === "rmp") $("pf-rmp").checked = on;
+    plRelLbl();
+  };
+  window.plRelPhoto = function(a){ window.__RELPHA = a; plPhotoBtn(); };
   window.plRelC = function(k){
     document.querySelectorAll("#rel3 a").forEach(function(a){ a.classList.toggle("on", a.getAttribute("data-k") === k); });
     var rs = document.querySelectorAll('input[name="pf-r"]'); if(rs.length > 1){ rs[0].checked = k !== "nonacc"; rs[1].checked = k === "nonacc"; }
@@ -1754,7 +1790,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     x.fix = ($("pf-fix") || {value: ""}).value.trim();
     EDIT = false; if(sauve(pl)) paint();
   };
-  window.plRelever = function(){ RELEV = true; EDIT = false; ARMSUP = false; peindreDetail(); };
+  window.plRelever = function(){ RELEV = true; EDIT = false; ARMSUP = false; window.__RELPH = 0; peindreDetail(); if(window.plRelLbl) plRelLbl(); };
   window.plRelAnnule = function(){ RELEV = false; peindreDetail(); };
   window.plRelSave = function(){
     var pl = cur(), x = poste(pl, SELID); if(!x) return;
@@ -1831,7 +1867,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     if(note) t += " — " + note;
     x.releve = aujFR();
     x.hist = [[aujFR(), t, (window.TF_USER || "Jo")]].concat(x.hist || []);
-    RELEV = false;
+    RELEV = false; window.__RELPH = 0;
     if(sauve(pl)){ paint(); tst("✓ Relevé enregistré — " + (x.nom || x.id)); }
   };
   window.plAlerte = function(){
@@ -1969,6 +2005,10 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       var pl = cur(), x = poste(pl, SELID); if(!x) return;
       x.photos = [{d: aujFR(), img: d}].concat(x.photos || []).slice(0, 2);
       x.hist = [[aujFR(), "Photo du poste ajoutée"]].concat(x.hist || []);
+      if(RELEV && $("relsum")){
+        if(sauve(pl)){ window.__RELPH = 1; var ch = $("chip-ph"); if(ch) ch.classList.add("on"); plRelLbl(); tst("📷 Photo ajoutée au relevé."); }
+        return;
+      }
       if(sauve(pl)){ paint(); tst("📷 Photo gardée sur " + (x.nom || x.id) + " — 2 max par poste, les plus récentes."); }
     };
     img.onerror = function(){ tst("Cette photo n'est pas lisible."); };
