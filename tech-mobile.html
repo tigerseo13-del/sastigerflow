@@ -867,8 +867,10 @@ body.soleil .card b,body.soleil .cd b,body.soleil .pscard .pst,body.soleil .psgc
 .psgras.arm{border-style:solid;border-color:#E8930C;background:#FEF6E7;color:#A16207}
 .psgscan{display:flex;margin:0 0 12px;align-items:center;justify-content:center;gap:10px;width:100%;border:0;border-radius:16px;padding:16px;background:#FF5A1F;color:#fff;font:800 1.02rem Inter,sans-serif;box-shadow:0 8px 20px rgba(255,90,31,.35);z-index:5}
 .psgscan svg{width:24px;height:24px}
+.psgscanl{display:block;text-align:right;margin:-4px 2px 10px;font:700 .78rem Inter,sans-serif;color:#1E3350;text-decoration:underline;cursor:pointer}
 .psgfin{background:#fff;border-radius:16px;padding:26px 18px;text-align:center}
 .psgok{width:64px;height:64px;border-radius:50%;background:#ECFDF5;color:#1B8A46;font-size:2rem;display:grid;place-items:center;margin:0 auto 10px}
+.psgfin .bo{font-family:Inter,sans-serif;font-weight:800}
 .psgfin b{display:block;font-size:1.1rem}.psgfin small{display:block;color:#6B7280;font-weight:600;margin:4px 0 16px}
 .rpf{background:#ECFDF5;color:#047857;border-radius:12px;padding:10px 12px;font-size:.84rem;font-weight:700;margin-bottom:10px}
 /* pastilles du plan au doigt (≥ 40 px) + textes lisibles sur le terrain */
@@ -1786,7 +1788,7 @@ window.pbUndoRel = function(){
     localStorage.setItem("tigerflow-plans", JSON.stringify(all2));
     window.PBUNDO = null;
     PBOPEN = u.id; rdetail();
-    toast("Relevé annulé — " + u.id + " est revenu à son état d'avant.");
+    toast("Contrôle annulé — poste " + (u.snap && u.snap.nom || u.id) + " est revenu à son état d'avant.");
     setTimeout(function(){ var r2 = document.querySelector(".pbrow.open"); if(r2) r2.scrollIntoView({block: "center"}); }, 150);
   }catch(e){}
 };
@@ -2356,7 +2358,8 @@ function rpassage(){
   el.innerHTML = `<div class="dhead"><button class="tico" onclick="pbPassFin()"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><div class="dtt"><b>Passage</b><small>${e2(m.client)}</small></div><span class="tico" style="visibility:hidden"></span></div>
     <div class="psgprog"><div class="psgpt"><b>${nf} / ${act.length}</b> postes contrôlés</div><div class="psgbar"><i style="width:${act.length ? Math.round(nf * 100 / act.length) : 0}%"></i></div></div>
     <div class="psgstrip">${strip}</div>
-    ${p ? `<button type="button" class="psgscan" onclick="pbScanGo()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10"/></svg>Scanner l'étiquette du poste</button>` : ""}
+    ${p && !P.etiq ? `<a class="psgscanl" onclick="pbScanGo()">Scanner une étiquette QR</a>` : ""}
+    ${p && P.etiq ? `<button type="button" class="psgscan" onclick="pbScanGo()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10"/></svg>Scanner l'étiquette du poste</button>` : ""}
     ${corps}
     <div style="height:90px"></div>`;
   g("app").scrollTop = 0;
@@ -2544,7 +2547,7 @@ function planBloc(m){
         <label>Produit en place</label><input type="text" id="pbf-prod" data-dl="plprods2" value="${pbesc(PBDEFP[window.PBFT] || "")}">
         <div class="pbfbtns"><button class="pbfok" onclick="event.stopPropagation();pbAddSave()">Poser le poste</button><button class="pbfno" onclick="event.stopPropagation();pbAddStop()">Annuler</button></div>
       </div>`
-    : `<div class="pbtools"><button class="pbadd" onclick="event.stopPropagation();pbAddGo()">+ Poser un poste<small>touche ensuite le plan à l\u2019endroit exact</small></button><button class="pbscan" onclick="event.stopPropagation();pbScanGo()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10"/></svg>Scanner l\u2019étiquette<small>le relevé du poste s\u2019ouvre</small></button></div>`);
+    : `<div class="pbtools"><button class="pbadd" onclick="event.stopPropagation();pbAddGo()">+ Poser un poste<small>touche ensuite le plan à l\u2019endroit exact</small></button>${P.etiq ? `<button class="pbscan" onclick="event.stopPropagation();pbScanGo()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10"/></svg>Scanner l\u2019étiquette<small>le relevé du poste s\u2019ouvre</small></button>` : ""}</div>`);
   const accHTML = P.acces ? `<div class="pbacc"><b>Accès</b><span>${pbesc(P.acces)}</span></div>` : "";
   const rasN = (P.postes || []).filter(p => !p.retire && p.releve !== auj && p.statut !== "alerte").length;
   const moveUI = window.PBMOVE ? `<div class="pbaddhint">Touche le plan au nouvel emplacement du poste<span onclick="event.stopPropagation();pbMoveStop()">Annuler</span></div>` : "";
@@ -2574,7 +2577,7 @@ function pbEcrit(id, muta){
     if(window.PSG) window.PSGID = nx ? nx.id : "";
     pbRefresh();
     if(nx) setTimeout(() => { const r2 = document.querySelector(".pbrow.open"); if(r2) r2.scrollIntoView({block: "center", behavior: "smooth"}); }, 180);
-    toastU("✓ " + p.id + " — " + t + (nx ? "  ·  au suivant : " + (nx.nom || nx.id) : "  ·  tournée complète"), window.pbUndoRel);
+    toastU("✓ Poste " + (p.nom || p.id) + " — " + t + (nx ? "  ·  au suivant : " + (nx.nom || nx.id) : "  ·  tous les postes sont contrôlés"), window.pbUndoRel);
   }catch(e){}
 }
 window.paSeg = function(b2){ b2.parentNode.dataset.v = b2.dataset.n; };

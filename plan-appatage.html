@@ -785,7 +785,7 @@ body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}b
     <div class="qrov" id="qrov">
       <div class="qrbar"><b id="qr-t">Étiquettes QR</b>
         <button class="btn outline" onclick="qrFerme()">Fermer</button>
-        <button class="btn primary" onclick="window.print()">Imprimer les étiquettes</button>
+        <button class="btn primary" onclick="qrImprime()">Imprimer les étiquettes</button>
       </div>
       <div class="qrgrid" id="qrgrid"></div>
     </div>
@@ -1321,7 +1321,11 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
         if(why) L.push('<a class="' + (why === "À remplacer" ? "r" : "o") + '" onclick="plSelNiv(\'' + esc(x.id) + '\',' + (x.niv || 0) + ')"><b style="background:' + HEX2[x.statut] + '">' + esc(numDe(x)) + '</b>' + why + (x.zone ? ' · ' + esc(String(x.zone).split(/\s[—-]\s/)[0]) : "") + '</a>');
       });
       td.hidden = !act.length;
-      td.innerHTML = L.length ? '<span class="lb">À traiter</span>' + L.join("") : '<span class="ok">\u2713 Rien à traiter : tous les postes sont à jour</span>';
+      /* 02/12 (audit) : les actions correctives ouvertes comptent dans « À traiter » ; rien du tout sur un site vide */
+      var oaT = (pl.actions || []).filter(function(a){ return a.st !== "faite"; }).length;
+      if(oaT) L.push('<a class="o" onclick="plTab(\'act\')"><b style="background:#E8930C">!</b>' + oaT + ' action' + (oaT > 1 ? "s" : "") + ' corrective' + (oaT > 1 ? "s" : "") + ' ouverte' + (oaT > 1 ? "s" : "") + '</a>');
+      if(!act.length){ td.innerHTML = ""; td.style.display = "none"; } else td.style.display = "";
+      td.innerHTML = !act.length ? "" : L.length ? '<span class="lb">À traiter</span>' + L.join("") : '<span class="ok">\u2713 Rien à traiter : tous les postes sont à jour</span>';
     })();
     $("pl-reg").textContent = "Registre des postes" + (derniere ? " · dernier contrôle le " + FDC(new Date(derniere)) : "");
     $("rs-tot").textContent = act.length;
@@ -2309,7 +2313,8 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     x.hist = [[aujFR(), t, (window.TF_USER || "Jo")]].concat(x.hist || []);
     RELEV = false; window.__RELPH = 0;
     var pers = tfPersist(pl, x);
-    if(sauve(pl)){ paint(); tst(pers ? "⚠️ Activité persistante au poste " + numDe(x) + " — une action corrective est ajoutée." : "✓ Relevé enregistré — " + (x.nom || x.id)); }
+    window.__PERSMSG = pers ? "⚠️ Activité persistante au poste " + numDe(x) + " — action corrective ajoutée." : "";
+    if(sauve(pl)){ paint(); tst(pers ? "⚠️ Activité persistante au poste " + numDe(x) + " — une action corrective est ajoutée." : "✓ Contrôle enregistré — poste " + numDe(x)); }
   };
   window.plAlerte = function(){
     var pl = cur(), x = poste(pl, SELID); if(!x || x.type === "div") return;
@@ -2476,6 +2481,12 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     }).join("");
     document.body.classList.add("qrmode");
     $("qrov").classList.add("open");
+  };
+  /* 02/12 (patron : « go scan ») — imprimer les étiquettes MARQUE le site : sur le mobile, le gros bouton
+     « Scanner » n'apparaît que sur ces sites ; ailleurs, un petit lien. */
+  window.qrImprime = function(){
+    var pl = cur(); if(pl && !pl.etiq){ pl.etiq = aujFR(); sauve(pl); }
+    window.print();
   };
   window.qrFerme = function(){ document.body.classList.remove("qrmode"); $("qrov").classList.remove("open"); };
 
@@ -3335,7 +3346,7 @@ if(window.plPaint){ try{ plPaint(); }catch(e){} }
       window.__PUNDO = null;
       if(typeof plRelAnnule === "function") plRelAnnule();
       if(typeof plSelNiv === "function") plSelNiv(u.id, u.snap.niv || 0);
-      if(window.tst) tst("Relevé annulé — " + (u.snap.nom || u.id) + " est revenu à son état d'avant.");
+      if(window.tst) tst("Contrôle annulé — poste " + (u.snap.nom || u.id) + " est revenu à son état d'avant.");
     }catch(e){}
   };
   if(typeof window.plRelSave === "function"){
@@ -3364,12 +3375,13 @@ if(window.plPaint){ try{ plPaint(); }catch(e){} }
           setTimeout(function(){
             plSelNiv(nx.id, nx.niv || 0);
             var det = document.getElementById("detail");
-            var b = det && Array.prototype.find.call(det.querySelectorAll("button"), function(x){ return x.textContent.trim() === "Relever"; });
+            var b = det && Array.prototype.find.call(det.querySelectorAll("button"), function(x){ return false; /* 02/12 : on sélectionne le suivant, on n'ouvre pas son contrôle tout seul */ });
             if(b) b.click();
-            if(window.tstU) tstU("Relevé " + faits + "/" + act.length + " — au suivant : " + (nx.nom || nx.id), window.plUndoRel); else if(window.tst) tst("Relevé " + faits + "/" + act.length + " — au suivant : " + (nx.nom || nx.id));
+            var pm = window.__PERSMSG || ""; window.__PERSMSG = "";
+            if(window.tstU) tstU(pm || ("Contrôle " + faits + "/" + act.length + " — au suivant : " + (nx.nom || nx.id)), window.plUndoRel); else if(window.tst) tst(pm || ("Contrôle " + faits + "/" + act.length));
           }, 420);
         } else if(act.length){
-          setTimeout(function(){ if(window.tstU) tstU("✓ Relève terminée — " + act.length + "/" + act.length + " postes relevés aujourd'hui.", window.plUndoRel); else if(window.tst) tst("✓ Relève terminée."); }, 420);
+          setTimeout(function(){ var pm = window.__PERSMSG || ""; window.__PERSMSG = ""; if(window.tstU) tstU(pm || ("✓ Contrôle terminé — " + act.length + "/" + act.length + " postes contrôlés aujourd'hui."), window.plUndoRel); else if(window.tst) tst(pm || "✓ Contrôle terminé"); }, 420);
         }
       }catch(e){}
     };
