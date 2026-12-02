@@ -618,6 +618,7 @@ table.sk-t{width:100%;border-collapse:separate;border-spacing:0;background:#fff;
 .sk-tabs{border-bottom:1.5px solid #E7E9EF;gap:4px;margin-bottom:16px}
 .sk-tabs button{border:0!important;background:none!important;border-radius:0!important;padding:10px 14px!important;color:#6B7280;font-weight:700;border-bottom:3px solid transparent!important;margin-bottom:-1.5px}
 .sk-tabs button.on{color:#16181D;border-bottom-color:#F06A35!important}
+.sk-tabs button.go{background:#FF5A1F!important;color:#fff!important;border-radius:10px!important;border-bottom:0!important;padding:8px 14px!important;margin-bottom:6px}
 .sk-lc.nw{background:#fff;border:1px solid #EEF0F4;border-radius:16px;padding:16px;cursor:pointer;transition:.12s;box-shadow:0 1px 2px rgba(16,24,40,.04)}
 .sk-lc.nw:hover{border-color:#C9D0DA;transform:translateY(-1px);box-shadow:0 8px 20px -12px rgba(23,26,32,.3)}
 .sk-lc.nw .nh{display:flex;align-items:center;gap:11px}
@@ -645,6 +646,11 @@ table.sk-t{width:100%;border-collapse:separate;border-spacing:0;background:#fff;
 .flr .nm{flex:1;min-width:0;font:700 .92rem Inter,sans-serif;color:#16181D}.flr .nm small{display:block;font:600 .72rem Inter,sans-serif;color:#8A90A0}
 .flr .qq{min-width:54px;text-align:right;font:800 1.05rem Inter,sans-serif;color:#16181D;cursor:pointer;border-radius:8px;padding:4px 8px}.flr .qq:hover{background:#F3F5F8}
 .stp.go{cursor:pointer}
+.flsec{display:flex;align-items:center;gap:8px;margin:14px 0 2px}.flsec small{font:800 .72rem Inter,sans-serif;color:#8A90A0}
+.flsec.m{margin-top:22px;padding-top:14px;border-top:1.5px solid #EEF0F4}
+.flt{font:800 .7rem Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;border-radius:7px;padding:4px 9px}
+.flt.c{background:#FFF1EA;color:#C2410C}.flt.m{background:#EEF1F6;color:#1E3350}
+.flcat{font:700 .74rem Inter,sans-serif;color:#8A90A0;margin:12px 0 0}
 .flabs{margin-top:8px}.flabs summary{cursor:pointer;font:700 .8rem Inter,sans-serif;color:#6B7280;padding:8px 0}
 @media(max-width:700px){.skhead.fl .act{flex-basis:100%}.skhead.fl .act .skb.o{flex:1}.skhead.fl .tt{flex:1 1 0}.skhead.fl .skav.big{width:44px;height:44px}}
 .sk.infiche > .skhead:not(.fl) .kpis,.sk.infiche > #sk-hist{display:none}
@@ -1326,10 +1332,15 @@ function ficheLieu(l){ var C=l.t==="c", T=S.tour[l.id]||[], dep=C?(lieu(l.dep)||
       :(c?'<span class="stp n" style="cursor:pointer" onclick="skCmdEdit(\''+p.id+'\')">'+(retard(p.id)?"en retard · ":"")+nf(c.n)+' commandé'+(c.n>1?"s":"")+'</span>':(e>0?'<span class="stp '+(e===2?"r":"o")+(peut("cmd")?' go" onclick="skCmdArt(\''+l.id+'\',\''+p.id+'\')':'')+'">'+(e===2?"plus rien":"bientôt fini")+(peut("cmd")?' ›':'')+'</span>':''));
     return '<div class="flr'+(n===0&&e<=0?" z":"")+'"><span class="nm">'+esc(p.nom)+'<small>'+esc([p.u||"",on("trace")?perTxt(p.id):""].filter(Boolean).join(" · "))+'</small></span>'+tg+'<span class="qq" title="Corriger" onclick="skCell(\''+l.id+'\',\''+p.id+'\')">'+nf(n)+'</span></div>'; };
   h+='<div class="sk-f2 fl"><div class="sk-card flc"><div class="sk-ft"><b>'+(C?"Dans le camion":"Au dépôt")+'</b><span class="sk-hint">touchez un chiffre pour le corriger</span></div>'+
-    (vis2.length?vis2.map(ligne).join(""):'<div class="sk-hint" style="padding:10px 0">Rien pour l\'instant.</div>')+
-    (abs.length?'<details class="flabs"><summary>'+pl(abs.length,"article")+' absent'+(abs.length>1?"s":"")+' ici</summary>'+abs.map(ligne).join("")+'</details>':'')+'</div>'+
+    /* 02/12 (patron : « on ne voit pas si c'est du matériel ou du consommable ») — 2 parties nommées,
+       les consommables rangés par famille (Rongeurs, Insectes…), le matériel en dessous. */
+    '<div class="flsec"><span class="flt c">Consommables</span><small>'+vis2.length+'</small></div>'+
+    (vis2.length?(function(){ var o=[], vu={}; vis2.forEach(function(p){ var c=p.cat||"Autres"; if(!vu[c]){ vu[c]=[]; o.push(c); } vu[c].push(p); });
+      return o.map(function(c){ return (o.length>1?'<div class="flcat">'+esc(c)+'</div>':'')+vu[c].map(ligne).join(""); }).join(""); })():'<div class="sk-hint" style="padding:10px 0">Rien pour l\'instant.</div>')+
+    (abs.length?'<details class="flabs"><summary>'+pl(abs.length,"consommable")+' absent'+(abs.length>1?"s":"")+' ici</summary>'+abs.map(ligne).join("")+'</details>':'')+
+    (on("mat")?'<div class="flsec m"><span class="flt m">Matériel</span><small>'+M.length+'</small></div>'+(M.length?M.map(function(p){ return '<div class="flr" style="cursor:pointer" onclick="skMat(\''+p.id+'\')"><span class="nm">'+esc(p.nom)+'<small>'+String(matSub(p.id)).replace(/<[^>]+>/g," ").trim()+'</small></span>'+matTag(p.id).replace(/class="st sr"/,'class="stp r"').replace(/class="st sy"/,'class="stp o"').replace(/class="st sg"/,'class="stp g"')+'</div>'; }).join(""):'<div class="sk-hint" style="padding:8px 0">Aucun matériel ici.'+(peut("corr")?' <a href="#" class="sk-lk" onclick="event.preventDefault();skAddIci(\''+l.id+'\',\'m\')">Ajouter un matériel</a>':'')+'</div>'):'')+'</div>'+
     '<div class="col">'+
-      (on("mat")&&M.length?'<div class="sk-card"><div class="sk-ft"><b>Matériel</b></div>'+M.map(function(p){ return '<div class="sk-mr" style="grid-template-columns:1fr auto" onclick="skMat(\''+p.id+'\')"><span class="nm"><b>'+esc(p.nom)+'</b>'+matSub(p.id)+'</span>'+matTag(p.id)+'</div>'; }).join("")+'</div>':'')+
+
       (C&&T.length?'<div class="sk-card"><div class="sk-ft"><b>Demain</b></div>'+T.map(function(i){ var k=conso(i), a=Object.keys(k).filter(prod).map(function(p){ return nf(k[p])+" × "+prod(p).nom; }); return '<div class="sk-ir"><b>'+esc(i.c)+'</b><small>'+esc(i.t||"")+(a.length?" · "+esc(a.join(", ")):"")+'</small></div>'; }).join("")+'</div>':'')+
       (!C&&cams().filter(function(c){return c.dep===l.id;}).length?'<div class="sk-card"><div class="sk-ft"><b>Camions</b></div>'+cams().filter(function(c){return c.dep===l.id;}).map(function(c){ var m=aCharger(c); return '<div class="sk-mr" style="grid-template-columns:auto 1fr auto;gap:10px;align-items:center" onclick="skTab(\''+c.id+'\')">'+avatar(c)+'<span class="nm"><b>'+esc(court(c.nom))+'</b></span>'+(m.length?'<span class="stp o">'+m.length+' à charger</span>':(vide(c)?'<span class="stp n">vide</span>':'<span class="stp g">prêt</span>'))+'</div>'; }).join("")+'</div>':'')+
       '<div class="sk-card"><div class="sk-ft"><b>Derniers mouvements</b>'+(S.hist.length?'<a href="#" class="sk-lk" onclick="event.preventDefault();skHist()">Tout voir</a>':'')+'</div>'+(H.length?H.slice(0,4).map(function(x){ return '<div class="sk-ir"><b style="font-weight:600">'+esc(x.t.length>90?x.t.slice(0,87)+"…":x.t)+'</b><small>'+(x.u?esc(x.u)+" · ":"")+fr(x.d)+'</small></div>'; }).join(""):'<div class="sk-hint" style="padding:8px 0">Rien pour l\'instant.</div>')+'</div>'+
