@@ -164,6 +164,7 @@ ul{list-style:none}
 .plancard{background:var(--card);border-radius:var(--r);box-shadow:0 1px 3px rgba(20,20,30,.05);padding:24px 26px;position:relative}
 .plancard .bar{display:flex;align-items:center;gap:10px;margin-bottom:20px;flex-wrap:wrap}
 .plancard .bar b{font-size:.99rem}
+#pl-bar{display:flex;align-items:center;flex:1;flex-wrap:wrap;gap:2px}
 .filters{display:flex;gap:7px;margin-left:auto;flex-wrap:wrap}
 .f{font-size:.76rem;font-weight:700;padding:7px 12px;border-radius:18px;border:1.5px solid var(--line);color:var(--muted);background:#fff}
 .f.on{border-color:var(--orange);color:var(--orange-deep);background:var(--orange-soft)}
@@ -183,6 +184,19 @@ ul{list-style:none}
 /* Légende */
 .legend{display:flex;gap:22px;flex-wrap:wrap;margin-top:26px;padding-top:18px;border-top:1px solid #EEF0F3;font-size:.79rem;color:var(--ink-2)}
 .legend span{display:inline-flex;align-items:center;gap:7px;font-weight:600}
+.legend{gap:10px}
+.legend span[data-f]{cursor:pointer;border:1.5px solid transparent;border-radius:18px;padding:5px 11px;transition:.12s}
+.legend span[data-f]:hover{background:#F4F5F8}
+.legend span[data-f].on{border-color:#1E3350;background:#EEF2F8;color:#1E3350}
+.plheat{margin-left:auto;display:inline-flex;align-items:center;gap:10px;font-weight:600}
+.plhsw{display:inline-flex;align-items:center;gap:8px;border:1.5px solid #E2E5EB;border-radius:18px;padding:4px 11px 4px 5px;font:700 .74rem Inter,sans-serif;color:var(--ink-2);cursor:pointer;background:#fff;user-select:none}
+.plhsw i{width:28px;height:16px;border-radius:9px;background:#CDD2DB;position:relative;transition:.15s}
+.plhsw i:after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:.15s}
+.plhsw.on i{background:#16A34A}.plhsw.on i:after{left:14px}
+.plhleg{display:inline-flex;align-items:center;gap:6px;font-size:.68rem;font-weight:700;color:var(--muted)}
+.plhleg i{width:84px;height:8px;border-radius:4px;background:linear-gradient(90deg,#28006e,#be1496,#f57828,#fce65a)}
+.plfq{font-size:.78rem;color:var(--muted);font-weight:600;margin-left:6px;white-space:nowrap}
+.plfq select{border:0;border-bottom:1.5px dotted #9AA0AC;background:transparent;font:700 .78rem Inter,sans-serif;color:var(--ink-2);cursor:pointer;padding:0 2px}
 .pastille{width:14px;height:14px;border-radius:5px;display:inline-block}
 
 /* ============ PANNEAU DÉTAIL ============ */
@@ -563,6 +577,7 @@ body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}b
       <div class="actions">
         <!-- 27/08 (GO plan réel) : on choisit QUEL plan — la démo reste la vitrine. -->
         <select class="plsel" id="pl-cible" onchange="plPick(this.value)" title="Quel client, quel site ?"></select>
+        <button class="btn outline" id="btn-qr" onclick="qrOuvre()" style="display:none" title="Une étiquette par poste, à imprimer et coller"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M17 20h4v-3"/></svg>Étiquettes QR</button>
         <button class="btn outline" id="btn-pdf" onclick="plPdf()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Export PDF (HACCP)</button>
         <button class="btn primary" id="btn-add" onclick="plAdd()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg><span id="btn-add-l">Ajouter un poste</span></button>
       </div>
@@ -652,10 +667,10 @@ body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}b
         <div class="plsans" id="plsans" hidden>Pas d'image du local ? <a onclick="plSansPlan()">Commencer sans plan</a> — une grille vide, tu poses les postes dessus et tu ajoutes le vrai plan plus tard.</div>
 
         <div class="legend">
-          <span><i class="pastille" style="background:var(--green)"></i>Poste rongeurs — RAS</span>
-          <span><i class="pastille" style="background:#E8930C"></i>Consommation / capture constatée</span>
-          <span><i class="pastille" style="background:var(--red)"></i>À remplacer / manquant</span>
-          <span><i class="pastille" style="background:var(--blue)"></i>DEIV (désinsectiseur UV)</span>
+          <span data-f="ok" onclick="plLegF(this)" title="Ne montrer que ces postes"><i class="pastille" style="background:var(--green)"></i>Poste rongeurs — RAS</span>
+          <span data-f="conso" onclick="plLegF(this)" title="Ne montrer que ces postes"><i class="pastille" style="background:#E8930C"></i>Consommation / capture constatée</span>
+          <span data-f="alerte" onclick="plLegF(this)" title="Ne montrer que ces postes"><i class="pastille" style="background:var(--red)"></i>À remplacer / manquant</span>
+          <span data-f="div" onclick="plLegF(this)" title="Ne montrer que ces postes"><i class="pastille" style="background:var(--blue)"></i>DEIV (désinsectiseur UV)</span>
         </div>
 
         <div class="zoom">
@@ -877,7 +892,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     tdiv.appendChild(document.createTextNode(m + " "));
     var bU = document.createElement("b");
     bU.textContent = "Annuler";
-    bU.style.cssText = "margin-left:10px;cursor:pointer;text-decoration:underline;text-underline-offset:2px;color:#FFB38A";
+    bU.style.cssText = "pointer-events:auto;margin-left:10px;cursor:pointer;text-decoration:underline;text-underline-offset:2px;color:#FFB38A";
     bU.onclick = function(){ tdiv.style.display = "none"; if(fn) fn(); };
     tdiv.appendChild(bU);
     tdiv.style.display = "block";
@@ -992,6 +1007,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       var nbAct = demo ? 1 : actifs(pl).length;
       $("btn-add").style.display = (!demo && (!fonds.length || enPose)) ? "none" : "";
       $("btn-pdf").style.display = (!demo && !nbAct) ? "none" : "";
+      var bq = $("btn-qr"); if(bq) bq.style.display = (demo || !nbAct || enPose) ? "none" : "";
       var sl = $("pl-cible"); if(sl){ var cl = demo ? "" : nomDe(MODE).client;
         var nbSites = demo ? 2 : Object.keys(lireP()).filter(function(k){ return nomDe(k).client === cl; }).length;
         sl.style.display = nbSites < 2 ? "none" : ""; }
@@ -1034,18 +1050,20 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     $("pl-sub").innerHTML = esc(sub) + (act.length
       ? (ri.retard ? ' <span class="plret ko">Relevé en retard de ' + ri.retard + ' j</span>'
         : (ri.ech ? ' <span class="plret ok">prochain avant le ' + FDC(ri.ech) + '</span>' : ""))
+        + ' <label class="plfq" title="Changer la fréquence de relevé">relevé tous les <select onchange="plFreq(this.value)">' + [30, 45, 60, 90, 180].map(function(v){ return '<option value="' + v + '"' + (v === ri.f ? " selected" : "") + '>' + v + '</option>'; }).join("") + '</select> jours</label>'
       : "");
     $("pl-bar").innerHTML = esc(n.site || n.client) + (fonds.length
-      ? ' · plan du client<span class="plpw"><span class="plchg" onclick="plPlus(event)" title="Étiquettes QR, changer le fond, pivoter, fréquence de relevé">Plus… \u25be</span>'
+      ? ' · plan du client<span class="plpw"><span class="plchg" onclick="plPlus(event)" title="Pièces du site, image du plan, pivoter">\u2699 Réglages du plan</span>'
         + '<span class="plplus" id="plplus"' + (window.PLPLUS ? "" : " hidden") + ' onclick="event.stopPropagation()">'
-        + (act.length ? '<a onclick="plPlusFerme();qrOuvre()"><b>Étiquettes QR</b><small>une par poste, à imprimer et coller</small></a>' : "")
-        + (act.length ? '<a onclick="plPlusFerme();plHeatTog()"><b>' + (window.PLHEAT ? "Masquer les zones actives" : "Voir les zones actives") + '</b><small>où ça consomme le plus</small></a>' : "")
-        + '<a onclick="plPlusFerme();document.getElementById(\'pl-file\').click()"><b>Changer le fond' + (fonds.length > 1 ? " (" + esc((fonds[NIV] || {}).nom || "") + ")" : "") + '</b><small>les postes restent en place</small></a>'
+        + '<a onclick="plPlusFerme();document.getElementById(\'pl-file\').click()"><b>Remplacer l\'image du plan' + (fonds.length > 1 ? " (" + esc((fonds[NIV] || {}).nom || "") + ")" : "") + '</b><small>les postes restent en place</small></a>'
         + '<a onclick="plPlusFerme();plPiecesEdit()"><b>Pièces du site</b><small>' + ((pl.pieces && pl.pieces.length) ? esc(pl.pieces.slice(0, 3).join(", ")) + (pl.pieces.length > 3 ? "…" : "") : "les nommer pour poser plus vite") + '</small></a>'
         + '<a onclick="plPivote()"><b>Pivoter le plan \u21bb</b><small>un quart de tour, les postes suivent</small></a>'
-        + '<span class="plpf">Relevé tous les <select onchange="plFreq(this.value)">' + [30, 45, 60, 90, 180].map(function(v){ return '<option value="' + v + '"' + (v === ri.f ? " selected" : "") + '>' + v + '</option>'; }).join("") + '</select> jours</span>'
         + '</span></span>'
+        + (act.length ? '<span class="plheat"><span class="plhsw' + (window.PLHEAT ? " on" : "") + '" role="switch" tabindex="0" aria-checked="' + (window.PLHEAT ? "true" : "false") + '" onclick="plHeatTog()" onkeydown="if(event.key===\' \'||event.key===\'Enter\'){event.preventDefault();plHeatTog()}" title="Montre où ça consomme le plus depuis 90 jours"><i></i>Zones actives</span>' + (window.PLHEAT ? '<span class="plhleg">0<i></i>100 %</span>' : "") + '</span>' : "")
       : "");
+    /* 02/12 : la légende sert de filtre, les compteurs suivent le filtre en cours */
+    document.querySelectorAll(".legend span[data-f]").forEach(function(l9){ l9.classList.toggle("on", window.PLFILT === l9.getAttribute("data-f")); });
+    document.querySelectorAll(".relstats .rs").forEach(function(r9){ r9.classList.toggle("on", !!window.PLFILT && window.PLFILT !== "tous" && r9.classList.contains(window.PLFILT)); });
     $("pl-reg").textContent = "Registre des postes — " + (n.site || n.client) + (derniere ? " · relève du " + FDC(new Date(derniere)) : "");
     $("rs-tot").textContent = act.length;
     $("rs-ok").textContent = act.filter(function(x){ return x.statut === "ok"; }).length;
@@ -1515,13 +1533,15 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       var d;
       try{ d = c.toDataURL("image/jpeg", .9); }catch(e){ tst("Ce plan ne peut pas être pivoté ici."); return; }
       var pl2 = cur(); if(!pl2) return;
+      var avant = JSON.stringify(pl2);
+      (pl2.labels || []).forEach(function(q){ if((q.niv || 0) !== NIV) return; var oy2 = q.y; q.y = q.x; q.x = 1 - oy2; });
       var nx2 = (pl2.niveaux && pl2.niveaux.length) ? pl2.niveaux : null;
       if(nx2){ if(!nx2[NIV]) return; nx2[NIV].fond = d; } else { pl2.fond = d; }
       (pl2.postes || []).forEach(function(x){
         if((x.niv || 0) !== NIV) return;
         var oy = x.y; x.y = x.x; x.x = 1 - oy;
       });
-      if(sauve(pl2)){ if(window.plZ) plZ(0); paint(); tst("Plan pivoté d\u2019un quart de tour — les postes ont suivi."); }
+      if(sauve(pl2)){ if(window.plZ) plZ(0); paint(); tstU("Plan pivoté d\u2019un quart de tour — les postes ont suivi.", function(){ if(sauve(JSON.parse(avant))){ if(window.plZ) plZ(0); paint(); } }); }
     };
     img.onerror = function(){ tst("Le plan n\u2019a pas pu être rechargé pour pivoter."); };
     img.src = fond;
@@ -2544,14 +2564,10 @@ document.addEventListener("click", function(e){
     return new Date(an, +p[1] - 1, +p[0], 12);
   }
   window.plStatFiltre = function(v){
-    window.PLFILT = v;
+    window.PLFILT = (v !== "tous" && window.PLFILT === v) ? "tous" : v;
     if(window.plPaint) plPaint();
     var tc = document.querySelector(".tablecard");
     if(tc) tc.scrollIntoView({block: "start", behavior: "smooth"});
-    document.querySelectorAll(".relstats .rs").forEach(function(el){ el.classList.remove("on"); });
-    var map = {tous: "tot", ok: "ok", conso: "conso", alerte: "alerte"};
-    var el2 = document.querySelector(".relstats .rs." + map[v]);
-    if(el2 && v !== "tous") el2.classList.add("on");
   };
   window.plfMatch = function(x){
     var f = window.PLFILT || "tous";
@@ -2560,6 +2576,7 @@ document.addEventListener("click", function(e){
     if(f === "alerte") return x.statut === "alerte";
     if(f === "ok") return x.statut === "ok";
     if(f === "conso") return x.statut === "conso";
+    if(f === "div") return x.type === "div";
     if(f === "relever"){
       var d = pRel(x.releve);
       if(!d) return true;
@@ -2568,6 +2585,8 @@ document.addEventListener("click", function(e){
     return true;
   };
   window.plFiltre = function(k){ window.PLFILT = k; if(window.plPaint) plPaint(); };
+  /* 02/12 : un clic sur la légende filtre le plan ET le registre ; un 2e clic enlève le filtre */
+  window.plLegF = function(el){ if(!window.PLMODE) return; var k = el.getAttribute("data-f"); window.PLFILT = (window.PLFILT === k) ? "tous" : k; if(window.plPaint) plPaint(); };
   window.plfPaint = function(act, ret, demo){
     var el = document.getElementById("plfchips");
     if(!el) return;
@@ -2949,7 +2968,7 @@ if(window.plPaint){ try{ plPaint(); }catch(e){} }
       el.insertAdjacentHTML("beforeend",
         (nRas ? '<button class="rasb' + (RASARM ? " arm" : "") + '" onclick="plRasAll()" title="Tous les postes pas encore relevés aujourd\u2019hui passent RAS d\u2019un coup — chacun garde sa ligne d\u2019historique. Les postes à remplacer ne sont pas touchés.">' + (RASARM ? "Confirmer : " + nRas + " poste" + (nRas > 1 ? "s" : "") + " en RAS ?" : "\u2713 Tout est RAS<i>" + nRas + "</i>") + '</button>' : "")
         + ''
-        + (window.PLHEAT ? '<span class="heatleg">0<i></i>100 %</span>' : ""));
+        + "");
     }
     heatApply(demo);
     accApply(demo);
