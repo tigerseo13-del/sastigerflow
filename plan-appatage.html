@@ -443,6 +443,14 @@ ul{list-style:none}
 .rb2new{margin-top:14px;background:#F6F7F9;border-radius:11px;padding:10px 12px;font-size:.78rem;font-weight:600;color:var(--ink-2);line-height:1.45}
 .rb2btn{width:100%;margin-top:8px;justify-content:center}
 .pltabs[hidden]{display:none!important}
+/* 02/12 : date fixée avec le client */
+.plt .rdvm{color:#1E3350;font-weight:800;text-decoration:underline;cursor:pointer;text-transform:none;letter-spacing:0;margin-left:6px}
+.plt.wa{background:#FFF6E5}
+.plt.rdved{background:#fff;border:1.5px solid #1E3350}
+.rdvf{display:flex;gap:6px;margin-top:5px}
+.rdvf input,.rdvf select{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;font:600 .8rem Inter,sans-serif}
+.rdvb{display:flex;gap:12px;margin-top:7px;font:800 .76rem Inter,sans-serif}
+.rdvb a{cursor:pointer;color:var(--muted)}.rdvb a.ok{color:#fff;background:var(--orange);border-radius:8px;padding:5px 11px}.rdvb a.del{color:#B3261E;margin-left:auto}
 /* 02/12 : poste oublié dans la synthèse */
 .synthc.svo{background:#FFF1DC;color:#B45309;border:1.5px dashed #E8930C}
 /* 02/12 : piège mécanique */
@@ -1071,10 +1079,12 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
   var HEX2 = {ok:"#1B8A46", conso:"#E8930C", alerte:"#DC2626", div:"#2453C6"};
   var SB2  = {ok:"sb-ok", conso:"sb-conso", alerte:"sb-alerte", div:"sb-div"};
   var LBL2 = {ok:"RAS", conso:"Consommation", alerte:"À remplacer", div:"DEIV"};
-  var TYPL = {pa:"Poste d'appâtage rongeurs", eko:"Ekomille — piège à capture multiple", div:"DEIV — désinsectiseur UV", mec:"Piège mécanique", mon:"Monitoring non toxique"};
-  var TYPC = {pa:"Poste d'appâtage", eko:"Ekomille", div:"DEIV", mec:"Piège mécanique", mon:"Monitoring"};
-  var DEFP = {pa:"Bloc appât sécurisé 20 g", eko:"Ekomille", div:"Lampe UV + plaque glue", mec:"Piège mécanique sous coffre", mon:"Bloc monitoring non toxique"};
-  var PREF = {pa:"PA-", eko:"EK-", div:"DIV-", mec:"PM-", mon:"MN-"};
+  /* 02/12 : + piège glu insectes rampants (blattes) et piège à phéromones (mites alimentaires) */
+  window.CAPT = {div: 1, eko: 1, glu: 1, phe: 1};
+  var TYPL = {pa:"Poste d'appâtage rongeurs", eko:"Ekomille — piège à capture multiple", div:"DEIV — désinsectiseur UV", mec:"Piège mécanique", mon:"Monitoring non toxique", glu:"Piège glu — insectes rampants (blattes)", phe:"Piège à phéromones — mites alimentaires"};
+  var TYPC = {pa:"Poste d'appâtage", eko:"Ekomille", div:"DEIV", mec:"Piège mécanique", mon:"Monitoring", glu:"Piège glu blattes", phe:"Piège phéromones"};
+  var DEFP = {pa:"Bloc appât sécurisé 20 g", eko:"Ekomille", div:"Lampe UV + plaque glue", mec:"Piège mécanique sous coffre", mon:"Bloc monitoring non toxique", glu:"Plaque glue insectes rampants", phe:"Piège delta + capsule phéromone"};
+  var PREF = {pa:"PA-", eko:"EK-", div:"DIV-", mec:"PM-", mon:"MN-", glu:"GL-", phe:"PH-"};
   var FL = {up:"\u2197", down:"\u2198", flat:"\u2192"};
 
   var tdiv = document.createElement("div"); tdiv.className = "tst2"; tdiv.id = "tst2"; document.body.appendChild(tdiv);
@@ -1118,7 +1128,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
   function stLbl(x){
     if(x.retire) return "Retiré le " + x.retire;
     if(jamaisReleve(x) && x.statut !== "alerte") return "Nouveau";
-    if(x.statut === "conso") return x.type === "mec" ? "Capture" : x.type === "mon" ? "Grignotage" : "Consommation";
+    if(x.statut === "conso") return x.type === "mec" ? "Capture" : x.type === "mon" ? "Grignotage" : CAPT[x.type] ? "Captures" : "Consommation";
     return LBL2[x.statut] || x.statut;
   }
   function stCls(x){ return x.retire ? "sb-ret" : (jamaisReleve(x) && x.statut !== "alerte") ? "sb-new" : SB2[x.statut]; }
@@ -1127,7 +1137,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     var out = [];
     (x.hist || []).forEach(function(h){
       var t = String(h[1] || "");
-      var m = (x.type === "div" || x.type === "eko") ? /^(\d+) capture/.exec(t) : /(?:Consommation|Grignotage) (\d+) ?%/.exec(t);
+      var m = (CAPT[x.type]) ? /^(\d+) capture/.exec(t) : /(?:Consommation|Grignotage) (\d+) ?%/.exec(t);
       if(m) out.push(+m[1]);
       else if(/^RAS/.test(t)) out.push(0);
     });
@@ -1278,10 +1288,19 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       var c1 = '<div class="plt"><small>Postes</small><b>' + act.length + ' en service</b><em>contrôle tous les ' + ri.f + ' jours' + (ret.length ? " · " + ret.length + " retiré" + (ret.length > 1 ? "s" : "") : "") + '</em></div>';
       var c2 = dp ? '<div class="plt"><small>Dernier passage</small><b>' + esc(dp.labc || dp.lab) + (dp.tech ? " · " + esc(dp.tech) : "") + '</b><em class="' + (nb >= act.length ? "ok" : "ko") + '">' + nb + ' / ' + act.length + ' postes contrôlés</em></div>'
         : '<div class="plt"><small>Dernier passage</small><b>Aucun contrôle</b><em>le 1er se fera au prochain passage</em></div>';
-      var c3;
-      if(ri.retard) c3 = '<div class="plt al"><small>Prochain passage</small><b>En retard de ' + ri.retard + ' j</b><em>prévu avant le ' + FDC(ri.ech) + '</em></div>';
-      else if(ri.ech){ var j = Math.max(0, Math.round((ri.ech - new Date()) / 864e5)); c3 = '<div class="plt"><small>Prochain passage</small><b class="ok">avant le ' + FDC(ri.ech) + '</b><em>dans ' + j + ' jour' + (j > 1 ? "s" : "") + '</em></div>'; }
-      else c3 = '<div class="plt"><small>Prochain passage</small><b>À planifier</b><em>contrôle tous les ' + ri.f + ' jours</em></div>';
+      /* 02/12 (patron : « faut indiquer la date fixée avec le client ») — le RDV prime sur l'échéance calculée.
+         pl.rdv = {d:"AAAA-MM-JJ", cr:"Matin|Après-midi|", src:"bureau|rapport"} ; un RDV passé est ignoré. */
+      var c3, rv = pl.rdv && pl.rdv.d ? new Date(pl.rdv.d + "T12:00") : null, auj0 = new Date(); auj0.setHours(0, 0, 0, 0);
+      if(rv && rv < auj0) rv = null;
+      var JS = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
+      if(window.RDVED) c3 = '<div class="plt rdved"><small>Date fixée avec le client</small><div class="rdvf"><input type="date" id="rdv-d" value="' + (pl.rdv && pl.rdv.d ? pl.rdv.d : "") + '"><select id="rdv-cr"><option value="">Créneau —</option><option' + ((pl.rdv || {}).cr === "Matin" ? " selected" : "") + '>Matin</option><option' + ((pl.rdv || {}).cr === "Après-midi" ? " selected" : "") + '>Après-midi</option></select></div><div class="rdvb"><a class="ok" onclick="plRdvSave()">Enregistrer</a><a onclick="window.RDVED=0;plPaint()">Annuler</a>' + (pl.rdv ? '<a class="del" onclick="plRdvSave(1)">Effacer</a>' : "") + '</div></div>';
+      else if(rv){
+        var jr = Math.round((rv - auj0) / 864e5), tard = ri.ech && rv > ri.ech;
+        c3 = '<div class="plt' + (tard ? " wa" : "") + '"><small>Prochain passage <a class="rdvm" onclick="plRdvEdit()">Modifier</a></small><b class="ok">📅 ' + JS[rv.getDay()] + " " + FDC(rv) + (pl.rdv.cr ? " · " + esc(pl.rdv.cr.toLowerCase()) : "") + '</b><em' + (tard ? ' class="ko"' : "") + '>' + (tard ? "après la limite du " + FDC(ri.ech) + " — à avancer" : (jr === 0 ? "aujourd'hui" : "dans " + jr + " jour" + (jr > 1 ? "s" : "")) + " · fixé avec le client") + '</em></div>';
+      }
+      else if(ri.retard) c3 = '<div class="plt al"><small>Prochain passage</small><b>En retard de ' + ri.retard + ' j</b><em>à fixer avec le client · <a class="rdvm" onclick="plRdvEdit()">Fixer la date</a></em></div>';
+      else if(ri.ech) c3 = '<div class="plt"><small>Prochain passage</small><b>À fixer avec le client</b><em>avant le ' + FDC(ri.ech) + ' · <a class="rdvm" onclick="plRdvEdit()">Fixer la date</a></em></div>';
+      else c3 = '<div class="plt"><small>Prochain passage</small><b>À fixer avec le client</b><em><a class="rdvm" onclick="plRdvEdit()">Fixer la date</a></em></div>';
       tl.innerHTML = c1 + c2 + c3;
     })();
     $("pl-bar").innerHTML = (n.site ? esc(n.site) + " · " : "") + "Plan du site" + (fonds.length
@@ -1331,7 +1350,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
         + '<td class="ref">' + esc(x.zone || "—") + (fonds.length > 1 ? ' <span style="color:var(--muted);font-weight:600;font-size:.72rem">· ' + esc((fonds[x.niv || 0] || {}).nom || "") + '</span>' : "") + '</td>'
         /* 02/12 (design A) : le type est dit à gauche, donc un DEIV sans souci affiche « RAS » comme les autres */
         + '<td><span class="st-badge ' + (!x.retire && x.statut === "div" ? SB2.ok : stCls(x)) + '">' + esc(!x.retire && x.statut === "div" ? LBL2.ok : stLbl(x)) + '</span></td>'
-        + '<td>' + (x.type === "mec" ? "—" : (x.type === "div" || x.type === "eko") ? (x.conso || 0) + " capture" + ((x.conso || 0) > 1 ? "s" : "")
+        + '<td>' + (x.type === "mec" ? "—" : (CAPT[x.type]) ? (x.conso || 0) + " capture" + ((x.conso || 0) > 1 ? "s" : "")
             : '<span class="regbar"><i style="width:' + Math.max(0, Math.min(100, x.conso || 0)) + '%;background:' + (x.statut === "alerte" ? "#DC2626" : (x.conso || 0) > 0 ? "#E8930C" : "#16A34A") + '"></i></span>' + (x.conso || 0) + " %")
           + (td && td.k !== "flat" ? '<span class="tdn ' + td.k + '" title="' + td.de + ' \u2192 ' + td.a + '">' + FL[td.k] + '</span>' : "") + '</td>'
         + '<td>' + (jamaisReleve(x) ? "—" : esc(x.releve || "—")) + '</td>'
@@ -1349,7 +1368,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
   function synthVal(t, ty){
     var m = /(?:Consommation|Grignotage) (\d+) ?%/.exec(t); if(m) return {v: +m[1], aff: m[1] + " %"};
     m = /^(\d+) capture/.exec(t); if(m) return {v: Math.min(100, +m[1] * 10), aff: m[1] + (+m[1] > 1 ? " captures" : " capture")};
-    if(/^RAS/.test(t)) return {v: 0, aff: (ty === "div" || ty === "eko") ? "0 capture" : "RAS"};
+    if(/^RAS/.test(t)) return {v: 0, aff: (CAPT[ty]) ? "0 capture" : "RAS"};
     if(/Capture constat/.test(t)){ var mc = /Capture constatée — (\d[^—]*?)\s*(?:—|$)/.exec(t); return {v: 60, aff: mc ? mc[1] : "capture"}; }
     if(/non accessible/i.test(t)) return {v: -1, aff: "non accessible"};
     if(/REMPLACER/.test(t)) return {v: 100, aff: "à remplacer"};
@@ -1529,26 +1548,42 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     if(jamaisReleve(x)) return '<div class="rb2new">Posé le ' + esc(((x.hist || []).filter(function(h){ return /^Poste installé/.test(String(h[1] || "")); })[0] || [""])[0]) + ' — pas encore relevé.</div>' + btn;
     return btn;
   }
+/* 02/12 (patron : « fais les 3 ») — ACTIVITÉ PERSISTANTE : 2 contrôles de suite avec activité sur le même poste
+     → une action corrective est proposée toute seule (une seule ouverte à la fois par poste). */
+  function tfPersist(pl, x){
+    try{
+      var ctl = (x.hist || []).filter(function(h){ return /^(RAS|0 capture|Consommation|Grignotage|\d+ capture|Capture constat)/.test(h[1] || ""); });
+      var act = function(t){ return /(Consommation|Grignotage) [1-9]|^[1-9]\d* capture|Capture constat/.test(t || ""); };
+      if(ctl.length < 2 || !act(ctl[0][1]) || !act(ctl[1][1])) return false;
+      if((pl.actions || []).some(function(a){ return a.poste === x.id && a.auto && a.st !== "faite"; })) return false;
+      var n = x.nom || String(x.id).split("-")[1] || x.id;
+      pl.actions = (pl.actions || []).concat([{id: "A" + Date.now(), auto: 1, poste: x.id, num: n, d: ctl[0][0], st: "ouverte",
+        txt: "Activité persistante au poste " + n + (x.zone ? " (" + x.zone + ")" : "") + " — 2 contrôles de suite : renforcer la zone et chercher l'entrée"}]);
+      return true;
+    }catch(e){ return false; }
+  }
+  window.tfPersist = tfPersist;
   function relDirect(texte, muta){
     var pl = cur(), x = poste(pl, SELID); if(!x) return;
     window.__PUNDO = {k: MODE, id: x.id, snap: JSON.parse(JSON.stringify(x))};
     if(muta) muta(x);
     x.releve = aujFR(); x.hist = [[aujFR(), texte, (window.TF_USER || "Jo")]].concat(x.hist || []);
-    if(sauve(pl)){ paint(); if(window.tstU && window.plUndoRel) tstU("\u2713 Poste " + numDe(x) + " · " + texte.split(" — ")[0], window.plUndoRel); else tst("\u2713 Relevé enregistré"); }
+    var pers0 = tfPersist(pl, x);
+    if(sauve(pl)){ if(pers0) setTimeout(function(){ tst("⚠️ Activité persistante au poste " + numDe(x) + " — action ajoutée aux actions correctives."); }, 1800); paint(); if(window.tstU && window.plUndoRel) tstU("\u2713 Poste " + numDe(x) + " · " + texte.split(" — ")[0], window.plUndoRel); else tst("\u2713 Relevé enregistré"); }
   }
   window.plRasDirect = function(){
     var x = poste(cur(), SELID); if(!x) return;
-    var t = x.type === "mec" ? "RAS — rien au piège" : x.type === "eko" ? "RAS — aucune capture" : x.type === "div" ? "0 capture" : "RAS — bloc intact";
+    var t = x.type === "mec" ? "RAS — rien au piège" : (x.type === "eko" || x.type === "glu" || x.type === "phe") ? "RAS — aucune capture" : x.type === "div" ? "0 capture" : "RAS — bloc intact";
     relDirect(t, function(z){ z.conso = 0; if(z.statut !== "div") z.statut = "ok"; });
   };
   window.plNonAccDirect = function(){ relDirect("Poste non accessible ce jour", null); };
   function fiche(x){
     var consoRow = x.type === "mec" ? ""
-      : (x.type === "div" || x.type === "eko")
+      : (CAPT[x.type])
       ? '<div class="d-row"><span class="k">Captures (dernier relevé)</span><span class="v">' + (x.conso || 0) + '</span></div>'
       : '<div class="d-row" style="display:block"><div style="display:flex;justify-content:space-between"><span class="k">' + (x.type === "mon" ? "Grignotage" : "Consommation d\'appât") + '</span><span class="v">' + (x.conso || 0) + ' %</span></div><div class="conso-bar"><i style="width:' + (x.conso || 0) + '%;background:' + ((x.conso || 0) >= 50 ? "#DC2626" : (x.conso || 0) > 0 ? "#E8930C" : "#1B8A46") + '"></i></div></div>';
     var td = tdnDe(x);
-    var tdRow = td ? '<div class="d-row"><span class="k">Tendance</span><span class="v"><span class="tdn ' + td.k + '">' + FL[td.k] + '</span> ' + (td.k === "up" ? "en hausse" : td.k === "down" ? "en baisse" : "stable") + ' (' + td.de + ' \u2192 ' + td.a + ((x.type === "div" || x.type === "eko") ? "" : " %") + ')</span></div>' : "";
+    var tdRow = td ? '<div class="d-row"><span class="k">Tendance</span><span class="v"><span class="tdn ' + td.k + '">' + FL[td.k] + '</span> ' + (td.k === "up" ? "en hausse" : td.k === "down" ? "en baisse" : "stable") + ' (' + td.de + ' \u2192 ' + td.a + ((CAPT[x.type]) ? "" : " %") + ')</span></div>' : "";
     var lotRow = x.lot ? '<div class="d-row"><span class="k">Lot en place</span><span class="v">' + esc(x.lot) + '</span></div>' : "";
     var fixRow = x.fix ? '<div class="d-row"><span class="k">Fixation</span><span class="v">' + esc(x.fix) + '</span></div>' : "";
     var poseRow = (function(){
@@ -1593,7 +1628,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     else {
       /* 02/12 (patron : « publie » — fiche simplifiée) : 2 infos en gros, une ligne grise,
          l'historique des VRAIS relevés, UN bouton. Corriger / Photo / Déplacer / Retirer → ⋯ */
-      var nCap = x.type === "div" || x.type === "eko", tC = nCap ? "Captures" : x.type === "mec" ? "Dernier constat" : (x.type === "mon" ? "Grignotage" : "Consommation");
+      var nCap = CAPT[x.type], tC = nCap ? "Captures" : x.type === "mec" ? "Dernier constat" : (x.type === "mon" ? "Grignotage" : "Consommation");
       var vC = x.type === "mec" ? esc(((x.hist || []).find(function(h){ return /capture|RAS/i.test(h[1] || ""); }) || ["", "—"])[1].split(" — ")[0]) : nCap ? (x.conso || 0) : (x.conso || 0) + " %";
       var cC = !nCap && x.type !== "mec" ? ((x.conso || 0) >= 50 ? "#C0362C" : (x.conso || 0) > 0 ? "#A16207" : "var(--ink)") : "var(--ink)";
       var cat0 = catDe(x.produit);
@@ -1626,8 +1661,16 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
   }
 
   function formReleve(x){
-    var estDiv = x.type === "div", estMec = x.type === "mec", estMon = x.type === "mon", estEko = x.type === "eko";
+    var estDiv = x.type === "div", estMec = x.type === "mec", estMon = x.type === "mon", estEko = x.type === "eko", estIns = x.type === "glu" || x.type === "phe";
     var haut;
+    if(estIns){
+      var ESPI = x.type === "glu" ? [["germ", "Blatte germanique"], ["orie", "Blatte orientale"], ["autre", "Autre"]] : [["mite", "Mite alimentaire"], ["autre", "Autre insecte"]];
+      haut = '<div class="plrad"><label><input type="radio" name="pf-r" value="rel" checked>Relevé</label><label><input type="radio" name="pf-r" value="nonacc">Non accessible</label></div>'
+        + '<label>Insectes capturés</label><input type="number" id="pf-cap" min="0" inputmode="numeric" value="0">'
+        + '<label>Espèce <i>(optionnel)</i></label><div class="paseg mseg" id="pf-insesp" data-v="">' + ESPI.map(function(v){ return '<b data-n="' + v[0] + '" onclick="ekSeg(this)">' + v[1] + '</b>'; }).join("") + '</div>'
+        + '<label>Entretien</label><div class="dvmnt"><div class="dvrow"><span>' + (x.type === "glu" ? "Plaque glu changée" : "Capsule phéromone changée") + '</span><span class="dvseg" id="pf-insch" data-v=""><b onclick="dvSeg(this,\'oui\')">Oui</b><b onclick="dvSeg(this,\'non\')">Non</b></span></div>'
+        + (x.type === "phe" ? '<div class="dvrow"><span>Plaque engluée changée</span><span class="dvseg" id="pf-insgl" data-v=""><b onclick="dvSeg(this,\'oui\')">Oui</b><b onclick="dvSeg(this,\'non\')">Non</b></span></div>' : "") + '</div>';
+    }
     if(estMec) haut = '<div class="plrad"><label><input type="radio" name="pf-r" value="ras" checked>RAS — rien</label><label><input type="radio" name="pf-r" value="capt">Capture</label><label><input type="radio" name="pf-r" value="nonacc">Non accessible</label></div>';
     else if(estEko) haut = '<div class="plrad"><label><input type="radio" name="pf-r" value="rel" checked>Relevé</label><label><input type="radio" name="pf-r" value="nonacc">Non accessible</label></div>'
       + '<label>Rongeurs capturés (compteur / bac)</label><input type="number" id="pf-cap" min="0" inputmode="numeric" value="' + (x.conso || 0) + '">'
@@ -1681,7 +1724,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
         + '<div class="d-actions"><button class="btn primary" id="relsave" onclick="plRelSave()">Enregistrer</button><button class="btn outline" onclick="plRelAnnule()">Annuler</button></div></div>';
     }
     var detPa = "";
-    if(estMec || estEko || estDiv || estMon){ /* formulaires spécifiques : inchangés */ }
+    if(estMec || estEko || estDiv || estMon || estIns){ /* formulaires spécifiques : inchangés */ }
     else {
       var c0 = (x.conso === 25 || x.conso === 50 || x.conso === 75 || x.conso === 100 ? x.conso : 0);
       haut = '<span hidden><input type="radio" name="pf-r" value="rel"' + (c0 >= 0 ? " checked" : "") + '><input type="radio" name="pf-r" value="nonacc"></span>'
@@ -1721,9 +1764,9 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     }
     return '<div class="plform">'
       + '<label>Contrôle du ' + aujFR() + '</label>' + haut
-      + (estMec || estDiv || estEko ? "" : '<label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:.78rem"><input type="checkbox" id="pf-rmp" style="width:auto;accent-color:var(--orange)"> Bloc remplacé</label>')
+      + (estMec || estDiv || estEko || estIns ? "" : '<label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:.78rem"><input type="checkbox" id="pf-rmp" style="width:auto;accent-color:var(--orange)"> Bloc remplacé</label>')
       + (detPa ? '<details class="relplus"><summary>+ Ajouter des détails <small>lot, fixation, recommandation, note</small></summary>' + detPa : "")
-      + (estDiv || estMec || estEko ? "" : '<label>N° de lot du produit posé (l\'auditeur le demande)</label><input type="text" id="pf-lot" placeholder="ex. 24B117" value="">')
+      + (estDiv || estMec || estEko || estIns ? "" : '<label>N° de lot du produit posé (l\'auditeur le demande)</label><input type="text" id="pf-lot" placeholder="ex. 24B117" value="">')
       + '<label>Note (facultatif)</label><input type="text" id="pf-note" placeholder="' + (estEko ? "captures, appât rechargé…" : estDiv ? "mouches, moucherons…" : estMec ? "souris, réarmé, appât mécanique changé…" : "zone à surveiller, passage renforcé…") + '">'
       + (detPa ? '</details>' : "")
       + '<div class="d-actions"><button class="btn primary" id="relsave" onclick="plRelSave()">' + (detPa ? "Enregistrer \u00b7 " + ((x.conso === 25 || x.conso === 50 || x.conso === 75 || x.conso === 100) ? "Consommé " + x.conso + " %" : "RAS") : "Enregistrer le contrôle") + '</button><button class="btn outline" onclick="plRelAnnule()">Annuler</button></div></div>';
@@ -1743,8 +1786,8 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
   /* 02/12 (patron : « le C est mieux », design C + look du B) — la bulle reprend le type
      du poste d'avant et la pièce la plus probable : le plus souvent, UN clic sur « Poser ».
      « Changer » ouvre les grosses icônes ; « + autre » ouvre la saisie libre. */
-  var TYIC = {pa:"🐀", div:"💡", eko:"🪤", mec:"🪳", mon:"📊"};
-  var TYCO = {pa:"Poste d'appâtage", div:"DEIV", eko:"Ekomille", mec:"Piège", mon:"Monitoring"};
+  var TYIC = {pa:"🐀", div:"💡", eko:"🪤", mec:"🪤", mon:"📊", glu:"🪳", phe:"🦋"};
+  var TYCO = {pa:"Poste d'appâtage", div:"DEIV", eko:"Ekomille", mec:"Piège", mon:"Monitoring", glu:"Glu blattes", phe:"Phéromones"};
   /* 02/12 (patron : « fais tout ») — CATALOGUE PRODUITS : l'AMM, la matière active et la
      fiche de sécurité suivent le produit choisi — le tech ne tape jamais rien.
      (valeurs d'EXEMPLE dans la maquette : l'entreprise renseigne les siennes) */
@@ -1790,11 +1833,11 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       + '<input type="radio" name="pf-t" value="' + LASTT + '" checked hidden>';
     /* 02/12 (patron : « fais le 3 ») — UNE ligne de pastilles : le type d'avant déjà choisi,
        changer = 1 clic ; Piège et Monitoring (rares) derrière « ⋯ ». La bulle reste petite. */
-    var princ = ["pa", "div", "eko"], rares = ["mec", "mon"];
+    var princ = ["pa", "div", "eko"], rares = ["mec", "glu", "phe", "mon"];
     var vis = princ.concat(BTCHG || rares.indexOf(LASTT) > -1 ? rares : []);
     h += '<div class="pltlab">QUEL POSTE ?</div><div class="pltrow">'
       + vis.map(function(k){ return '<a class="' + (k === LASTT ? "on" : "") + '" onclick="plBType(\'' + k + '\')"><i>' + TYIC[k] + '</i>' + TYCO[k] + '</a>'; }).join("")
-      + (vis.length < 5 ? '<a class="more" onclick="plBChg()" title="Piège, Monitoring">\u22ef</a>' : "")
+      + (vis.length < princ.length + rares.length ? '<a class="more" onclick="plBChg()" title="Piège, glu blattes, phéromones, monitoring">\u22ef</a>' : "")
       + '</div>';
     h += '<div class="pltlab">OÙ ?' + (BZLU && BZ ? '<span class="pldet">· lu sur le plan</span>' : "") + '</div><div class="plzchips">'
       + zs.map(function(z){ return '<span class="' + (!BLIBRE && z === BZ ? "on" : "") + '" onclick="plBZone(this.textContent)">' + esc(z) + '</span>'; }).join("")
@@ -1961,10 +2004,10 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     return '<div class="d-head"><span class="d-num" style="background:var(--orange)">+</span><div><b>Nouveau poste</b><small>étape 2 sur 2 — où est-il, et avec quoi ?</small></div></div>'
       + '<div class="plform">'
       + '<label>Type</label><div class="plrad">' + t("pa", "Poste d\'appâtage") + t("div", "DEIV") + t("eko", "Ekomille") + '</div>'
-      + ((LASTT === "mec" || LASTT === "mon")
-          ? '<div class="plrad" style="margin-top:7px">' + t("mec", "Piège mécanique") + t("mon", "Monitoring non toxique") + '</div>'
-          : '<a class="plautres" onclick="this.nextElementSibling.hidden = false; this.remove();">+ autres types (piège mécanique, monitoring)</a>'
-            + '<div class="plrad" hidden style="margin-top:7px">' + t("mec", "Piège mécanique") + t("mon", "Monitoring non toxique") + '</div>')
+      + (["mec", "mon", "glu", "phe"].indexOf(LASTT) > -1
+          ? '<div class="plrad" style="margin-top:7px">' + t("mec", "Piège mécanique") + t("glu", "Glu blattes") + t("phe", "Phéromones") + t("mon", "Monitoring non toxique") + '</div>'
+          : '<a class="plautres" onclick="this.nextElementSibling.hidden = false; this.remove();">+ autres types (piège mécanique, glu blattes, phéromones, monitoring)</a>'
+            + '<div class="plrad" hidden style="margin-top:7px">' + t("mec", "Piège mécanique") + t("glu", "Glu blattes") + t("phe", "Phéromones") + t("mon", "Monitoring non toxique") + '</div>')
       + '<label>Emplacement <span style="color:#DC2626">*</span></label><input type="text" id="pf-zone" placeholder="Cuisine — angle nord-ouest">' + zoneChips()
       + '<label>Produit en place</label><input type="text" id="pf-prod" list="plprods" value="' + esc(LASTP || DEFP[LASTT]) + '">'
       + '<div class="d-actions"><button class="btn primary" onclick="plNewSave()">Poser le poste</button><button class="btn outline" onclick="plNewAnnule()">Annuler</button></div></div>';
@@ -2217,6 +2260,15 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       x.deiv = {esp: dvE, mnt: dvM};
       t = dvTot + " capture" + (dvTot > 1 ? "s" : "") + (dvDet.length ? " (" + dvDet.join(", ") + ")" : "");
       if(dvF.length) t += " — " + dvF.join(", ");
+    } else if(x.type === "glu" || x.type === "phe"){
+      x.conso = Math.max(0, +($("pf-cap") || {value: 0}).value || 0);
+      x.statut = x.conso > 0 ? "conso" : "ok";
+      var ie = (($("pf-insesp") || {dataset: {}}).dataset || {}).v || "", ich = (($("pf-insch") || {dataset: {}}).dataset || {}).v || "", igl = (($("pf-insgl") || {dataset: {}}).dataset || {}).v || "";
+      var IEL = {germ: "blattes germaniques", orie: "blattes orientales", mite: "mites alimentaires", autre: "autres"};
+      t = x.conso ? x.conso + " capture" + (x.conso > 1 ? "s" : "") + (ie ? " (" + IEL[ie] + ")" : "") : "RAS — aucune capture";
+      var ig = []; if(ich === "oui") ig.push(x.type === "glu" ? "plaque changée" : "capsule changée"); if(igl === "oui") ig.push("plaque engluée changée");
+      if(ig.length) t += " — " + ig.join(", ");
+      x.ins = {cap: x.conso, esp: ie, ch: ich, gl: igl};
     } else if(x.type === "mon"){
       var ras = choix === "ras";
       x.conso = ras ? 0 : Math.min(100, Math.max(0, +($("pf-pc") || {value: 0}).value || 0));
@@ -2256,7 +2308,8 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     x.releve = aujFR();
     x.hist = [[aujFR(), t, (window.TF_USER || "Jo")]].concat(x.hist || []);
     RELEV = false; window.__RELPH = 0;
-    if(sauve(pl)){ paint(); tst("✓ Relevé enregistré — " + (x.nom || x.id)); }
+    var pers = tfPersist(pl, x);
+    if(sauve(pl)){ paint(); tst(pers ? "⚠️ Activité persistante au poste " + numDe(x) + " — une action corrective est ajoutée." : "✓ Relevé enregistré — " + (x.nom || x.id)); }
   };
   window.plAlerte = function(){
     var pl = cur(), x = poste(pl, SELID); if(!x || x.type === "div") return;
@@ -3326,12 +3379,12 @@ if(window.plPaint){ try{ plPaint(); }catch(e){} }
      TOUS les niveaux s'impriment (une page par plan) + le registre complet. ═ */
   var PRCOL = {ok: "#1B8A46", conso: "#E8930C", alerte: "#DC2626", div: "#2453C6"};
   var prEsc = function(v){ return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
-  var PRTYP = {pa: "Poste d'appâtage", eko: "Ekomille", div: "DEIV", mec: "Piège mécanique", mon: "Monitoring"};
+  var PRTYP = {pa: "Poste d'appâtage", eko: "Ekomille", div: "DEIV", mec: "Piège mécanique", mon: "Monitoring", glu: "Piège glu blattes", phe: "Piège phéromones"};
   var PRST = {ok: "RAS", conso: "Consommation", alerte: "À remplacer", div: "DEIV"};
   var prSv = function(t, ty){
     var m = /(?:Consommation|Grignotage) (\d+) ?%/.exec(t); if(m) return {v: +m[1], aff: m[1] + " %"};
     m = /^(\d+) capture/.exec(t); if(m) return {v: Math.min(100, +m[1] * 10), aff: m[1] + (+m[1] > 1 ? " captures" : " capture")};
-    if(/^RAS/.test(t)) return {v: 0, aff: (ty === "div" || ty === "eko") ? "0 capture" : "RAS"};
+    if(/^RAS/.test(t)) return {v: 0, aff: (CAPT[ty]) ? "0 capture" : "RAS"};
     if(/Capture constat/.test(t)) return {v: 60, aff: "capt."};
     return null;
   };
@@ -3535,6 +3588,15 @@ if(window.plPaint){ try{ plPaint(); }catch(e){} }
 (function(){
   if(!window.plfPaint) return;
   window.PLHEAT = false; var ACCED = false, HINT = false;
+  window.plRdvEdit = function(){ window.RDVED = 1; if(window.plPaint) plPaint(); var i = document.getElementById("rdv-d"); if(i) i.focus(); };
+  window.plRdvSave = function(eff){
+    var tous = lireTous(), pl = tous[window.PLMODE]; if(!pl) return;
+    var d = (document.getElementById("rdv-d") || {value: ""}).value, cr = (document.getElementById("rdv-cr") || {value: ""}).value;
+    if(eff || !d) delete pl.rdv; else pl.rdv = {d: d, cr: cr, src: "bureau"};
+    try{ localStorage.setItem("tigerflow-plans", JSON.stringify(tous)); }catch(e){}
+    window.RDVED = 0; if(window.plPaint) plPaint();
+    if(window.tst) tst(pl.rdv ? "Date enregistrée — le technicien la voit." : "Date effacée.");
+  };
   function lireTous(){ try{ return JSON.parse(localStorage.getItem("tigerflow-plans")) || {}; }catch(e){ return {}; } }
   function planCur(){ return window.PLMODE ? (lireTous()[window.PLMODE] || null) : null; }
   function dFR(t){ var m = /^(\d{2})\/(\d{2})\/(\d{2})$/.exec(String(t || "")); return m ? new Date(2000 + +m[3], +m[2] - 1, +m[1]) : null; }
@@ -3656,6 +3718,7 @@ if(window.plPaint){ try{ plPaint(); }catch(e){} }
   function rasTexteDe(t2){
     return t2 === "mec" ? "RAS — rien au piège"
       : t2 === "eko" ? "RAS — aucune capture"
+      : (t2 === "glu" || t2 === "phe") ? "RAS — aucune capture"
       : t2 === "div" ? "0 capture"
       : "RAS — bloc intact";
   }

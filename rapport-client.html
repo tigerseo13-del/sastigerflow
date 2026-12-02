@@ -117,6 +117,10 @@ h1{font-family:'Sora';font-weight:800;font-size:1.66rem;color:var(--marine);lett
 .ptab td:first-child{font-weight:800;width:56px;white-space:nowrap}
 .ptab td:nth-child(2){width:32%;font-weight:600}
 .ptab tr:last-child td{border:0}
+.ptab td small{display:block;font-weight:600;color:#8A90A0;font-size:.68rem}
+.psum{font:600 .76rem Inter,sans-serif;color:#3D434E;margin-bottom:6px}.psum .al{color:#B3261E;font-weight:800}.psum .nc{color:#B45309;font-weight:800}
+.pc{display:inline-block;border-radius:6px;padding:1px 7px;font-weight:700}.pc.ok{background:#E8F6EE;color:#1B8A46}.pc.al{background:#FBE5E3;color:#B3261E}.pc.na{background:#F1F2F5;color:#4B5263}.pc.nc{background:#FFF1DC;color:#B45309}
+.pact{margin-top:8px;background:#FFF7ED;border-radius:8px;padding:8px 10px;font-size:.74rem}.pact b{display:block;color:#9A3412;margin-bottom:3px}.pact span{display:block}.pact i{color:#8A90A0;font-style:normal}
 
 /* colonne droite */
 .rcard{background:var(--field);border-radius:14px;padding:17px 19px;margin-bottom:14px}
@@ -318,8 +322,8 @@ body.mreflow h1{font-size:1.3rem}
         <div class="trow" id="r-act"><div class="lab">Actions réalisées</div><div class="val field" id="rc-act">456</div></div>
         <!-- 27/08 : le relevé du JOUR des postes d'appâtage — dérivé du plan
              HACCP du site, seulement s'il y a eu des relevés à cette date. -->
-        <div class="trow" id="r-postes" hidden><div class="lab">Postes d'appâtage</div>
-          <div><table class="ptab" id="rc-postes"></table>
+        <div class="trow" id="r-postes" hidden><div class="lab">Contrôle des postes</div>
+          <div><div class="psum" id="rc-psum"></div><table class="ptab" id="rc-postes"></table><div id="rc-pact"></div>
           <div id="rc-heat"></div><div class="prodnote">Relevé du jour — le plan complet et l'historique sont tenus au registre HACCP du site.</div></div></div>
       </div>
     </div>
@@ -630,13 +634,27 @@ document.addEventListener("click", e => {
       || ks2.find(function(k){ return k.indexOf(iv.client + "|") === 0; }) || null;
     if(pk2 && iv.date){
       var dj2 = (function(x){ var d = new Date(x + "T12:00:00"); return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + String(d.getFullYear()).slice(2); })(iv.date);
-      var lg2 = [];
+      /* 02/12 (patron : « fais les 3 ») — CONTRÔLE DES POSTES : 1 ligne de résumé, TOUS les postes du site
+         (ceux non contrôlés ce jour sont écrits « Non contrôlé »), constat en couleur, actions ouvertes. */
+      var lg2 = [], nb2 = {ok: 0, al: 0, na: 0, nc: 0, pose: 0};
+      var TYR = {pa: "Appâtage", eko: "Ekomille", div: "DEIV", mec: "Piège", mon: "Monitoring", glu: "Glu blattes", phe: "Phéromones"};
       (P2[pk2].postes || []).forEach(function(p3){
+        if(p3.retire) return;
         var h0 = (p3.hist || []).find(function(h){ return h[0] === dj2 && !/^(Photo|Poste retir|Poste remis|Poste déplacé)/.test(h[1] || ""); });
-        if(h0) lg2.push([p3.id, p3.zone || "", h0[1]]);
+        var t0 = h0 ? String(h0[1]).replace(/ — relevé mobile$/, "") : "", cl = "";
+        if(!h0){ cl = "nc"; nb2.nc++; t0 = "Non contrôlé ce jour"; }
+        else if(/^Poste install/.test(t0)){ cl = "ok"; nb2.pose++; t0 = "Posé ce jour"; }
+        else if(/non accessible/i.test(t0)){ cl = "na"; nb2.na++; }
+        else if(/^RAS|^0 capture/.test(t0)){ cl = "ok"; nb2.ok++; }
+        else { cl = "al"; nb2.al++; }
+        lg2.push([p3.nom || String(p3.id).split("-")[1] || p3.id, TYR[p3.type || "pa"] || "", p3.zone || "", t0, cl, !!h0]);
       });
-      if(lg2.length){
-        g("rc-postes").innerHTML = lg2.map(function(l){ return "<tr><td>" + esc(l[0]) + "</td><td>" + esc(l[1]) + "</td><td>" + esc(l[2]) + "</td></tr>"; }).join("");
+      if(lg2.some(function(l){ return l[5]; })){
+        var vu2 = lg2.length - nb2.nc;
+        g("rc-psum").innerHTML = "<b>" + vu2 + " / " + lg2.length + " postes contrôlés</b>" + [nb2.ok ? nb2.ok + " RAS" : "", nb2.al ? '<span class="al">' + nb2.al + " avec activité</span>" : "", nb2.na ? nb2.na + " non accessible" + (nb2.na > 1 ? "s" : "") : "", nb2.pose ? nb2.pose + " posé" + (nb2.pose > 1 ? "s" : "") : "", nb2.nc ? '<span class="nc">' + nb2.nc + " non contrôlé" + (nb2.nc > 1 ? "s" : "") + "</span>" : ""].filter(Boolean).map(function(x){ return " · " + x; }).join("");
+        g("rc-postes").innerHTML = lg2.map(function(l){ return '<tr><td>' + esc(l[0]) + '</td><td>' + esc(l[2] || "—") + '<small>' + esc(l[1]) + '</small></td><td><span class="pc ' + l[4] + '">' + esc(l[3]) + "</span></td></tr>"; }).join("");
+        var oa2 = (P2[pk2].actions || []).filter(function(a){ return a.st !== "faite"; });
+        if(oa2.length) g("rc-pact").innerHTML = '<div class="pact"><b>Actions à mener</b>' + oa2.map(function(a){ return "<span>• " + esc(a.txt) + (a.num && a.num !== "site" && !a.auto ? " <i>(poste " + esc(a.num) + ")</i>" : "") + "</span>"; }).join("") + "</div>";
         g("r-postes").hidden = false;
         /* ═ la ZONE DE CHALEUR du jour — le plan de chaque niveau, la
            consommation relevée CE jour-là en thermique, étiquettes des postes.

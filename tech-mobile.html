@@ -2121,7 +2121,7 @@ function pbTdn(p){
   const out = [];
   (p.hist || []).forEach(h => {
     const t = String(h[1] || "");
-    const m = (p.type === "div" || p.type === "eko") ? /^(\d+) capture/.exec(t) : /(?:Consommation|Grignotage) (\d+) ?%/.exec(t);
+    const m = (p.type === "div" || p.type === "eko" || p.type === "glu" || p.type === "phe") ? /^(\d+) capture/.exec(t) : /(?:Consommation|Grignotage) (\d+) ?%/.exec(t);
     if(m) out.push(+m[1]); else if(/^RAS/.test(t)) out.push(0);
   });
   return (out.length >= 2 && out[0] > out[1]) ? '<b style="color:#DC2626">\u2197 </b>' : "";
@@ -2137,6 +2137,19 @@ function pbActs(p){
   const nonacc = `<button class="pba" onclick="event.stopPropagation();pbNonAcc('${p.id}')">Non accessible</button>`;
   const photo = `<button class="pba" onclick="event.stopPropagation();pbPhoto('${p.id}')">+ Photo</button>`;
   const mv = `<button class="pba" onclick="event.stopPropagation();pbMoveGo('${p.id}')">Déplacer</button>`;
+  /* 02/12 : piège glu blattes / piège à phéromones — nombre, espèce, entretien */
+  if(p.type === "glu" || p.type === "phe"){ const ES = p.type === "glu" ? [["germ", "Germanique"], ["orie", "Orientale"], ["autre", "Autre"]] : [["mite", "Mite alim."], ["autre", "Autre"]];
+    return `<div class="pbacts pbdeiv">
+    <label class="pbl2">Insectes capturés</label>
+    <input type="number" inputmode="numeric" min="0" id="pbin-cap" value="0" onclick="event.stopPropagation()">
+    <label class="pbl2">Espèce <i>(optionnel)</i></label><div class="paseg mseg" id="pbin-esp" data-v="">${ES.map(v => `<b data-n="${v[0]}" onclick="event.stopPropagation();pbSegT(this,1)">${v[1]}</b>`).join("")}</div>
+    <div class="pbdvm">
+      <button class="pbmt" id="pbin-ch" data-v="" data-l="${p.type === "glu" ? "Plaque changée" : "Capsule changée"}" onclick="event.stopPropagation();pbMntTog(this)">${p.type === "glu" ? "Plaque changée" : "Capsule changée"} \u00b7 \u2014</button>
+      ${p.type === "phe" ? `<button class="pbmt" id="pbin-gl" data-v="" data-l="Plaque engluée" onclick="event.stopPropagation();pbMntTog(this)">Plaque engluée \u00b7 \u2014</button>` : ""}
+    </div>
+    <button class="pba ok" onclick="event.stopPropagation();pbInsSave('${p.id}')">\u2713 Enregistrer le contrôle</button>
+    <div class="pbrow2">${nonacc}${photo}${mv}</div>
+  </div>`; }
   if(p.type === "eko") return `<div class="pbacts pbdeiv">
     <label class="pbl2">Rongeurs capturés (compteur / bac)</label>
     <input type="number" inputmode="numeric" min="0" id="pbek-cap" value="${p.conso || 0}" onclick="event.stopPropagation()">
@@ -2329,7 +2342,7 @@ function rpassage(){
   const col = z => z.statut === "alerte" ? "#DC2626" : z.statut === "conso" ? "#E8930C" : z.statut === "div" ? "#2453C6" : "#1B8A46";
   const strip = act.map(z => `<button type="button" class="psgch${z.id === window.PSGID ? " cur" : ""}${z.releve === auj ? " ok" : ""}" style="--c:${col(z)}" onclick="window.PSGID='${z.id}';rpassage()">${e2(z.nom || z.id.split("-")[1])}${z.releve === auj ? "<i>✓</i>" : ""}</button>`).join("");
   const rest = act.filter(z => z.releve !== auj && z.statut !== "alerte" && z.id !== window.PSGID).length;
-  const TY = {pa: "Poste d'appâtage", div: "DEIV", eko: "Ekomille", mec: "Piège", mon: "Monitoring"};
+  const TY = {pa: "Poste d'appâtage", div: "DEIV", eko: "Ekomille", mec: "Piège", mon: "Monitoring", glu: "Glu blattes", phe: "Phéromones"};
   const corps = !p
     ? `<div class="psgfin"><div class="psgok">✓</div><b>Tous les postes sont contrôlés</b><small>${nf} / ${act.length} postes · le bureau voit déjà tout</small><button type="button" class="bo" onclick="pbPassFin()">Terminer le passage</button></div>`
     : `<div class="psgcard">
@@ -2499,7 +2512,7 @@ function planBloc(m){
     const fait = p.releve === auj && (p.hist || []).some(h => h[0] === auj && /relevé mobile/.test(h[1] || ""));
     const open = PBOPEN === p.id;
     const ch = p.statut === "alerte" ? ["#FDE8E8", "#DC2626", "À remplacer"]
-      : p.statut === "conso" ? ["#FBF3D9", "#8A5A17", p.type === "mec" ? "Capture" : p.type === "eko" ? (p.conso || 0) + " capt." : (p.conso || 0) + " %"]
+      : p.statut === "conso" ? ["#FBF3D9", "#8A5A17", p.type === "mec" ? "Capture" : (p.type === "eko" || p.type === "glu" || p.type === "phe") ? (p.conso || 0) + " capt." : (p.conso || 0) + " %"]
       : p.statut === "div" ? ["#EAF1FE", "#2453C6", (p.conso || 0) + " capt."]
       : ["#ECFDF5", "#047857", "RAS"];
     return `<div class="pbrow${open ? " open" : ""}" onclick="pbTog('${p.id}')">
@@ -2526,7 +2539,7 @@ function planBloc(m){
     ? `<div class="pbform" onclick="event.stopPropagation()">
         <b>Nouveau poste${nivx.length > 1 ? " — " + pbesc((nivx[PBNIV] || {}).nom || "Niveau " + (PBNIV + 1)) : ""}</b>
         <label>Type</label>
-        <select id="pbf-type" onchange="pbAddType(this.value)">${["pa", "div", "eko"].map(t2 => `<option value="${t2}"${t2 === window.PBFT ? " selected" : ""}>${PBTYPL[t2]}</option>`).join("")}<optgroup label="Autres types">${["mec", "mon"].map(t2 => `<option value="${t2}"${t2 === window.PBFT ? " selected" : ""}>${PBTYPL[t2]}</option>`).join("")}</optgroup></select>
+        <select id="pbf-type" onchange="pbAddType(this.value)">${["pa", "div", "eko"].map(t2 => `<option value="${t2}"${t2 === window.PBFT ? " selected" : ""}>${PBTYPL[t2]}</option>`).join("")}<optgroup label="Autres types">${["mec", "glu", "phe", "mon"].map(t2 => `<option value="${t2}"${t2 === window.PBFT ? " selected" : ""}>${PBTYPL[t2]}</option>`).join("")}</optgroup></select>
         <label>Emplacement</label>${(function(){ const zs = {}; (P.postes || []).forEach(z => { const t = String(z.zone || "").split(/\s[—-]\s/)[0].trim(); if(t) zs[t] = 1; }); const L = Object.keys(zs).slice(-6); return L.length ? `<div class="pbzs">${L.map(z => `<a onclick="event.stopPropagation();document.getElementById('pbf-zone').value='${pbesc(z).replace(/'/g, "&#39;")}'">${pbesc(z)}</a>`).join("")}</div>` : ""; })()}<input type="text" id="pbf-zone" placeholder="Cuisine — sous plonge" value="${pbesc(window.PBSERIE ? (window.PBLASTZ || "") : "")}">
         <label>Produit en place</label><input type="text" id="pbf-prod" data-dl="plprods2" value="${pbesc(PBDEFP[window.PBFT] || "")}">
         <div class="pbfbtns"><button class="pbfok" onclick="event.stopPropagation();pbAddSave()">Poser le poste</button><button class="pbfno" onclick="event.stopPropagation();pbAddStop()">Annuler</button></div>
@@ -2550,7 +2563,9 @@ function pbEcrit(id, muta){
     const t = muta(p, pl);
     p.releve = pbAuj();
     p.hist = [[pbAuj(), t + " — relevé mobile", (window.TF_USER || "Thomas")]].concat(p.hist || []);
+    const PERS = tfPersist(pl, p);
     localStorage.setItem("tigerflow-plans", JSON.stringify(all));
+    if(PERS) setTimeout(() => toast("⚠️ Activité persistante au poste " + (p.nom || p.id) + " — action ajoutée pour le bureau et le client."), 2600);
     window.PBUNDO = {k: k, id: p.id, snap: SNAP2};
     /* la tournée guidée : le prochain poste à relever s'ouvre tout seul */
     var a3 = pbAuj();
@@ -2563,6 +2578,33 @@ function pbEcrit(id, muta){
   }catch(e){}
 }
 window.paSeg = function(b2){ b2.parentNode.dataset.v = b2.dataset.n; };
+window.pbInsSave = function(id){
+  const q = i2 => document.querySelector(".scr.on #" + i2) || document.getElementById(i2);
+  const cap = Math.max(0, +((q("pbin-cap") || {value: 0}).value) || 0), e = ((q("pbin-esp") || {dataset: {}}).dataset || {}).v || "";
+  const ch = ((q("pbin-ch") || {dataset: {}}).dataset || {}).v || "", gl = ((q("pbin-gl") || {dataset: {}}).dataset || {}).v || "";
+  const IEL = {germ: "blattes germaniques", orie: "blattes orientales", mite: "mites alimentaires", autre: "autres"};
+  pbEcrit(id, function(p){
+    p.conso = cap; p.statut = cap > 0 ? "conso" : "ok"; p.ins = {cap: cap, esp: e, ch: ch, gl: gl};
+    let t = cap ? cap + " capture" + (cap > 1 ? "s" : "") + (e ? " (" + IEL[e] + ")" : "") : "RAS — aucune capture";
+    const g2 = []; if(ch === "oui") g2.push(p.type === "glu" ? "plaque changée" : "capsule changée"); if(gl === "oui") g2.push("plaque engluée changée");
+    if(g2.length) t += " — " + g2.join(", ");
+    return t;
+  });
+};
+/* 02/12 (patron : « fais les 3 ») — ACTIVITÉ PERSISTANTE : 2 contrôles de suite avec activité sur le même poste
+   → une action corrective est proposée toute seule (une seule ouverte à la fois par poste). */
+function tfPersist(pl, x){
+  try{
+    var ctl = (x.hist || []).filter(function(h){ return /^(RAS|0 capture|Consommation|Grignotage|\d+ capture|Capture constat)/.test(h[1] || ""); });
+    var act = function(t){ return /(Consommation|Grignotage) [1-9]|^[1-9]\d* capture|Capture constat/.test(t || ""); };
+    if(ctl.length < 2 || !act(ctl[0][1]) || !act(ctl[1][1])) return false;
+    if((pl.actions || []).some(function(a){ return a.poste === x.id && a.auto && a.st !== "faite"; })) return false;
+    var n = x.nom || String(x.id).split("-")[1] || x.id;
+    pl.actions = (pl.actions || []).concat([{id: "A" + Date.now(), auto: 1, poste: x.id, num: n, d: ctl[0][0], st: "ouverte",
+      txt: "Activité persistante au poste " + n + (x.zone ? " (" + x.zone + ")" : "") + " — 2 contrôles de suite : renforcer la zone et chercher l'entrée"}]);
+    return true;
+  }catch(e){ return false; }
+}
 window.pbEkoSave = function(id){
   var cap = Math.max(0, +((document.getElementById("pbek-cap") || {value: 0}).value) || 0);
   var bac = ((document.getElementById("pbek-bac") || {dataset: {}}).dataset || {}).v || "";
@@ -3404,6 +3446,9 @@ function finishRap(){
         localStorage.setItem("tigerflow-plans", JSON.stringify(allp)); }
     }
   }catch(e){}
+  /* 02/12 : la date du prochain passage choisie avec le client part sur le plan du site (bureau : « Prochain passage ») */
+  try{ const kp2 = planKeyOf(m); if(kp2 && RAPD.next){ const allp2 = JSON.parse(localStorage.getItem("tigerflow-plans") || "{}");
+    if(allp2[kp2]){ allp2[kp2].rdv = {d: RAPD.next, cr: RAPD.creneau && RAPD.creneau !== "Indifférent" ? RAPD.creneau.split(" ·")[0] : "", src: "rapport"}; localStorage.setItem("tigerflow-plans", JSON.stringify(allp2)); } } }catch(e){}
   rapMobPersist(m);
   delete RAPDRAFTS[mid];
   let extra = "";
@@ -4104,9 +4149,9 @@ function rapPhotoZoom(i){
 <script>
 /* ═ 28/08 : POSER UN POSTE DEPUIS LE TÉLÉPHONE — le plan vit dans les deux sens. ═ */
 window.PBADD = 0; window.PBPT = null; window.PBFT = "pa"; window.PBRAS = 0; window.PBRASTMR = null; window.PBMOVE = null;
-window.PBTYPL = {pa: "Poste d'app\u00e2tage rongeurs", eko: "Ekomille \u2014 capture multiple", div: "DEIV \u2014 d\u00e9sinsectiseur UV", mec: "Pi\u00e8ge m\u00e9canique", mon: "Monitoring non toxique"};
-window.PBDEFP = {pa: "Bloc app\u00e2t s\u00e9curis\u00e9 20 g", eko: "Ekomille", div: "Lampe UV + plaque glue", mec: "Pi\u00e8ge m\u00e9canique sous coffre", mon: "Bloc monitoring non toxique"};
-window.PBPREF = {pa: "PA-", eko: "EK-", div: "DIV-", mec: "PM-", mon: "MN-"};
+window.PBTYPL = {pa: "Poste d'app\u00e2tage rongeurs", eko: "Ekomille \u2014 capture multiple", div: "DEIV \u2014 d\u00e9sinsectiseur UV", mec: "Pi\u00e8ge m\u00e9canique", glu: "Pi\u00e8ge glu \u2014 blattes", phe: "Pi\u00e8ge \u00e0 ph\u00e9romones \u2014 mites", mon: "Monitoring non toxique"};
+window.PBDEFP = {pa: "Bloc app\u00e2t s\u00e9curis\u00e9 20 g", eko: "Ekomille", div: "Lampe UV + plaque glue", mec: "Pi\u00e8ge m\u00e9canique sous coffre", mon: "Bloc monitoring non toxique", glu: "Plaque glue insectes rampants", phe: "Pi\u00e8ge delta + capsule ph\u00e9romone"};
+window.PBPREF = {pa: "PA-", eko: "EK-", div: "DIV-", mec: "PM-", mon: "MN-", glu: "GL-", phe: "PH-"};
 /* 02/12 (« simplifie au max ») : la POSE se fait en plein écran — le plan seul, en grand.
    Toucher le plan → la carte propose le type (celui d'avant) et la pièce → « ✓ Poser ». 2 taps. */
 window.pbAddGo = function(){ PSV = {z: 1, x: 0, y: 0}; window.PZ = null; window.PZT = window.PZT || "pa"; go("pose"); rpose(); };
@@ -4129,7 +4174,7 @@ function rpose(){
   const act = (P.postes || []).filter(z => !z.retire), Z = window.PZ;
   const col = z => z.statut === "alerte" ? "#DC2626" : z.statut === "conso" ? "#E8930C" : z.statut === "div" ? "#2453C6" : "#1B8A46";
   const dots = act.filter(z => (z.niv || 0) === PBNIV).map(z => `<span class="psdot" data-id="${e2(z.id)}" style="left:${z.x * 100}%;top:${z.y * 100}%;background:${col(z)}">${e2(z.nom || z.id.split("-")[1])}</span>`).join("");
-  const TYC = [["pa", "🐀 Poste d'appâtage"], ["eko", "🪤 Ekomille"], ["div", "💡 DEIV"], ["mec", "🪤 Piège"], ["mon", "📊 Monitoring"]];
+  const TYC = [["pa", "🐀 Poste d'appâtage"], ["eko", "🪤 Ekomille"], ["div", "💡 DEIV"], ["mec", "🪤 Piège"], ["glu", "🪳 Glu blattes"], ["phe", "🦋 Phéromones"], ["mon", "📊 Monitoring"]];
   const zones = poseZones(P);
   const carte = !Z ? `<div class="pshint">👆 Touche le plan à l'endroit exact du poste</div>`
     : `<div class="pscard" id="pscard"><b class="pst">Poste ${act.length + 1}</b>
@@ -4280,7 +4325,7 @@ window.pbRasAll = function(){
       if(x.retire || x.releve === auj) return;
       if(x.statut === "alerte"){ nAl++; return; }
       var txt = x.type === "mec" ? "RAS \u2014 rien au pi\u00e8ge"
-        : x.type === "eko" ? "RAS \u2014 aucune capture"
+        : (x.type === "eko" || x.type === "glu" || x.type === "phe") ? "RAS \u2014 aucune capture"
         : x.type === "div" ? "0 capture"
         : "RAS \u2014 bloc intact";
       x.conso = 0;
