@@ -2124,6 +2124,15 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     var f = document.querySelector('.relf[data-f="' + c + '"]');
     if(f){ f.hidden = !on; var i = f.querySelector("input"); if(on && i && c !== "rmp") i.focus(); if(!on && i) i.value = ""; }
     if(c === "rmp") $("pf-rmp").checked = on;
+    /* 02/12 : le LOT proposé tout seul depuis le Stock (camion du technicien, sinon le dépôt) */
+    if(c === "rmp" && on){ try{
+      var li = $("pf-lot"), x0 = poste(cur(), SELID), S0 = JSON.parse(localStorage.getItem("tigerflow-stock-v5") || "null");
+      var nn = function(t){ return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim(); };
+      if(li && !li.value && x0 && S0 && S0.produits){ var k0 = nn(x0.produit);
+        var p0 = S0.produits.filter(function(z){ return nn(z.nom) === k0; })[0] || S0.produits.filter(function(z){ var a0 = nn(z.nom); return k0 && (a0.indexOf(k0) === 0 || k0.indexOf(a0) === 0); })[0];
+        if(p0 && (S0.lot || {})[p0.id] && S0.lot[p0.id].lot){ li.value = S0.lot[p0.id].lot; li.style.borderColor = "#1B8A46"; li.style.background = "#F1FAF4";
+          var hh = document.createElement("div"); hh.style.cssText = "font:700 .74rem Inter,sans-serif;color:#1B8A46;margin-top:5px"; hh.textContent = "✓ Lot en stock · " + p0.nom; li.parentNode.appendChild(hh); } }
+    }catch(e){} }
     if(c === "abm") $("pf-abm").checked = on;
     if(c === "idx" && !on) document.querySelectorAll(".relidx a.on").forEach(function(z){ z.classList.remove("on"); });
     plRelLbl();

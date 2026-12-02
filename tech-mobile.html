@@ -1179,6 +1179,7 @@ try{
     </div>
 
     <div class="cd hsec" id="nextcard"></div>
+    <div class="cd hsec camcard" id="camcard" onclick="camGo()" role="button"></div>
 
     <div class="map">
       <svg viewBox="0 0 380 150" style="stroke:none">
@@ -1318,6 +1319,7 @@ try{
   <!-- ============ ATELIER DEVIS ============ -->
   <!-- ============ 07/10 — DEVIS (Figma « Site visit and quote ») : rempli par ratelier() ============ -->
   <section class="scr" id="s-atelier"></section>
+  <section class="scr" id="s-camion"></section>
 
   <!-- bibliothèque de prestations -->
   <section class="scr" id="s-biblio">
@@ -1743,7 +1745,7 @@ const g = id => document.getElementById(id);
 const WAPATH = "M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z";
 
 /* ================= navigation ================= */
-const NAVMAP = {home:"nb-home", list:"nb-list", detail:"nb-list", passage:"nb-list", plannew:"nb-list", pose:"nb-list", devis:"nb-devis", atelier:"nb-list", sign:"nb-devis", enc:"nb-list", rapport:"nb-list", ok:"nb-home", reglages:"nb-reg", confid:"nb-reg", suppr:"nb-reg", fact:"nb-list", rdet:"nb-list", biblio:"nb-list", dvdet:"nb-list", dvmail:"nb-list", notifs:"nb-home"};
+const NAVMAP = {camion:"nb-home", home:"nb-home", list:"nb-list", detail:"nb-list", passage:"nb-list", plannew:"nb-list", pose:"nb-list", devis:"nb-devis", atelier:"nb-list", sign:"nb-devis", enc:"nb-list", rapport:"nb-list", ok:"nb-home", reglages:"nb-reg", confid:"nb-reg", suppr:"nb-reg", fact:"nb-list", rdet:"nb-list", biblio:"nb-list", dvdet:"nb-list", dvmail:"nb-list", notifs:"nb-home"};
 function go(k){
   document.querySelectorAll(".scr").forEach(s => s.classList.remove("on"));
   g("s-" + k).classList.add("on");
@@ -4980,6 +4982,108 @@ button.bill{cursor:pointer}
 .agr3{flex-wrap:wrap;row-gap:8px}
 .agr3 .who{flex:1 1 6.5rem}                                         /* moins de 6,5 rem pour le nom → appeler / itinéraire passent dessous */
 .agr3 .agacts{margin-left:auto}
+</style>
+<script>
+/* ═ 02/12 (patron : « publie » le visuel stock) — MON CAMION : le stock du tech sur son téléphone.
+   Lit le stock du bureau (tigerflow-stock-v5) : son camion, ses interventions de demain, ce qui lui manque,
+   « Demander le réassort » (S.dem, visible au bureau). + le LOT proposé tout seul (stockLot). ═ */
+function camN2(t){ return String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim(); }
+function camMoi(){ return (document.getElementById("hnm-user") || {}).textContent || window.TF_USER || "Thomas"; }
+function camLire(){
+  let S = null; try{ S = JSON.parse(localStorage.getItem("tigerflow-stock-v5")); }catch(e){}
+  if(!S || !S.lieux) return null;
+  const k = camN2(camMoi()).split(" ")[0];
+  const c = S.lieux.find(l => l.t === "c" && camN2(l.nom.replace(/^(Camion|Véhicule|Utilitaire|Fourgon) d[e']\s?/, "")).split(" ")[0] === k);
+  return c ? {S: S, c: c} : {S: S, c: null};
+}
+function camCalc(S, c){
+  const q = (l, p) => { const v = (S.q[l] || {})[p]; return typeof v === "number" && v > 0 ? v : 0; };
+  const cons = S.produits.filter(p => p.k !== "m");
+  const T = (S.tour || {})[c.id] || [];
+  const need = p => { let n = 0; T.forEach(i => { n += ((i.p || (S.presta || {})[i.t] || {})[p] || 0); }); return n; };
+  const manq = cons.map(p => ({p: p, n: q(c.id, p.id), b: Math.max(need(p.id), p.min || 0)})).filter(x => x.b > x.n);
+  const ici = cons.filter(p => q(c.id, p.id) > 0).map(p => ({p: p, n: q(c.id, p.id), lot: (S.lot || {})[p.id] || null}));
+  return {T: T, manq: manq, ici: ici};
+}
+const camNf = n => String(Math.round((+n || 0) * 100) / 100).replace(".", ",");
+const camE = v => String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+function camCard(){
+  const el = document.getElementById("camcard"); if(!el) return;
+  const r = camLire(); if(!r || !r.c){ el.style.display = "none"; return; }
+  el.style.display = "";
+  const k = camCalc(r.S, r.c), dem = (r.S.dem || {})[r.c.id];
+  el.innerHTML = `<div class="camh"><span class="camic">🚚</span><span class="camt"><b>Mon camion</b><small>${k.T.length ? k.T.length + " intervention" + (k.T.length > 1 ? "s" : "") + " demain" : "rien de prévu demain"}</small></span>`
+    + (dem ? `<span class="campl n">réassort demandé</span>` : k.manq.length ? `<span class="campl o">${k.manq.length} manque${k.manq.length > 1 ? "nt" : ""}</span>` : `<span class="campl g">Prêt</span>`) + `<span class="camgo">›</span></div>`;
+}
+window.camGo = function(){ camRender(); go("camion"); };
+function camRender(){
+  const el = document.getElementById("s-camion"), r = camLire();
+  const head = `<div class="dhead"><button class="tico" onclick="go('home');camCard()" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><div class="dtt"><b>Mon camion</b></div><span style="width:40px;flex:none"></span></div>`;
+  if(!r || !r.c){ el.innerHTML = head + `<div class="cd" style="padding:18px">Aucun camion à ton nom dans le stock. Le bureau peut l'ajouter dans Stock.</div>`; return; }
+  const k = camCalc(r.S, r.c), dem = (r.S.dem || {})[r.c.id], nm = camMoi();
+  el.innerHTML = head
+    + `<div class="cd camb"><div class="camh"><span class="camav">${camE(nm.charAt(0))}</span><span class="camt"><b>${camE(nm)}</b><small>${camE(r.c.nom)}</small></span>${k.manq.length ? `<span class="campl o">${k.manq.length} manque${k.manq.length > 1 ? "nt" : ""}</span>` : `<span class="campl g">Prêt</span>`}</div></div>`
+    + (k.T.length ? `<div class="cd camb"><div class="camlab">Pour demain · ${k.T.length} intervention${k.T.length > 1 ? "s" : ""}</div>${k.T.map(i => `<div class="camdem"><b>${camE(i.c)}</b> — ${camE((i.t || "").toLowerCase())}</div>`).join("")}</div>` : "")
+    + (k.manq.length ? `<div class="cd camb"><div class="camlab">Il me manque</div>${k.manq.map(x => `<div class="camli"><span>${camE(x.p.nom)}<small>il en faut ${camNf(x.b)} · j'en ai ${camNf(x.n)}</small></span><span class="campl o">−${camNf(x.b - x.n)}</span></div>`).join("")}</div>`
+      + (dem ? `<div class="camok">✓ Réassort demandé — le dépôt prépare ton camion.</div>` : `<button type="button" class="bo camdm" onclick="camDem()">Demander le réassort au dépôt</button>`) : `<div class="camok">✓ Rien ne manque pour demain.</div>`)
+    + `<div class="cd camb"><div class="camlab">Dans mon camion</div>${k.ici.length ? k.ici.map(x => `<div class="camli"><span>${camE(x.p.nom)}<small>${x.lot && x.lot.lot ? "lot " + camE(x.lot.lot) + (x.lot.per ? " · périme " + camE(String(x.lot.per).split("-").reverse().join("/")) : "") : (x.p.u === "kg" || x.p.u === "pièce" ? "" : camE(x.p.u || ""))}</small></span><i>${camNf(x.n)}${x.p.u === "kg" ? " kg" : ""}</i></div>`).join("") : `<div class="camdem">Vide pour l'instant.</div>`}</div>`;
+}
+window.camDem = function(){
+  const r = camLire(); if(!r || !r.c) return;
+  r.S.dem = r.S.dem || {}; r.S.dem[r.c.id] = new Date().toISOString().slice(0, 10);
+  r.S.hist = r.S.hist || []; r.S.hist.unshift({d: r.S.dem[r.c.id], t: "Réassort demandé · " + r.c.nom, u: camMoi()});
+  try{ localStorage.setItem("tigerflow-stock-v5", JSON.stringify(r.S)); }catch(e){}
+  camRender(); toast("✓ Réassort demandé — le bureau le voit dans Stock.");
+};
+/* le LOT proposé tout seul : celui du produit dans le camion du tech (sinon au dépôt) */
+window.stockLot = function(prodNom, tech){
+  let S = null; try{ S = JSON.parse(localStorage.getItem("tigerflow-stock-v5")); }catch(e){}
+  if(!S || !S.produits) return null;
+  const k = camN2(prodNom); if(!k) return null;
+  const p = S.produits.find(z => camN2(z.nom) === k) || S.produits.find(z => { const a = camN2(z.nom); return a.indexOf(k) === 0 || k.indexOf(a) === 0; });
+  if(!p || !(S.lot || {})[p.id] || !S.lot[p.id].lot) return null;
+  const t = camN2(tech).split(" ")[0];
+  const c = S.lieux.find(l => l.t === "c" && camN2(l.nom.replace(/^(Camion|Véhicule|Utilitaire|Fourgon) d[e']\s?/, "")).split(" ")[0] === t);
+  return {lot: S.lot[p.id].lot, ou: c ? c.nom : "le dépôt", prod: p.nom};
+};
+(function(){
+  const o = window.pbChip;
+  if(typeof o === "function") window.pbChip = function(a){
+    o.apply(this, arguments);
+    try{
+      if(a.dataset.c !== "rmp" || !a.classList.contains("on")) return;
+      const box = a.closest(".pbB"), li = box && box.querySelector("#pb-lot"); if(!li || li.value) return;
+      const P = pbPlanOf(), id = window.PSG ? window.PSGID : window.PBOPEN, x = ((P || {}).postes || []).find(z => z.id === id);
+      const r = x ? stockLot(x.produit, camMoi()) : null; if(!r) return;
+      li.value = r.lot; li.classList.add("lotauto");
+      const h = document.createElement("div"); h.className = "lothint"; h.textContent = "✓ Lot de " + r.ou.replace(/^Camion/, "ton camion").replace(/ton camion d[e']\s?\S+/, "ton camion") + " · " + r.prod;
+      li.closest(".pb2c").insertAdjacentElement("afterend", h);
+      if(window.pbLbl) pbLbl();
+    }catch(e){}
+  };
+  const rh = window.rhome;
+  if(typeof rh === "function"){ window.rhome = function(){ const v = rh.apply(this, arguments); try{ camCard(); }catch(e){} return v; }; }
+  try{ camCard(); }catch(e){}
+})();
+</script>
+<style>
+.camcard{cursor:pointer;padding:14px 16px!important}
+.camh{display:flex;align-items:center;gap:11px}
+.camic{width:40px;height:40px;border-radius:12px;background:#EEF1F6;display:grid;place-items:center;font-size:19px;flex:none}
+.camav{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#FF8A50,#E5531A);color:#fff;display:grid;place-items:center;font:800 1.1rem Sora,Inter,sans-serif;flex:none}
+.camt{flex:1;min-width:0}.camt b{display:block;font:800 .98rem Inter,sans-serif;color:#16181D}.camt small{display:block;font:600 .76rem Inter,sans-serif;color:#8A90A0}
+.campl{font:800 .7rem Inter,sans-serif;border-radius:999px;padding:5px 10px;white-space:nowrap;flex:none}
+.campl.o{background:#FFF1DC;color:#B45309}.campl.g{background:#E8F6EE;color:#1B8A46}.campl.n{background:#EEF1F6;color:#1E3350}
+.camgo{font:800 1.2rem Inter;color:#9AA0AC}
+.camb{padding:14px 16px!important;margin-bottom:10px}
+.camlab{font:800 .66rem Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#6B7280;margin-bottom:6px}
+.camdem{font:600 .84rem Inter,sans-serif;color:#3D434E;padding:4px 0}.camdem b{color:#16181D}
+.camli{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #F0F1F4;font:700 .88rem Inter,sans-serif;color:#16181D}.camli:last-child{border:0}
+.camli span:first-child{flex:1;min-width:0}.camli small{display:block;font:600 .72rem Inter,sans-serif;color:#8A90A0}.camli i{font-style:normal;font-weight:800}
+.camdm{width:100%;margin:0 0 12px;font-family:Inter,sans-serif}
+.camok{background:#E8F6EE;color:#1B8A46;border-radius:12px;padding:12px 14px;font:700 .84rem Inter,sans-serif;margin-bottom:12px}
+.lotauto{border-color:#1B8A46!important;background:#F1FAF4!important}
+.lothint{font:700 .74rem Inter,sans-serif;color:#1B8A46;margin:5px 0 6px}
 </style>
 </body>
 </html>
