@@ -158,6 +158,7 @@ ul{list-style:none}
 .wrap.pose{grid-template-columns:1fr}.wrap.pose .detail{display:none}
 .plguide .plpin{flex:1;min-width:220px;border:0;border-radius:9px;padding:9px 11px;font:600 .84rem Inter,sans-serif;color:#1E2430}
 .plguide .plpin:focus{outline:2px solid #FFB08A}
+.plguide .plokp{background:#16A34A;color:#fff;border-radius:8px;padding:4px 10px;margin-right:10px;font-weight:700}
 .plocr{display:inline-flex;align-items:center;gap:10px}.plocr i{width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:plsp .8s linear infinite}
 @keyframes plsp{to{transform:rotate(360deg)}}
 .plpop .pldet{font-size:.66rem;font-weight:600;color:#16A34A;margin-left:6px;letter-spacing:0}
@@ -1035,7 +1036,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
         + '<input class="plpin" id="plpieces" placeholder="ex. : Cuisine, Réserve, Congélateur, Bureau" value="' + esc(piecesLues(pl).join(", ")) + '" onkeydown="if(event.key===\'Enter\')plPiecesOk()">'
         + '<span class="sp"><button class="go" onclick="plPiecesOk()">Valider</button> <button onclick="plPiecesOk(true)">Passer</button></span>';
       else if(MOVE) gh = '<span class="n">↔</span><span>Clique sur le plan, au nouvel emplacement du poste</span><span class="sp"><button onclick="plFin()">Annuler</button></span>';
-      else if(ADD || PENDING) gh = '<span>Clique sur le plan pour poser un poste' + (nb0 ? ' <small>· ' + nb0 + ' posé' + (nb0 > 1 ? "s" : "") + '</small>' : "") + '</span><span class="sp"><button onclick="plFin()">' + (nb0 ? "Terminé" : "Annuler") + '</button></span>';
+      else if(ADD || PENDING) gh = '<span>' + (DERNIER && !PENDING ? '<b class="plokp">\u2713 Poste ' + esc(DERNIER.n) + ' posé \u00b7 ' + esc(DERNIER.t) + (DERNIER.z ? ", " + esc(DERNIER.z) : "") + '</b> Clique sur le plan pour le suivant' : 'Clique sur le plan pour poser un poste') + (nb0 ? ' <small>· ' + nb0 + ' posé' + (nb0 > 1 ? "s" : "") + '</small>' : "") + '</span><span class="sp"><button onclick="plFin()">' + (nb0 ? "Terminé" : "Annuler") + '</button></span>';
       else if(!nb0){ doux = true; gh = '<span>Le plan est prêt. Il reste à placer les postes dessus.</span><span class="sp"><button class="go" onclick="plAdd()">+ Ajouter un poste</button></span>'; }
       gd.innerHTML = gh; gd.hidden = !gh; gd.classList.toggle("doux", doux);
     }
@@ -1293,6 +1294,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
      « Changer » ouvre les grosses icônes ; « + autre » ouvre la saisie libre. */
   var TYIC = {pa:"🐀", div:"💡", eko:"🪤", mec:"🪳", mon:"📊"};
   var TYCO = {pa:"Appât", div:"DEIV", eko:"Ekomille", mec:"Piège", mon:"Monitoring"};
+  var DERNIER = null;
   var BZ = "", BTCHG = false, BLIBRE = false, LASTZ = "", LASTXY = null, PIECES = false, BZLU = false;
   function bulleHTML(){
     var gauche = PENDING.x > .55, haut = PENDING.y > .5;
@@ -1440,7 +1442,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
   window.plPlus = function(e){ if(e) e.stopPropagation(); window.PLPLUS = !window.PLPLUS; var q = $("plplus"); if(q) q.hidden = !window.PLPLUS; };
   window.plPlusFerme = function(){ window.PLPLUS = false; var q = $("plplus"); if(q) q.hidden = true; };
   document.addEventListener("click", function(){ if(window.PLPLUS) plPlusFerme(); });
-  window.plFin = function(){ ADD = false; MOVE = ""; PENDING = null; SERIE = false; tdiv.style.display = "none"; paint(); };
+  window.plFin = function(){ ADD = false; MOVE = ""; PENDING = null; SERIE = false; tdiv.style.display = "none"; if(DERNIER){ SELID = DERNIER.id; DERNIER = null; } paint(); };
   function versPlan(){ try{ var c = document.querySelector(".plancard"); if(c && c.getBoundingClientRect().top > 140) c.scrollIntoView({behavior: "smooth", block: "start"}); }catch(e){} }
   function formNouveau(){
     var t = function(v, lbl){ return '<label><input type="radio" name="pf-t" value="' + v + '"' + (LASTT === v ? " checked" : "") + ' onchange="plTypeDef(this.value)">' + lbl + '</label>'; };
@@ -1716,7 +1718,11 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     pl.postes = (pl.postes || []).concat([x]);
     PENDING = null; SELID = x.id;
     if(sauve(pl)){
-      if(SERIE){ ADD = true; SELID = ""; paint(); tst("✓ " + x.id + " posé — " + (x.zone || "") + "."); }
+      /* 02/12 (patron : « tu poses le poste, après ça doit afficher un truc ») : la bande bleue confirme
+         le poste posé, la pastille clignote, et « Terminé » ouvre la fiche du dernier poste. */
+      if(SERIE){ ADD = true; SELID = ""; DERNIER = {id: x.id, n: numDe(x), z: x.zone || "", t: TYCO[x.type || "pa"]}; paint();
+        var dn = document.querySelector('.rdot[data-id="' + x.id + '"]'); if(dn){ dn.classList.add("ping"); setTimeout(function(){ dn.classList.remove("ping"); }, 2100); }
+        tdiv.style.display = "none"; }
       else { paint(); tst("✓ " + x.id + " posé sur le plan."); }
     }
   };
