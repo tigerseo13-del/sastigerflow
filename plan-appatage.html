@@ -734,7 +734,7 @@ body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}b
       <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 20l-5.5-2.2a1 1 0 01-.5-.9V4.6a.6.6 0 01.8-.55L9 6.2m0 13.8l6-2.4m-6 2.4V6.2m6 11.4l5.2 2.1a.6.6 0 00.8-.56V7.7a1 1 0 00-.5-.87L15 4.6m0 13l-6-2.4M15 4.6L9 6.2m6-1.6v13"/></svg></span>
       <div>
         <h1 id="pl-titre">Plan d'appâtage — Site rue de la République</h1>
-        <div class="sub" id="pl-sub">Ironwood Solutions · Contrat CTR-2026-04729 · Dernière relève le 12/06/2026 par Pablo</div>
+        <div class="sub" id="pl-sub">Ironwood Solutions · Contrat CTR-2026-04729 · Dernier contrôle le 12/06/2026 par Pablo</div>
       </div>
       <div class="actions">
         <!-- 27/08 (GO plan réel) : on choisit QUEL plan — la démo reste la vitrine. -->
@@ -860,7 +860,7 @@ body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}b
     <div class="tablecard" id="regcard">
       <div class="card-h"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span id="pl-reg">Registre des postes — relève du 12/06/2026</span></div>
       <div class="plfchips" id="plfchips" hidden></div><div class="tscroll"><table class="pt"><thead><tr id="reghead">
-        <th>N°</th><th>Emplacement</th><th>Type</th><th>Statut</th><th>Consommation</th><th>Dernière relève</th>
+        <th>N°</th><th>Emplacement</th><th>Type</th><th>Statut</th><th>Consommation</th><th>Dernier contrôle</th>
       </tr></thead><tbody id="tbody"></tbody></table></div>
     </div>
 
@@ -982,7 +982,7 @@ function detailHTML(p){
     <div class="d-rows">
       <div class="d-row"><span class="k">Produit en place</span><span class="v">${p.produit}</span></div>
       ${consoRow}
-      <div class="d-row"><span class="k">Dernière relève</span><span class="v">${p.releve} · Pablo</span></div>
+      <div class="d-row"><span class="k">Dernier contrôle</span><span class="v">${p.releve} · Pablo</span></div>
       <div class="d-row"><span class="k">Fixation</span><span class="v">Vissé au sol, verrouillé à clé</span></div>
     </div>
     <div class="d-hist">
@@ -1209,12 +1209,12 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     $("btn-add-l").textContent = MOVE ? "Clique sur le nouvel emplacement…" : (ADD ? (SERIE ? "Clique sur le plan…" : "Clique sur le plan…") : "Ajouter un poste");
     if(demo){
       $("pl-titre").textContent = "Plan d'appâtage — Site rue de la République";
-      $("pl-sub").textContent = "Ironwood Solutions · Contrat CTR-2026-04729 · Dernière relève le 12/06/2026 par Pablo";
+      $("pl-sub").textContent = "Ironwood Solutions · Contrat CTR-2026-04729 · Dernier contrôle le 12/06/2026 par Pablo";
       $("pl-bar").textContent = "Rez-de-chaussée · 240 m²";
       $("pl-reg").textContent = "Registre des postes — relève du 12/06/2026";
       $("rs-tot").textContent = "14"; $("rs-ok").textContent = "10"; $("rs-conso").textContent = "3"; $("rs-alerte").textContent = "1";
       var fch = $("plfchips"); if(fch){ fch.hidden = true; }
-      $("tbody").innerHTML = DEMO_TBODY; var rh0 = $("reghead"); if(rh0) rh0.innerHTML = "<th>N°</th><th>Emplacement</th><th>Type</th><th>Statut</th><th>Consommation</th><th>Dernière relève</th>"; var sc0 = $("synthcard"); if(sc0) sc0.hidden = true;
+      $("tbody").innerHTML = DEMO_TBODY; var rh0 = $("reghead"); if(rh0) rh0.innerHTML = "<th>N°</th><th>Emplacement</th><th>Type</th><th>Statut</th><th>Consommation</th><th>Dernier contrôle</th>"; var sc0 = $("synthcard"); if(sc0) sc0.hidden = true;
       $("detail").innerHTML = DEMO_EMPTY;
       return;
     }
@@ -1247,14 +1247,14 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       var frq = ri.f || 60, L = [];
       act.forEach(function(x){
         var why = x.statut === "alerte" ? "À remplacer" : "";
-        if(!why){ var d0 = dParse(x.releve); if(!d0 || (Date.now() - d0.getTime()) / 864e5 > frq) why = "À relever"; }
+        if(!why){ var d0 = dParse(x.releve); if(!d0 || (Date.now() - d0.getTime()) / 864e5 > frq) why = "À contrôler"; }
         if(toxAlerte(pl, x)) L.push('<a class="r" onclick="plSelNiv(\'' + esc(x.id) + '\',' + (x.niv || 0) + ')"><b style="background:#16181D">' + esc(numDe(x)) + '</b>\u2620 Toxique en zone sans toxique' + (x.zone ? ' · ' + esc(String(x.zone).split(/\s[—-]\s/)[0]) : "") + '</a>');
         if(why) L.push('<a class="' + (why === "À remplacer" ? "r" : "o") + '" onclick="plSelNiv(\'' + esc(x.id) + '\',' + (x.niv || 0) + ')"><b style="background:' + HEX2[x.statut] + '">' + esc(numDe(x)) + '</b>' + why + (x.zone ? ' · ' + esc(String(x.zone).split(/\s[—-]\s/)[0]) : "") + '</a>');
       });
       td.hidden = !act.length;
       td.innerHTML = L.length ? '<span class="lb">À traiter</span>' + L.join("") : '<span class="ok">\u2713 Rien à traiter : tous les postes sont à jour</span>';
     })();
-    $("pl-reg").textContent = "Registre des postes" + (derniere ? " · dernière relève le " + FDC(new Date(derniere)) : "");
+    $("pl-reg").textContent = "Registre des postes" + (derniere ? " · dernier contrôle le " + FDC(new Date(derniere)) : "");
     $("rs-tot").textContent = act.length;
     $("rs-ok").textContent = act.filter(function(x){ return x.statut === "ok"; }).length;
     $("rs-conso").textContent = act.filter(function(x){ return x.statut === "conso"; }).length;
@@ -1274,7 +1274,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
         if(a1.right > b1.right - 8) dx = b1.right - 8 - a1.right; if(a1.left + dx < b1.left + 8) dx = b1.left + 8 - a1.left;
         if(dx || dy){ pp.style.marginLeft = dx + "px"; pp.style.marginTop = dy + "px"; } } }
     if(PENDING && BULLE()){ var pb = $("plposer"); if(pb && !BLIBRE){ try{ pb.focus({preventScroll: true}); }catch(e){} pb.onkeydown = function(ev){ if(ev.key === "Escape") plNewAnnule(); }; } var zb = BLIBRE ? $("pf-zone") : null; if(zb){ try{ zb.focus({preventScroll: true}); }catch(e){ zb.focus(); } zb.onkeydown = function(ev){ if(ev.key === "Enter"){ ev.preventDefault(); plNewSave(); } if(ev.key === "Escape"){ plNewAnnule(); } }; } }
-    var rh1 = $("reghead"); if(rh1) rh1.innerHTML = "<th>Poste</th><th>Emplacement</th><th>État</th><th>Consommation</th><th>Dernière relève</th><th></th>";
+    var rh1 = $("reghead"); if(rh1) rh1.innerHTML = "<th>Poste</th><th>Emplacement</th><th>État</th><th>Consommation</th><th>Dernier contrôle</th><th></th>";
     var ligneDe = function(x){
       var td = tdnDe(x);
       return '<tr' + (x.retire ? ' class="retrow"' : x.statut === "alerte" ? ' class="regal"' : '') + ' onclick="plSelNiv(\'' + esc(x.id) + '\',' + (x.niv || 0) + ')"><td><span class="num" style="background:' + (x.retire ? "#9AA0AC" : HEX2[x.statut]) + '">' + esc(numDe(x)) + '</span><span class="regty">' + TYPC[x.type || "pa"] + '</span></td>'
@@ -1285,7 +1285,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
             : '<span class="regbar"><i style="width:' + Math.max(0, Math.min(100, x.conso || 0)) + '%;background:' + (x.statut === "alerte" ? "#DC2626" : (x.conso || 0) > 0 ? "#E8930C" : "#16A34A") + '"></i></span>' + (x.conso || 0) + " %")
           + (td && td.k !== "flat" ? '<span class="tdn ' + td.k + '" title="' + td.de + ' \u2192 ' + td.a + '">' + FL[td.k] + '</span>' : "") + '</td>'
         + '<td>' + esc(x.releve || "—") + '</td>'
-        + '<td class="regact">' + (x.retire ? "" : '<a onclick="event.stopPropagation();plSelNiv(\'' + esc(x.id) + '\',' + (x.niv || 0) + ');plRelever()">Saisir un relevé \u203a</a>') + '</td></tr>';
+        + '<td class="regact">' + (x.retire ? "" : '<a onclick="event.stopPropagation();plSelNiv(\'' + esc(x.id) + '\',' + (x.niv || 0) + ');plRelever()">Contrôler \u203a</a>') + '</td></tr>';
     };
     var actF = (window.PLFILT === "ret") ? [] : (window.plfMatch ? act.filter(plfMatch) : act); var retF = (!window.PLFILT || window.PLFILT === "tous" || window.PLFILT === "ret") ? ret : []; $("tbody").innerHTML = (actF.length || retF.length) ? actF.map(ligneDe).join("") + retF.map(ligneDe).join("") : (act.length || ret.length) ? '<tr><td colspan="6" style="color:var(--muted);font-weight:600;padding:18px 10px">Aucun poste ne correspond à ce filtre.</td></tr>' : '<tr><td colspan="6" style="color:var(--muted);font-weight:600;padding:18px 10px">Aucun poste — « Ajouter un poste » puis cliquez sur le plan.</td></tr>'; if(window.plfPaint) plfPaint(act, ret, demo); synthRender(act); plTabApply(act);
     peindreDetail();
@@ -1468,7 +1468,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
      UN bouton orange « Saisir un relevé » → le relevé s'ouvre avec RAS / Consommé / Non accessible.
      On garde seulement : un poste jamais relevé affiche « Nouveau » et le dit. */
   function relB2(x){
-    var btn = '<div class="d-actions"><button class="btn primary" style="flex:1" onclick="plRelever()">+ Saisir un relevé</button></div>';
+    var btn = '<div class="d-actions"><button class="btn primary" style="flex:1" onclick="plRelever()">+ Contrôler</button></div>';
     if(jamaisReleve(x)) return '<div class="rb2new">Posé le ' + esc(((x.hist || []).filter(function(h){ return /^Poste installé/.test(String(h[1] || "")); })[0] || [""])[0]) + ' — pas encore relevé.</div>' + btn;
     return btn;
   }
@@ -1546,7 +1546,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       var opA = (cur().actions || []).filter(function(a){ return a.poste === x.id && a.st !== "faite"; });
       if(td) gris.push((td.k === "up" ? "en hausse" : td.k === "down" ? "en baisse" : "stable") + " " + FL[td.k]);
       var jr = jamaisReleve(x);
-      corps = '<div class="fbig"><div><small>Dernière relève</small><b>' + (jr ? "—" : esc(x.releve || "jamais")) + '</b></div><div><small>' + tC + '</small><b style="color:' + cC + '">' + (jr ? "—" : vC) + '</b></div></div>'
+      corps = '<div class="fbig"><div><small>Dernier contrôle</small><b>' + (jr ? "—" : esc(x.releve || "jamais")) + '</b></div><div><small>' + tC + '</small><b style="color:' + cC + '">' + (jr ? "—" : vC) + '</b></div></div>'
         + (gris.length ? '<div class="fgris">' + gris.join(" \u00b7 ") + '</div>' : "")
         + (toxAlerte(cur(), x) ? '<div class="ftxal">\u2620 Poste toxique dans une zone « sans toxique » — passez-le en non toxique ou déplacez-le.</div>' : "")
         + (opA.length ? '<div class="fact">' + opA.map(function(a){ return '<div><b>Action ouverte</b> ' + esc(a.txt) + '</div>'; }).join("") + '</div>' : "")
@@ -1609,7 +1609,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
          ⋯ Corriger la fiche). Chaque pastille ouvre SON champ ; un RAS = 2 clics.
          Ligne « Résumé » au-dessus d'Enregistrer (l'idée gardée du C). */
       return '<div class="plform relB">'
-        + '<label>Relevé du ' + aujFR() + '</label>' + haut
+        + '<label>Contrôle du ' + aujFR() + '</label>' + haut
         + '<input type="checkbox" id="pf-rmp" hidden>'
         + '<input type="checkbox" id="pf-abm" hidden>'
         + (function(){ var oa = (cur().actions || []).filter(function(a){ return a.poste === x.id && a.st !== "faite"; });
@@ -1632,13 +1632,13 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
         + '<div class="d-actions"><button class="btn primary" id="relsave" onclick="plRelSave()">Enregistrer</button><button class="btn outline" onclick="plRelAnnule()">Annuler</button></div></div>';
     }
     return '<div class="plform">'
-      + '<label>Relevé du ' + aujFR() + '</label>' + haut
+      + '<label>Contrôle du ' + aujFR() + '</label>' + haut
       + (estMec || estDiv || estEko ? "" : '<label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:.78rem"><input type="checkbox" id="pf-rmp" style="width:auto;accent-color:var(--orange)"> Bloc remplacé</label>')
       + (detPa ? '<details class="relplus"><summary>+ Ajouter des détails <small>lot, fixation, recommandation, note</small></summary>' + detPa : "")
       + (estDiv || estMec || estEko ? "" : '<label>N° de lot du produit posé (l\'auditeur le demande)</label><input type="text" id="pf-lot" placeholder="ex. 24B117" value="">')
       + '<label>Note (facultatif)</label><input type="text" id="pf-note" placeholder="' + (estEko ? "captures, appât rechargé…" : estDiv ? "mouches, moucherons…" : estMec ? "souris, réarmé, appât mécanique changé…" : "zone à surveiller, passage renforcé…") + '">'
       + (detPa ? '</details>' : "")
-      + '<div class="d-actions"><button class="btn primary" id="relsave" onclick="plRelSave()">' + (detPa ? "Enregistrer \u00b7 " + ((x.conso === 25 || x.conso === 50 || x.conso === 75 || x.conso === 100) ? "Consommé " + x.conso + " %" : "RAS") : "Enregistrer le relevé") + '</button><button class="btn outline" onclick="plRelAnnule()">Annuler</button></div></div>';
+      + '<div class="d-actions"><button class="btn primary" id="relsave" onclick="plRelSave()">' + (detPa ? "Enregistrer \u00b7 " + ((x.conso === 25 || x.conso === 50 || x.conso === 75 || x.conso === 100) ? "Consommé " + x.conso + " %" : "RAS") : "Enregistrer le contrôle") + '</button><button class="btn outline" onclick="plRelAnnule()">Annuler</button></div></div>';
   }
   function formEdit(x){
     return '<div class="plform">'
@@ -3144,7 +3144,7 @@ document.addEventListener("click", function(e){
     var sauve = window.PLFILT;
     var nRel = act.filter(function(x){ window.PLFILT = "relever"; var m = plfMatch(x); window.PLFILT = sauve; return m; }).length;
     var nAl = act.filter(function(x){ return x.statut === "alerte"; }).length;
-    var chips = [["tous", "Tous", act.length + ret.length], ["relever", "À relever", nRel], ["alerte", "En alerte", nAl], ["ret", "Retirés", ret.length]];
+    var chips = [["tous", "Tous", act.length + ret.length], ["relever", "À contrôler", nRel], ["alerte", "En alerte", nAl], ["ret", "Retirés", ret.length]];
     el.innerHTML = chips.map(function(c){
       return '<button class="' + (window.PLFILT === c[0] ? "on" : "") + '" onclick="plFiltre(\'' + c[0] + '\')">' + c[1] + '<span class="n">' + c[2] + '</span></button>';
     }).join("");
@@ -3330,7 +3330,7 @@ if(window.plPaint){ try{ plPaint(); }catch(e){} }
       + prPied(pl, ++pg, tot) + '</div>';
 
     /* ④ REGISTRE + ⑤ SIGNATURES */
-    h += '<div class="prpage">' + ent("Registre des postes") + '<table class="prtab"><thead><tr><th>N°</th><th>Emplacement</th><th>Type</th><th>Produit en place</th><th>Lot</th><th>Fixation</th><th>État</th><th>Dernière relève</th></tr></thead><tbody>'
+    h += '<div class="prpage">' + ent("Registre des postes") + '<table class="prtab"><thead><tr><th>N°</th><th>Emplacement</th><th>Type</th><th>Produit en place</th><th>Lot</th><th>Fixation</th><th>État</th><th>Dernier contrôle</th></tr></thead><tbody>'
       + act.map(function(x){
         return '<tr><td><span class="prnum" style="background:' + (PRCOL[x.statut] || "#6C7285") + '">' + prEsc(prNum(x)) + '</span></td><td>' + prEsc(x.zone || "—") + '</td><td>' + (PRTYP[x.type || "pa"] || "") + '</td><td>' + prEsc(x.produit || "—") + '</td><td>' + prEsc(x.lot || "—") + '</td><td>' + prEsc(x.fix || "—") + '</td><td>' + (PRST[x.statut] || "") + '</td><td>' + prEsc(x.releve || "—") + '</td></tr>';
       }).join("") + '</tbody></table>'
