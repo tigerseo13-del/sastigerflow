@@ -428,6 +428,12 @@ ul{list-style:none}
 .aun{flex:none;border:1px solid var(--line);border-radius:8px;padding:6px 11px;font:800 .72rem Inter,sans-serif;cursor:pointer;color:var(--ink-2)}
 .actv{padding:14px 4px;font-size:.8rem;font-weight:600;color:var(--muted)}
 .actn{margin-top:10px;font-size:.72rem;font-weight:600;color:var(--muted)}
+.rb2q{font:800 .76rem Inter,sans-serif;color:var(--ink-2);margin:14px 0 7px}
+.rb2ras{display:block;width:100%;border:0;border-radius:12px;padding:13px;background:#1B8A46;color:#fff;font:800 .92rem Inter,sans-serif;cursor:pointer;box-shadow:0 4px 12px rgba(27,138,70,.25)}
+.rb2ras:hover{background:#167A3D}
+.rb2alt{display:flex;justify-content:center;gap:20px;margin-top:9px}.rb2alt a{font:700 .8rem Inter,sans-serif;color:var(--ink-2);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.rb2done{display:flex;align-items:center;gap:10px;margin-top:14px;background:#ECFDF5;border:1.5px solid #A7E3C3;border-radius:12px;padding:10px 12px;font-size:.8rem;font-weight:600;color:#047857}
+.rb2done a{margin-left:auto;color:#047857;font-weight:800;text-decoration:underline;cursor:pointer}
 /* fiche simplifiée */
 .fdots{position:relative;flex:none}
 .fdb{font-size:1rem!important;line-height:1;padding:5px 10px!important}
@@ -1445,6 +1451,30 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     }
   }
 
+  /* 02/12 (patron : « fais le B2 ») — le relevé DANS la fiche : un gros bouton vert RAS (1 clic,
+     « Annuler » quelques secondes), les cas rares en liens. Déjà relevé aujourd'hui → « Modifier ». */
+  function relB2(x){
+    var H0 = (x.hist || [])[0] || [], auj = aujFR();
+    var fait = x.releve === auj && H0[0] === auj && !/^Poste installé|^Photo/.test(String(H0[1] || ""));
+    if(fait) return '<div class="rb2done"><span>\u2713 Relevé aujourd\'hui : <b>' + esc(String(H0[1] || "").split(" — ")[0]) + '</b></span><a onclick="plRelever()">Modifier</a></div>';
+    var autre = x.type === "pa" || x.type === "mon" || !x.type ? "Consommé" : x.type === "mec" ? "Capture" : "Captures";
+    return '<div class="rb2q">Relevé d\'aujourd\'hui</div>'
+      + '<button class="rb2ras" onclick="plRasDirect()">\u2713 RAS — rien à signaler</button>'
+      + '<div class="rb2alt"><a onclick="plRelever();' + ((x.type === "pa" || !x.type) ? 'setTimeout(function(){if(window.plRelC)plRelC(\'conso\')},30)' : '') + '">' + autre + '</a><a onclick="plNonAccDirect()">Non accessible</a></div>';
+  }
+  function relDirect(texte, muta){
+    var pl = cur(), x = poste(pl, SELID); if(!x) return;
+    window.__PUNDO = {k: MODE, id: x.id, snap: JSON.parse(JSON.stringify(x))};
+    if(muta) muta(x);
+    x.releve = aujFR(); x.hist = [[aujFR(), texte, (window.TF_USER || "Jo")]].concat(x.hist || []);
+    if(sauve(pl)){ paint(); if(window.tstU && window.plUndoRel) tstU("\u2713 Poste " + numDe(x) + " · " + texte.split(" — ")[0], window.plUndoRel); else tst("\u2713 Relevé enregistré"); }
+  }
+  window.plRasDirect = function(){
+    var x = poste(cur(), SELID); if(!x) return;
+    var t = x.type === "mec" ? "RAS — rien au piège" : x.type === "eko" ? "RAS — aucune capture" : x.type === "div" ? "0 capture" : "RAS — bloc intact";
+    relDirect(t, function(z){ z.conso = 0; if(z.statut !== "div") z.statut = "ok"; });
+  };
+  window.plNonAccDirect = function(){ relDirect("Poste non accessible ce jour", null); };
   function fiche(x){
     var consoRow = x.type === "mec" ? ""
       : (x.type === "div" || x.type === "eko")
@@ -1510,7 +1540,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
         + (toxAlerte(cur(), x) ? '<div class="ftxal">\u2620 Poste toxique dans une zone « sans toxique » — passez-le en non toxique ou déplacez-le.</div>' : "")
         + (opA.length ? '<div class="fact">' + opA.map(function(a){ return '<div><b>Action ouverte</b> ' + esc(a.txt) + '</div>'; }).join("") + '</div>' : "")
         + phs + histH
-        + '<div class="d-actions"><button class="btn primary" style="flex:1" onclick="plRelever()">+ Saisir un relevé</button></div>';
+        + relB2(x);
     }
     return '<div class="d-head"><span class="d-num" style="background:' + (x.retire ? "#9AA0AC" : HEX2[x.statut]) + '">' + esc(numDe(x)) + '</span>'
       + '<div style="flex:1;min-width:0"><b title="' + esc(x.id) + ' — ' + esc(TYPL[x.type || "pa"]) + '">Poste ' + esc(numDe(x)) + ' · ' + esc(TYCO[x.type || "pa"]) + '</b><small>' + esc(x.zone || "emplacement à préciser") + ' <span class="st-badge ' + stCls(x) + '" style="margin-left:4px">' + esc(stLbl(x)) + '</span>' + ((x.type === "pa" || !x.type) ? (toxDe(x) ? '<span class="toxb" title="Appât toxique">\u2620</span>' : '<span class="toxb n">Non toxique</span>') : "") + '</small></div>'
