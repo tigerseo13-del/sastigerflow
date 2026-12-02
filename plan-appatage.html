@@ -339,6 +339,13 @@ ul{list-style:none}
 .plmini span{color:var(--muted);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .plmini span:hover{color:var(--ink-2)}
 .plmini .danger{color:#B3261E}
+.pt .regty{margin-left:10px;font-weight:600;color:var(--ink-2)}
+.pt .regbar{display:inline-block;width:84px;height:7px;border-radius:4px;background:#EEF0F3;vertical-align:middle;margin-right:9px;overflow:hidden}
+.pt .regbar i{display:block;height:100%;border-radius:4px}
+.pt .regact{text-align:right;white-space:nowrap}
+.pt .regact a{color:var(--orange);font-weight:700;font-size:.78rem;cursor:pointer}
+.pt .regact a:hover{text-decoration:underline}
+.pt tr.regal{background:#FFF8F6}
 .plcorr{flex:none;border:1.5px solid #E2E5EB;background:#fff;border-radius:9px;padding:6px 10px;font:700 .74rem Inter,sans-serif;color:var(--ink-2);cursor:pointer;white-space:nowrap}
 .plcorr:hover{border-color:#F26722;color:#C2410C}
 .plmini .plmore{text-decoration:none;font-size:1rem;line-height:.9;margin-left:auto;padding:0 4px;border-radius:6px}
@@ -694,7 +701,7 @@ body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}b
     <!-- Tableau des postes -->
     <div class="tablecard">
       <div class="card-h"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span id="pl-reg">Registre des postes — relève du 12/06/2026</span></div>
-      <div class="plfchips" id="plfchips" hidden></div><div class="tscroll"><table class="pt"><thead><tr>
+      <div class="plfchips" id="plfchips" hidden></div><div class="tscroll"><table class="pt"><thead><tr id="reghead">
         <th>N°</th><th>Emplacement</th><th>Type</th><th>Statut</th><th>Consommation</th><th>Dernière relève</th>
       </tr></thead><tbody id="tbody"></tbody></table></div>
     </div>
@@ -1040,7 +1047,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       $("pl-reg").textContent = "Registre des postes — relève du 12/06/2026";
       $("rs-tot").textContent = "14"; $("rs-ok").textContent = "10"; $("rs-conso").textContent = "3"; $("rs-alerte").textContent = "1";
       var fch = $("plfchips"); if(fch){ fch.hidden = true; }
-      $("tbody").innerHTML = DEMO_TBODY; var sc0 = $("synthcard"); if(sc0) sc0.hidden = true;
+      $("tbody").innerHTML = DEMO_TBODY; var rh0 = $("reghead"); if(rh0) rh0.innerHTML = "<th>N°</th><th>Emplacement</th><th>Type</th><th>Statut</th><th>Consommation</th><th>Dernière relève</th>"; var sc0 = $("synthcard"); if(sc0) sc0.hidden = true;
       $("detail").innerHTML = DEMO_EMPTY;
       return;
     }
@@ -1086,15 +1093,18 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
         if(a1.right > b1.right - 8) dx = b1.right - 8 - a1.right; if(a1.left + dx < b1.left + 8) dx = b1.left + 8 - a1.left;
         if(dx || dy){ pp.style.marginLeft = dx + "px"; pp.style.marginTop = dy + "px"; } } }
     if(PENDING && BULLE()){ var pb = $("plposer"); if(pb && !BLIBRE){ try{ pb.focus({preventScroll: true}); }catch(e){} pb.onkeydown = function(ev){ if(ev.key === "Escape") plNewAnnule(); }; } var zb = BLIBRE ? $("pf-zone") : null; if(zb){ try{ zb.focus({preventScroll: true}); }catch(e){ zb.focus(); } zb.onkeydown = function(ev){ if(ev.key === "Enter"){ ev.preventDefault(); plNewSave(); } if(ev.key === "Escape"){ plNewAnnule(); } }; } }
+    var rh1 = $("reghead"); if(rh1) rh1.innerHTML = "<th>Poste</th><th>Emplacement</th><th>État</th><th>Consommation</th><th>Dernière relève</th><th></th>";
     var ligneDe = function(x){
       var td = tdnDe(x);
-      return '<tr' + (x.retire ? ' class="retrow"' : '') + ' onclick="plSelNiv(\'' + esc(x.id) + '\',' + (x.niv || 0) + ')"><td><span class="num" style="background:' + (x.retire ? "#9AA0AC" : HEX2[x.statut]) + '">' + esc(numDe(x)) + '</span></td>'
+      return '<tr' + (x.retire ? ' class="retrow"' : x.statut === "alerte" ? ' class="regal"' : '') + ' onclick="plSelNiv(\'' + esc(x.id) + '\',' + (x.niv || 0) + ')"><td><span class="num" style="background:' + (x.retire ? "#9AA0AC" : HEX2[x.statut]) + '">' + esc(numDe(x)) + '</span><span class="regty">' + TYPC[x.type || "pa"] + '</span></td>'
         + '<td class="ref">' + esc(x.zone || "—") + (fonds.length > 1 ? ' <span style="color:var(--muted);font-weight:600;font-size:.72rem">· ' + esc((fonds[x.niv || 0] || {}).nom || "") + '</span>' : "") + '</td>'
-        + '<td>' + TYPC[x.type || "pa"] + '</td>'
-        + '<td><span class="st-badge ' + stCls(x) + '">' + esc(stLbl(x)) + '</span></td>'
-        + '<td>' + (x.type === "mec" ? "—" : (x.type === "div" || x.type === "eko") ? (x.conso || 0) + " captures" : (x.conso || 0) + " %")
+        /* 02/12 (design A) : le type est dit à gauche, donc un DEIV sans souci affiche « RAS » comme les autres */
+        + '<td><span class="st-badge ' + (!x.retire && x.statut === "div" ? SB2.ok : stCls(x)) + '">' + esc(!x.retire && x.statut === "div" ? LBL2.ok : stLbl(x)) + '</span></td>'
+        + '<td>' + (x.type === "mec" ? "—" : (x.type === "div" || x.type === "eko") ? (x.conso || 0) + " capture" + ((x.conso || 0) > 1 ? "s" : "")
+            : '<span class="regbar"><i style="width:' + Math.max(0, Math.min(100, x.conso || 0)) + '%;background:' + (x.statut === "alerte" ? "#DC2626" : (x.conso || 0) > 0 ? "#E8930C" : "#16A34A") + '"></i></span>' + (x.conso || 0) + " %")
           + (td && td.k !== "flat" ? '<span class="tdn ' + td.k + '" title="' + td.de + ' \u2192 ' + td.a + '">' + FL[td.k] + '</span>' : "") + '</td>'
-        + '<td>' + esc(x.releve || "—") + '</td></tr>';
+        + '<td>' + esc(x.releve || "—") + '</td>'
+        + '<td class="regact">' + (x.retire ? "" : '<a onclick="event.stopPropagation();plSelNiv(\'' + esc(x.id) + '\',' + (x.niv || 0) + ');plRelever()">Saisir un relevé \u203a</a>') + '</td></tr>';
     };
     var actF = (window.PLFILT === "ret") ? [] : (window.plfMatch ? act.filter(plfMatch) : act); var retF = (!window.PLFILT || window.PLFILT === "tous" || window.PLFILT === "ret") ? ret : []; $("tbody").innerHTML = (actF.length || retF.length) ? actF.map(ligneDe).join("") + retF.map(ligneDe).join("") : (act.length || ret.length) ? '<tr><td colspan="6" style="color:var(--muted);font-weight:600;padding:18px 10px">Aucun poste ne correspond à ce filtre.</td></tr>' : '<tr><td colspan="6" style="color:var(--muted);font-weight:600;padding:18px 10px">Aucun poste — « Ajouter un poste » puis cliquez sur le plan.</td></tr>'; if(window.plfPaint) plfPaint(act, ret, demo); synthRender(act);
     peindreDetail();
