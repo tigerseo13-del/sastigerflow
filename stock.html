@@ -632,6 +632,7 @@ table.sk-t{width:100%;border-collapse:separate;border-spacing:0;background:#fff;
 .mq{font:600 .84rem Inter,sans-serif;color:#3D434E}.mq.ok{color:#6B7280}.mq.r{color:#C0362C}.mq.n{font-size:.76rem;color:#8A90A0}
 .sk-lc.nw .nb{margin-top:12px}.sk-lc.nw .nb .skb{width:100%;padding:10px}
 .sk-lc.add{border-radius:16px;min-height:96px}
+.sk-tw.km{border-left:4px solid #1E3350}.mdash{color:#D0D4DC;font-weight:800}
 .skbl{margin-top:12px}.skbl label{display:block;border:1.5px dashed #C9D0DA;border-radius:12px;padding:12px 14px;cursor:pointer;font:800 .86rem Inter,sans-serif;color:#1E3350;background:#FAFBFC}.skbl label:hover{border-color:#1E3350}
 .skbl label small{display:block;font:600 .74rem Inter,sans-serif;color:#8A90A0;margin-top:2px}
 .skbl .ok{display:inline-flex;align-items:center;gap:8px;font:700 .84rem Inter,sans-serif;color:#1B8A46;margin-right:10px}.skbl .ok img{height:42px;border-radius:6px;border:1px solid #E3E5EA}
@@ -1560,6 +1561,15 @@ function matTag(id){ var m=S.mat[id]||{}, e=m.e||0, c=ctlE(id); return e?'<span 
 function matSub(id){ var m=S.mat[id]||{}, a=[]; if(on("ctl")&&m.sn) a.push("n° "+m.sn); var t=ctlT(id); if(t) a.push(t); return a.length?' <small'+(ctlE(id)===2?' class="sk-warn"':'')+'>'+esc(a.join(" · "))+'</small>':''; }
 function matCard(L){ if(!on("mat")||!mats().length) return ""; var M=mats().filter(vis).filter(function(p){ return !L||(S.mat[p.id]||{}).l===L; }); if(L&&!M.length) return "";
   var pb=mats().filter(function(p){ return (S.mat[p.id]||{}).e>0||ctlE(p.id)===2; }).length;
+  /* 02/12 (patron : « matériel mais en liste à points pareil qu'au-dessus ») — même tableau que les consommables :
+     une colonne par lieu, un point de couleur là où il est (vert OK, orange contrôle bientôt, rouge en panne / à contrôler) */
+  if(!L){ var CL=deps().concat(cams()), large=cams().length>5;
+    return '<div style="margin-top:22px">'+band("m",M.length,(pb?pl(pb,"problème")+" · ":"")+"outils et machines : un point là où il est")+'</div>'+
+      '<div class="sk-tw km"><table class="sk-t"><tr><th>MATÉRIEL</th>'+(large?'':CL.map(function(l){ return '<th class="n">'+ic(l)+esc(l.t==="c"?court(l.nom):l.nom)+'</th>'; }).join(""))+(large?'<th>OÙ</th>':'')+'<th class="n">ÉTAT</th></tr>'+
+      (M.length?M.map(function(p){ var m=S.mat[p.id]||{l:"",e:0}, e=m.e||0, c=ctlE(p.id), v=e||c===2?2:(c===1?1:0), lo=lieu(m.l);
+        return '<tr><td class="pn" onclick="skMat(\''+p.id+'\')"><b>'+esc(p.nom)+'</b><small>'+String(matSub(p.id)||esc(p.cat||"")).replace(/<[^>]+>/g," ").trim()+'</small></td>'+
+          (large?'<td>'+(lo?ic(lo)+esc(lo.nom):"–")+'</td>':CL.map(function(l){ return '<td class="n">'+(m.l===l.id?'<span class="sk-q" onclick="skMat(\''+p.id+'\')">'+dot(v)+'</span>':'<span class="mdash">·</span>')+'</td>'; }).join(""))+
+          '<td class="n">'+matTag(p.id).replace(/class="st sr"/,'class="stp r"').replace(/class="st sy"/,'class="stp o"').replace(/class="st sg"/,'class="stp g"')+'</td></tr>'; }).join(""):'<tr><td colspan="9" style="color:#5B677A">Aucun matériel ne correspond.</td></tr>')+'</table></div>'; }
   return '<div style="margin-top:22px">'+band("m",M.length,(!L&&pb?pl(pb,"problème")+" · ":"")+"outils et machines : pas de quantité, juste où ils sont et s'ils marchent")+'</div><div class="sk-card km" style="padding:6px 14px 6px">'+
     (M.length?M.map(function(p){ var m=S.mat[p.id]||{l:"",e:0}, l=lieu(m.l); return '<div class="sk-mr" onclick="skMat(\''+p.id+'\')"><span class="nm"><b>'+esc(p.nom)+'</b>'+(matSub(p.id)||(p.cat?'<small>'+esc(p.cat)+'</small>':''))+'</span><span class="ou">'+(l?ic(l)+esc(l.nom):"–")+'</span>'+matTag(p.id)+'</div>'; }).join(""):'<div class="sk-mr" style="cursor:default;color:#5B677A">Aucun matériel ne correspond.</div>')+'</div>'; }
 window.skMatList=function(){ CTX={}; show(hd("tool","Matériel déplacé ou en panne")+lab("Quel matériel ?")+mats().map(function(p){ var m=S.mat[p.id]||{}, l=lieu(m.l); return '<div class="sk-mr" onclick="skMat(\''+p.id+'\')"><span class="nm"><b>'+esc(p.nom)+'</b>'+matSub(p.id)+'</span><span class="ou">'+(l?ic(l)+esc(l.nom):"–")+'</span>'+matTag(p.id)+'</div>'; }).join("")); };
