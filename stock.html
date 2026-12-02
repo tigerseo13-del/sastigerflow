@@ -632,8 +632,11 @@ table.sk-t{width:100%;border-collapse:separate;border-spacing:0;background:#fff;
 .mq{font:600 .84rem Inter,sans-serif;color:#3D434E}.mq.ok{color:#6B7280}.mq.r{color:#C0362C}.mq.n{font-size:.76rem;color:#8A90A0}
 .sk-lc.nw .nb{margin-top:12px}.sk-lc.nw .nb .skb{width:100%;padding:10px}
 .sk-lc.add{border-radius:16px;min-height:96px}
-.plq{display:inline-flex;align-items:stretch;border:1.5px solid #16181D;border-radius:5px;overflow:hidden;font:800 .8rem "Inter",sans-serif;letter-spacing:.06em;background:#fff;color:#16181D;margin:0 0 10px;height:24px}
-.plq i{font-style:normal;background:#1D4FB8;color:#fff;font-size:.62rem;display:grid;place-items:center;padding:0 4px}.plq{padding-right:7px}.plq i{margin-right:6px}
+.skbl{margin-top:12px}.skbl label{display:block;border:1.5px dashed #C9D0DA;border-radius:12px;padding:12px 14px;cursor:pointer;font:800 .86rem Inter,sans-serif;color:#1E3350;background:#FAFBFC}.skbl label:hover{border-color:#1E3350}
+.skbl label small{display:block;font:600 .74rem Inter,sans-serif;color:#8A90A0;margin-top:2px}
+.skbl .ok{display:inline-flex;align-items:center;gap:8px;font:700 .84rem Inter,sans-serif;color:#1B8A46;margin-right:10px}.skbl .ok img{height:42px;border-radius:6px;border:1px solid #E3E5EA}
+.plq{display:inline-flex;align-items:stretch;border:1.5px solid #16181D;border-radius:5px;overflow:hidden;font:800 .8rem "Inter",sans-serif;letter-spacing:.06em;background:#fff;color:#16181D;margin:0 0 10px;height:24px;padding-right:7px;line-height:21px}
+.plq i{font-style:normal;background:#1D4FB8;color:#fff;font-size:.62rem;display:grid;place-items:center;padding:0 4px;margin-right:6px}
 .skhead.fl h1 .plq{margin:0;vertical-align:middle}
 .skpick{margin-top:12px;border:1.5px solid #E3E5EA;border-radius:12px;padding:10px;background:#FAFBFC}
 .skpq{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid #E3E5EA;border-radius:10px;padding:0 10px}.skpq svg{width:16px;height:16px;fill:none;stroke:#8A90A0;stroke-width:2;flex:none}
@@ -1191,7 +1194,7 @@ window.skMenu=function(){ CTX={}; LN=[];
 /* ---- Reçu ---- */
 window.skRecu=function(){ var dd=deps(); CTX={k:"recu",lot:true,dep:(TAB&&lieu(TAB)&&lieu(TAB).t==="d")?TAB:dd[0].id};
   LN=Object.keys(S.cmd).filter(prod).map(function(p){ return {p:p,n:S.cmd[p].n||1,sub:"commandé le "+fr(S.cmd[p].d)+" · attendu : "+(S.cmd[p].n||1)}; });
-  CTX.draw=function(){ show(hd("box","Commande reçue")+(deps().length>1?lab("Rangé dans")+selLieu("sk-rd",CTX.dep,function(l){return l.t==="d";},"skDep"):"")+lab("Ce qui est arrivé")+(LN.length&&Object.keys(S.cmd).length?'<div class="sk-info">Pré-rempli avec la commande en attente. Corrigez si la livraison est incomplète : le reste restera en attente.</div>':"")+lignes("Aucune commande en attente. Ajoutez ce qui est arrivé.")+pied("skRecuOk","Valider la réception")); };
+  CTX.draw=function(){ show(hd("box","Commande reçue")+(deps().length>1?lab("Rangé dans")+selLieu("sk-rd",CTX.dep,function(l){return l.t==="d";},"skDep"):"")+lab("Ce qui est arrivé")+(LN.length&&Object.keys(S.cmd).length?'<div class="sk-info">Pré-rempli avec la commande en attente. Corrigez si la livraison est incomplète : le reste restera en attente.</div>':"")+lignes("Aucune commande en attente. Ajoutez ce qui est arrivé.")+blHTML()+pied("skRecuOk","Valider la réception")); };
   CTX.draw(); };
 window.skDep=function(v){ CTX.dep=v; };
 window.skCommandeDep=function(){ var d=deps()[0]; if(d) skCommande(d.id); };
@@ -1212,12 +1215,24 @@ window.skInv=function(){ CTX={}; var I=S.inv||[];
       (v.ec.length?v.ec.map(function(e){ var P=prod(e.p)||{nom:"?"}, d=Math.round((e.b-e.a)*100)/100; return '<div class="r"><span>'+esc(P.nom)+'</span><span class="sk-hint">'+nf(e.a)+' → '+nf(e.b)+'</span><b class="'+(d>0?"pos":"neg")+'">'+(d>0?"+":"−")+nf(Math.abs(d))+'</b></div>'; }).join(""):'<div class="r"><span class="sk-hint">Aucun écart.</span></div>')+'</details>'; }).join("")
       :'<div class="sk-hint" style="padding:8px 0">Aucun inventaire pour l\'instant. « Recompter » un lieu en crée un.</div>')+
     '<div class="sk-mf"><button class="skb w" onclick="skClose()">Fermer</button>'+(peut("corr")?'<button class="skb o" onclick="skCount()">Nouvel inventaire</button>':'')+'</div>'); };
+/* 02/12 (patron : « on mettrait pas ajouter fichier / photo du BDC fournisseur ») — le bon de livraison joint à la réception.
+   Photo réduite (≈1200 px, JPEG) pour rester légère ; PDF gardé s'il fait moins de 1,5 Mo. */
+function blHTML(){ var b=CTX.bl;
+  return '<div class="skbl">'+(b?'<span class="ok">📎 '+esc(b.nom)+(b.t==="img"&&b.data?' <img src="'+b.data+'">':'')+'</span><a href="#" class="sk-lk" onclick="event.preventDefault();CTX.bl=null;CTX.draw()">Retirer</a>'
+    :'<label>📎 Joindre le bon de livraison / bon de commande<small>photo ou PDF du fournisseur — gardé avec la réception</small><input type="file" accept="image/*,application/pdf" onchange="skBl(this)" hidden></label>')+'</div>'; }
+window.skBl=function(inp){ var f=inp.files&&inp.files[0]; if(!f) return; var nm=f.name||"bon";
+  if(/^image\//.test(f.type)){ var r=new FileReader(); r.onload=function(){ var im=new Image(); im.onload=function(){ var k=Math.min(1,1200/Math.max(im.width,im.height)), c=document.createElement("canvas"); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k); c.getContext("2d").drawImage(im,0,0,c.width,c.height); CTX.bl={nom:nm,t:"img",data:c.toDataURL("image/jpeg",.6)}; CTX.draw(); }; im.src=r.result; }; r.readAsDataURL(f); }
+  else { if(f.size>1.5e6){ CTX.bl={nom:nm,t:"pdf",data:""}; CTX.draw(); toast("PDF lourd : seul son nom est gardé dans la maquette"); return; } var r2=new FileReader(); r2.onload=function(){ CTX.bl={nom:nm,t:"pdf",data:r2.result}; CTX.draw(); }; r2.readAsDataURL(f); } };
+window.skBlVoir=function(id){ var b=(S.bls||[]).filter(function(x){ return x.id===id; })[0]; if(!b){ toast("Bon introuvable"); return; }
+  if(!b.data){ toast("Seul le nom du fichier a été gardé : "+b.nom); return; } var w=window.open(); if(w) w.document.write(b.t==="img"?'<img src="'+b.data+'" style="max-width:100%">':'<iframe src="'+b.data+'" style="border:0;width:100%;height:100vh"></iframe>'); };
 window.skPx=function(i,v){ var x=LN[i]; if(!x) return; var t=String(v).trim(); x.px=t===""?null:num(t); };
 window.skRecuOk=function(){ var L=LN.filter(function(x){return x.n>0;}); if(!L.length){ toast("Indiquez ce qui est arrivé"); return; } var av=JSON.stringify(S), d=CTX.dep, rest=0;
   /* prix moyen pondéré : (stock existant × ancien prix + reçu × prix payé) / total */
   L.forEach(function(x){ var P=prod(x.p); if(!P||x.px==null) return; var T=0; S.lieux.forEach(function(l){ T+=q(l.id,x.p); }); var a=P.pa||0; P.pa=Math.round((T>0?(T*a+x.n*x.px)/(T+x.n):x.px)*100)/100; x.mvpx=x.px; });
   var R1=[]; L.forEach(function(x){ var a0=q(d,x.p); setQ(d,x.p,a0+x.n); R1.push(prod(x.p).nom+" : "+nf(a0)+" → "+nf(q(d,x.p))); var c=S.cmd[x.p]; if(c){ if(x.n>=(c.n||1)) delete S.cmd[x.p]; else { c.n=Math.round((c.n-x.n)*100)/100; rest++; } } if(x.lot||x.per) S.lot[x.p]={lot:(x.lot||"").trim(),per:x.per||""}; });
-  log("Reçu · "+lieu(d).nom+" : "+L.map(function(x){return nf(x.n)+" × "+prod(x.p).nom+(x.mvpx!=null?" à "+eur(x.mvpx):"");}).join(", "));
+  var blid=""; if(CTX.bl){ S.bls=S.bls||[]; blid="BL"+Date.now(); S.bls.unshift({id:blid,d:today(),nom:CTX.bl.nom,t:CTX.bl.t,data:CTX.bl.data||"",u:qui()}); S.bls=S.bls.slice(0,40); }
+  log("Reçu · "+lieu(d).nom+" : "+L.map(function(x){return nf(x.n)+" × "+prod(x.p).nom+(x.mvpx!=null?" à "+eur(x.mvpx):"");}).join(", ")+(blid?" · 📎 bon de livraison":""));
+  if(blid) S.hist[0].bl=blid;
   fait(av,"✓ "+lieu(d).nom+" · "+resu(R1)+(rest?" · "+rest+" encore incomplet"+(rest>1?"s":""):"")); };
 /* ---- Chargé ou déplacé : d'un lieu vers un autre (dépôt → véhicule, retour, entre véhicules) ---- */
 function src(){ return lieu(CTX.f)||deps()[0]; }
@@ -1634,7 +1649,7 @@ window.skOptPre=function(m){ S.opt=preset(m); save(); var keep=CTX; paint(); CTX
 window.skHist=function(){ CTX={k:"hist",q:""};
   CTX.draw=function(){ var f=(CTX.q||"").toLowerCase(), H=S.hist.filter(function(x){ return !f||(x.t+" "+(x.u||"")).toLowerCase().indexOf(f)>-1; });
     show(hd("count","Historique complet",false)+'<input id="sk-hq" class="sk-in" style="width:100%" placeholder="Chercher un article, un lieu, une personne…" value="'+esc(CTX.q)+'" oninput="skHq(this.value)">'+
-      '<div class="sk-hl">'+(H.length?H.slice(0,120).map(function(x){ return '<div><span>'+esc(x.t)+'</span><span>'+(x.u?esc(x.u)+' · ':'')+fr(x.d)+'</span></div>'; }).join(""):'<div><span>Aucun mouvement ne correspond.</span><span></span></div>')+'</div>'+
+      '<div class="sk-hl">'+(H.length?H.slice(0,120).map(function(x){ return '<div><span>'+esc(x.t).replace("📎 bon de livraison",x.bl?'<a href="#" class="sk-lk" onclick="event.preventDefault();skBlVoir(\''+x.bl+'\')">📎 bon de livraison</a>':"📎 bon de livraison")+'</span><span>'+(x.u?esc(x.u)+' · ':'')+fr(x.d)+'</span></div>'; }).join(""):'<div><span>Aucun mouvement ne correspond.</span><span></span></div>')+'</div>'+
       '<div class="sk-mf"><span class="sk-hint" style="margin-right:auto">'+pl(H.length,"mouvement")+'</span><button class="skb w" onclick="skClose()">Fermer</button></div>'); };
   CTX.draw(); };
 window.skHq=function(v){ CTX.q=v; CTX.draw(); var e=document.getElementById("sk-hq"); if(e){ e.focus(); try{ e.setSelectionRange(v.length,v.length); }catch(x){} } };
