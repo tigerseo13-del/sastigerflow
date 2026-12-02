@@ -154,6 +154,10 @@ ul{list-style:none}
 
 /* ============ ZONE PLAN ============ */
 .wrap{display:grid;grid-template-columns:1fr 340px;gap:14px;align-items:start}
+/* 02/12 : pendant la pose, le plan prend toute la largeur (le panneau de droite était vide) */
+.wrap.pose{grid-template-columns:1fr}.wrap.pose .detail{display:none}
+.plguide .plpin{flex:1;min-width:220px;border:0;border-radius:9px;padding:9px 11px;font:600 .84rem Inter,sans-serif;color:#1E2430}
+.plguide .plpin:focus{outline:2px solid #FFB08A}
 .plancard{background:var(--card);border-radius:var(--r);box-shadow:0 1px 3px rgba(20,20,30,.05);padding:24px 26px;position:relative}
 .plancard .bar{display:flex;align-items:center;gap:10px;margin-bottom:20px;flex-wrap:wrap}
 .plancard .bar b{font-size:.99rem}
@@ -318,6 +322,9 @@ ul{list-style:none}
 .plmini span{color:var(--muted);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .plmini span:hover{color:var(--ink-2)}
 .plmini .danger{color:#B3261E}
+.plmini .plmore{text-decoration:none;font-size:1rem;line-height:.9;margin-left:auto;padding:0 4px;border-radius:6px}
+.plmini .plmore:hover{background:#F1F2F5}
+.plmini .danger:not([hidden]){margin-left:auto}
 /* pointer-events:none — un toast INFORME, il n'avale jamais le clic (trouvé au test : il couvrait le plan pendant « Déplacer »). */
 .tst2{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#16181D;color:#fff;font-size:.84rem;font-weight:600;padding:12px 18px;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.3);z-index:200;display:none;max-width:min(92vw,560px);text-align:center;pointer-events:none}
 /* 27/08 (« FAIS LES 7 ») : niveaux, tendance, retard, lot, photos, QR */
@@ -975,11 +982,28 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       }).join("") + '<button class="f add" onclick="plNivAdd()" title="Un étage, un sous-sol, une annexe — chaque niveau porte sa propre image">+ Niveau</button>';
     }
     $("btn-add").classList.toggle("arm", ADD || !!MOVE);
+    /* 02/12 (parcours bureau) : rien d'inutile tant que le plan n'est pas posé ;
+       pendant la pose, la bande bleue suffit et le plan prend toute la largeur. */
+    (function(){
+      var enPose = !demo && (ADD || !!MOVE || !!PENDING || PIECES);
+      var nbAct = demo ? 1 : actifs(pl).length;
+      $("btn-add").style.display = (!demo && (!fonds.length || enPose)) ? "none" : "";
+      $("btn-pdf").style.display = (!demo && !nbAct) ? "none" : "";
+      var sl = $("pl-cible"); if(sl){ var cl = demo ? "" : nomDe(MODE).client;
+        var nbSites = demo ? 2 : Object.keys(lireP()).filter(function(k){ return nomDe(k).client === cl; }).length;
+        sl.style.display = nbSites < 2 ? "none" : ""; }
+      var rs = document.querySelector(".relstats");
+      if(rs) rs.style.display = (!demo && !actifs(pl).some(function(x){ return (x.hist || []).length > 1; })) ? "none" : "";
+      var wr = document.querySelector(".wrap"); if(wr) wr.classList.toggle("pose", enPose && BULLE());
+    })();
     $("rview").classList.toggle("arm", !demo && (ADD || !!MOVE));
     var gd = $("plguide");
     if(gd){
       var nb0 = demo ? 0 : actifs(pl).length, gh = "", doux = false;
       if(demo || !fonds.length) gh = "";
+      else if(PIECES) gh = '<span>Quelles sont les pièces du site ? <small>· elles s\'afficheront quand tu poseras les postes</small></span>'
+        + '<input class="plpin" id="plpieces" placeholder="ex. : Cuisine, Réserve, Congélateur, Bureau" value="' + esc((pl && pl.pieces || []).join(", ")) + '" onkeydown="if(event.key===\'Enter\')plPiecesOk()">'
+        + '<span class="sp"><button class="go" onclick="plPiecesOk()">Valider</button> <button onclick="plPiecesOk(true)">Passer</button></span>';
       else if(MOVE) gh = '<span class="n">↔</span><span>Clique sur le plan, au nouvel emplacement du poste</span><span class="sp"><button onclick="plFin()">Annuler</button></span>';
       else if(ADD || PENDING) gh = '<span>Clique sur le plan pour poser un poste' + (nb0 ? ' <small>· ' + nb0 + ' posé' + (nb0 > 1 ? "s" : "") + '</small>' : "") + '</span><span class="sp"><button onclick="plFin()">' + (nb0 ? "Terminé" : "Annuler") + '</button></span>';
       else if(!nb0){ doux = true; gh = '<span>Le plan est prêt. Il reste à placer les postes dessus.</span><span class="sp"><button class="go" onclick="plAdd()">+ Ajouter un poste</button></span>'; }
@@ -1012,6 +1036,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
         + (act.length ? '<a onclick="plPlusFerme();qrOuvre()"><b>Étiquettes QR</b><small>une par poste, à imprimer et coller</small></a>' : "")
         + (act.length ? '<a onclick="plPlusFerme();plHeatTog()"><b>' + (window.PLHEAT ? "Masquer les zones actives" : "Voir les zones actives") + '</b><small>où ça consomme le plus</small></a>' : "")
         + '<a onclick="plPlusFerme();document.getElementById(\'pl-file\').click()"><b>Changer le fond' + (fonds.length > 1 ? " (" + esc((fonds[NIV] || {}).nom || "") + ")" : "") + '</b><small>les postes restent en place</small></a>'
+        + '<a onclick="plPlusFerme();plPiecesEdit()"><b>Pièces du site</b><small>' + ((pl.pieces && pl.pieces.length) ? esc(pl.pieces.slice(0, 3).join(", ")) + (pl.pieces.length > 3 ? "…" : "") : "les nommer pour poser plus vite") + '</small></a>'
         + '<a onclick="plPivote()"><b>Pivoter le plan \u21bb</b><small>un quart de tour, les postes suivent</small></a>'
         + '<span class="plpf">Relevé tous les <select onchange="plFreq(this.value)">' + [30, 45, 60, 90, 180].map(function(v){ return '<option value="' + v + '"' + (v === ri.f ? " selected" : "") + '>' + v + '</option>'; }).join("") + '</select> jours</span>'
         + '</span></span>'
@@ -1159,9 +1184,13 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       + consoRow + tdRow + lotRow + fixRow + poseRow
       + '<div class="d-row"><span class="k">Dernière relève</span><span class="v">' + esc(x.releve || "jamais") + '</span></div>'
       + '</div>' + phs + histH
-      + '<div class="d-actions"><button class="btn primary" onclick="plRelever()">Relever</button>'
-      + (x.type === "div" ? "" : '<button class="btn outline" onclick="plAlerte()">À remplacer</button>') + '</div>'
-      + '<div class="plmini"><span onclick="plPhotoBtn()">Photo</span><span onclick="plEdit()">Modifier</span><span onclick="plMove()">Déplacer</span><span class="danger" onclick="plSup(this)">' + supLbl(x) + '</span></div>';
+      /* 02/12 (parcours bureau) : au bureau on MODIFIE, le relevé c'est le technicien ;
+         « Supprimer / Retirer » rangé derrière « ⋯ » pour éviter le clic par erreur. */
+      + '<div class="d-actions"><button class="btn primary" onclick="plEdit()">Modifier</button><button class="btn outline" onclick="plRelever()">Relever</button></div>'
+      + '<div class="plmini"><span onclick="plPhotoBtn()">Photo</span><span onclick="plMove()">Déplacer</span>'
+      + (x.type === "div" ? "" : '<span onclick="plAlerte()">À remplacer</span>')
+      + (ARMSUP ? "" : '<span class="plmore" title="Plus d\'actions" onclick="this.nextElementSibling.hidden=false;this.remove()">\u22ef</span>')
+      + '<span class="danger"' + (ARMSUP ? "" : " hidden") + ' onclick="plSup(this)">' + supLbl(x) + '</span></div>';
     return '<div class="d-head"><span class="d-num" style="background:' + (x.retire ? "#9AA0AC" : HEX2[x.statut]) + '">' + esc(numDe(x)) + '</span>'
       + '<div><b>' + esc(x.nom ? x.nom + " (" + x.id + ")" : x.id) + ' — ' + TYPL[x.type || "pa"] + '</b><small>' + esc(x.zone || "emplacement à préciser") + '</small></div>'
       + '<span class="st-badge ' + stCls(x) + '">' + esc(stLbl(x)) + '</span></div>' + corps;
@@ -1227,7 +1256,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
      « Changer » ouvre les grosses icônes ; « + autre » ouvre la saisie libre. */
   var TYIC = {pa:"🐀", div:"💡", eko:"🪤", mec:"🪳", mon:"📊"};
   var TYCO = {pa:"Appât", div:"DEIV", eko:"Ekomille", mec:"Piège", mon:"Monitoring"};
-  var BZ = "", BTCHG = false, BLIBRE = false, LASTZ = "", LASTXY = null;
+  var BZ = "", BTCHG = false, BLIBRE = false, LASTZ = "", LASTXY = null, PIECES = false;
   function bulleHTML(){
     var gauche = PENDING.x > .55, haut = PENDING.y > .5;
     var pl = cur(), num = ((pl && pl.seq) || 0) + 1;
@@ -1262,12 +1291,25 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
   window.plBZone = function(z){ BZ = z; BLIBRE = false; paint(); var b = $("plposer"); if(b) b.focus(); };
   window.plBLibre = function(){ BLIBRE = true; BZ = ""; paint(); };
   window.plBLibreTape = function(v){ BZ = v; var b = $("plposer"); if(b){ b.classList.toggle("off", !v.trim()); b.textContent = v.trim() ? "✓ Poser · " + TYCO[LASTT] + ", " + v.trim() : "Choisis la pièce ↑"; } };
+  /* 02/12 (parcours bureau) : les pastilles = les PIÈCES DU SITE (nommées une fois, pl.pieces),
+     puis les emplacements déjà utilisés ; les pièces génériques seulement si rien n'a été nommé. */
   function zoneListe(){
-    var vus = {}, out = [];
-    actifs(cur()).forEach(function(x){ var z = String(x.zone || "").split(/\s[—-]\s/)[0].trim(); if(z && !vus[z.toLowerCase()]){ vus[z.toLowerCase()] = 1; out.push(z); } });
-    ["Cuisine", "Réserve", "Entrée", "Local poubelles", "Sous-sol", "Extérieur"].forEach(function(z){ if(!vus[z.toLowerCase()] && out.length < 7){ vus[z.toLowerCase()] = 1; out.push(z); } });
+    var vus = {}, out = [], pl = cur() || {};
+    var add = function(z){ z = String(z || "").trim(); if(z && !vus[z.toLowerCase()]){ vus[z.toLowerCase()] = 1; out.push(z); } };
+    (pl.pieces || []).forEach(add);
+    actifs(pl).forEach(function(x){ add(String(x.zone || "").split(/\s[—-]\s/)[0]); });
+    if(!pl.pieces || !pl.pieces.length) ["Cuisine", "Réserve", "Entrée", "Local poubelles", "Sous-sol", "Extérieur"].forEach(function(z){ if(out.length < 7) add(z); });
     return out;
   }
+  window.plPiecesOk = function(passer){
+    var pl = cur(); if(!pl) return;
+    var v = passer ? "" : (($("plpieces") || {value: ""}).value || "");
+    var L = []; v.split(/[,;\n]/).forEach(function(z){ z = z.trim(); if(z && L.map(function(q){ return q.toLowerCase(); }).indexOf(z.toLowerCase()) < 0) L.push(z.charAt(0).toUpperCase() + z.slice(1)); });
+    if(!passer && !L.length){ var e = $("plpieces"); if(e){ e.focus(); e.placeholder = "Écris au moins une pièce — ou « Passer »"; } return; }
+    pl.pieces = L; PIECES = false;
+    if(sauve(pl)){ if(!actifs(pl).length) ADD = true; paint(); if(L.length) tst("✓ " + L.length + " pièce" + (L.length > 1 ? "s" : "") + " enregistrée" + (L.length > 1 ? "s" : "") + " — clique sur le plan pour poser les postes."); }
+  };
+  window.plPiecesEdit = function(){ PIECES = true; ADD = false; PENDING = null; paint(); setTimeout(function(){ var e = $("plpieces"); if(e) e.focus(); }, 30); };
   window.plZoneOk = function(z){ var e = $("pf-zone"); if(!e) return; e.value = z; plNewSave(); };
   window.plBulleType = function(inp){ LASTT = inp.value; LASTP = ""; document.querySelectorAll(".plpopt label").forEach(function(l){ l.classList.toggle("on", l.contains(inp)); }); var e = $("pf-zone"); if(e) e.focus(); };
   function zoneChips(){
@@ -1550,6 +1592,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     };
     LASTT = type; LASTP = x.produit;
     LASTZ = String(x.zone || "").split(/\s[—-]\s/)[0].trim(); LASTXY = [x.x, x.y, x.niv || 0]; BZ = ""; BTCHG = false; BLIBRE = false;
+    if(pl.pieces && LASTZ && pl.pieces.map(function(q){ return q.toLowerCase(); }).indexOf(LASTZ.toLowerCase()) < 0) pl.pieces = pl.pieces.concat([LASTZ]);
     pl.postes = (pl.postes || []).concat([x]);
     PENDING = null; SELID = x.id;
     if(sauve(pl)){
@@ -1613,7 +1656,8 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       }
       if(pl.niveaux.length){ pl.niveaux[NIV].fond = d; delete pl.sansplan; }
       else { pl.niveaux = [{nom: "Rez-de-chaussée", fond: d}]; NIV = 0; }
-      if(sauve(pl)){ if(!actifs(pl).length) ADD = true; paint(); remplirSel(); if(!ADD) tst("✓ Fond du plan remplacé — les postes restent en place."); }
+      var demandePieces = !actifs(pl).length && !pl.pieces;
+      if(sauve(pl)){ if(demandePieces){ PIECES = true; ADD = false; } else if(!actifs(pl).length) ADD = true; paint(); if(demandePieces) setTimeout(function(){ var e = $("plpieces"); if(e) e.focus(); }, 40); remplirSel(); if(demandePieces) tst("✓ Plan posé — nomme les pièces du site, puis pose les postes."); else if(!ADD) tst("✓ Fond du plan remplacé — les postes restent en place."); }
     };
     img.onerror = function(){ tst("Ce fichier n'est pas une image lisible — une photo ou un scan (JPG/PNG)."); };
     var rd = new FileReader();
