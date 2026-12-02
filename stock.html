@@ -631,6 +631,22 @@ table.sk-t{width:100%;border-collapse:separate;border-spacing:0;background:#fff;
 .mq{font:600 .84rem Inter,sans-serif;color:#3D434E}.mq.ok{color:#6B7280}.mq.r{color:#C0362C}.mq.n{font-size:.76rem;color:#8A90A0}
 .sk-lc.nw .nb{margin-top:12px}.sk-lc.nw .nb .skb{width:100%;padding:10px}
 .sk-lc.add{border-radius:16px;min-height:96px}
+.skav.big{width:52px;height:52px;font-size:1.3rem}.skav.big.dep{border-radius:14px}
+.skhead.fl .skh1{margin-bottom:0}.skhead.fl h1{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:1.35rem}
+.skhead.fl .act{display:flex;gap:8px;align-items:center}
+.skdd{position:relative}.skdd summary{list-style:none;cursor:pointer;padding:9px 14px}.skdd summary::-webkit-details-marker{display:none}
+.skdd>div{position:absolute;right:0;top:calc(100% + 6px);background:#fff;border:1px solid #E7E9EF;border-radius:12px;box-shadow:0 12px 30px -12px rgba(23,26,32,.3);padding:6px;min-width:210px;z-index:30}
+.skdd>div a{display:block;padding:9px 12px;border-radius:8px;font:700 .84rem Inter,sans-serif;color:#1E3350;cursor:pointer}.skdd>div a:hover{background:#F3F5F8}
+.sk-f2.fl .flc{padding:16px 20px}
+.flr{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #F0F1F4}
+.flr:last-child{border-bottom:0}.flr.z{opacity:.55}
+.flr .nm{flex:1;min-width:0;font:700 .92rem Inter,sans-serif;color:#16181D}.flr .nm small{display:block;font:600 .72rem Inter,sans-serif;color:#8A90A0}
+.flr .qq{min-width:54px;text-align:right;font:800 1.05rem Inter,sans-serif;color:#16181D;cursor:pointer;border-radius:8px;padding:4px 8px}.flr .qq:hover{background:#F3F5F8}
+.stp.go{cursor:pointer}
+.flabs{margin-top:8px}.flabs summary{cursor:pointer;font:700 .8rem Inter,sans-serif;color:#6B7280;padding:8px 0}
+@media(max-width:700px){.skhead.fl .act{flex-basis:100%}.skhead.fl .act .skb.o{flex:1}.skhead.fl .tt{flex:1 1 0}.skhead.fl .skav.big{width:44px;height:44px}}
+.sk.infiche > .skhead:not(.fl) .kpis,.sk.infiche > #sk-hist{display:none}
+.sk.infiche > .skhead:not(.fl) .skh1{margin-bottom:0}
 @media(max-width:700px){.skhead{padding:14px}.skh1{gap:10px}.skh1 .ic{width:42px;height:42px}.skh1 .tt{flex:1 1 calc(100% - 60px)}.skh1 h1{font-size:1.25rem}.skh1 .act{flex-basis:100%}.skh1 .act .skb{width:100%}}
 .kpi.k-red .kico svg{stroke:#C63B33}
 .kpi .num,.crumbs .cur{font-family:'Sora','Inter',system-ui,sans-serif}
@@ -1007,6 +1023,7 @@ function tagProd(p){ var D=deps(), c=S.cmd[p.id];
   if(w>0) return '<span class="st '+(w===2?"sr":"sy")+'">'+(w===2?"plus rien au dépôt":"bientôt fini")+'</span> <button class="skb o s" onclick="event.stopPropagation();skCommande(\''+dd.id+'\')">Commander</button>';
   return ""; }
 function paint(){
+  try{ document.querySelector(".sk").classList.toggle("infiche", !!lieu(TAB)); }catch(e){}
   var C=cams(), D=deps(), aCh=C.filter(function(c){return aCharger(c).length>0;});
   var nCmd=cons().filter(function(p){ return !S.cmd[p.id] && D.some(function(d){return etat(d.id,p.id)>0;}); }).length;
   var att=Object.keys(S.cmd).length, late=Object.keys(S.cmd).filter(retard).length;
@@ -1291,25 +1308,27 @@ function ficheLieu(l){ var C=l.t==="c", T=S.tour[l.id]||[], dep=C?(lieu(l.dep)||
   var pbM=M.filter(function(p){ return (S.mat[p.id]||{}).e>0||ctlE(p.id)===2; }).length;
   var nomC=court(l.nom).toLowerCase(), H=S.hist.filter(function(x){ var t=(x.t||"").toLowerCase(); return t.indexOf(l.nom.toLowerCase())>-1||(C&&(t.indexOf("rapport de "+nomC)>-1||(x.u||"").toLowerCase()===nomC)); }).slice(0,8);
   var etatTxt=manq.length?(C?'<span class="st sr">Il lui manque '+pl(manq.length,"article")+'</span>':'<span class="st sr">'+pl(manq.length,"article")+' à commander</span>'):(vide(l)?'<span class="st sy">Vide : à remplir</span>':'<span class="st sg">'+(C?"Prêt":"Rien à commander")+'</span>');
+  /* 02/12 (patron : « quand tu cliques sur un tech, refais un design épuré ») — 1 en-tête (qui, état, 1 bouton),
+     1 liste « Dans le camion » (ce qui manque en haut, les absents repliés), à droite seulement ce qui existe. */
+  var stc=manq.length?"o":vide(l)?"n":"g", stt=manq.length?(C?"Il manque "+manq.length+" article"+(manq.length>1?"s":""):manq.length+" à commander"):vide(l)?"Vide":(C?"Prêt":"OK");
   var h='<a href="#" class="sk-lk" style="display:inline-block;margin-bottom:10px" onclick="event.preventDefault();skTab(\'\')">‹ Tous les lieux</a>'+
-    '<div class="sk-fh'+(C?"":" dep")+'"><div class="t"><div><h2>'+ic(l)+esc(l.nom)+'</h2><div class="su">'+etatTxt+' <span>'+((S.brou||{})[l.id]?"Comptage en cours · ":"")+cptTxt(l.id)+(C&&dep?" · se charge à "+esc(dep.nom):"")+(S.dem[l.id]?' · <b style="color:#B42318">réassort demandé</b>':'')+'</span></div></div>'+
-      '<div class="ac">'+(manq.length?(C?(peut("move")?'<button class="skb o" onclick="skCharge(\''+l.id+'\')">Charger ce qui manque</button>':''):(peut("cmd")?'<button class="skb o" onclick="skCommande(\''+l.id+'\')">Commander ('+manq.length+')</button>':'')):'')+
-        (peut("corr")?'<button class="skb w" onclick="skAddIci(\''+l.id+'\')">+ Ajouter ici</button><button class="skb w" onclick="skCount(\''+l.id+'\')">Recompter</button>':'')+
-
-        (peut("gest")?'<button class="sk-ed" title="Renommer ou supprimer" aria-label="Modifier" onclick="skLieuEdit(\''+l.id+'\')">'+sv("pen")+'</button>':'')+'</div></div>'+
-      '<div class="ch"><div><small>Consommables</small><b>'+pl(ici.length,"article")+'</b><span>'+nf(unites)+' unité'+(unites>1?"s":"")+' au total</span></div>'+
-        (on("mat")?'<div><small>Matériel</small><b>'+M.length+'</b><span>'+(pbM?'<span class="sk-warn">'+pl(pbM,"problème")+'</span>':"tout va bien")+'</span></div>':'')+
-        (C?'<div><small>Demain</small><b>'+pl(T.length,"intervention")+'</b><span>'+(T.length?esc(T.slice(0,2).map(function(i){return i.c;}).join(", "))+(T.length>2?" + "+(T.length-2):""):"rien de prévu")+'</span></div>':'<div><small>Commandes en attente</small><b>'+Object.keys(S.cmd).filter(function(p){ return S.cmd[p].l===l.id; }).length+'</b><span>pour ce dépôt</span></div>')+
-        (on("prix")&&val>0?'<div><small>Valeur</small><b>'+eur(val)+'</b><span>HT, au prix d\'achat</span></div>':'')+'</div></div>';
-  h+='<div class="sk-f2"><div class="sk-card"><div class="sk-ft"><b>Consommables</b><span class="sk-hint">'+(P.length?"Cliquez sur une quantité pour la corriger":"")+'</span></div>'+
-    (P.length?'<table class="sk-t" style="border:0"><tr><th>ARTICLE</th><th class="n">QUANTITÉ</th><th class="n">'+(C?"IL LUI EN FAUT":"ALERTE SOUS")+'</th><th></th></tr>'+P.map(function(p){ var e=etat(l.id,p.id), n=q(l.id,p.id), b=C?bes(l.id,p.id):(p.seuil||0), c=!C&&S.cmd[p.id];
-        var tg=C?(e>0?(peut("move")?'<span class="st '+(e===2?"sr":"sy")+' sk-go" onclick="skChargeArt(\''+l.id+'\',\''+p.id+'\')">il en manque '+nf(b-n)+' ›</span>':'<span class="st '+(e===2?"sr":"sy")+'">il en manque '+nf(b-n)+'</span>'):''):(c?'<span class="'+(retard(p.id)?"sk-late":"sk-cmd")+'" style="cursor:pointer" onclick="skCmdEdit(\''+p.id+'\')">'+(retard(p.id)?"en retard · ":"")+nf(c.n)+' commandé'+(c.n>1?"s":"")+'</span>':(e>0?(peut("cmd")?'<span class="st '+(e===2?"sr":"sy")+' sk-go" onclick="skCmdArt(\''+l.id+'\',\''+p.id+'\')">'+(e===2?"plus rien":"bientôt fini")+' ›</span>':'<span class="st '+(e===2?"sr":"sy")+'">'+(e===2?"plus rien":"bientôt fini")+'</span>'):''));
-        return '<tr'+(n===0&&e<=0?' class="z"':'')+'><td><b>'+esc(p.nom)+'</b><small>'+esc([p.u||"",on("trace")?perTxt(p.id):""].filter(Boolean).join(" · "))+'</small></td><td class="n"><span class="sk-q" onclick="skCell(\''+l.id+'\',\''+p.id+'\')">'+dot(e)+nf(n)+'</span></td><td class="n">'+(b?nf(b):"–")+'</td><td style="text-align:right;white-space:nowrap">'+tg+'</td></tr>'; }).join("")+'</table>':'<div class="sk-hint" style="padding:10px 0">Aucun consommable dans votre liste. Ajoutez-en avec « + Ajouter ici ».</div>')+'</div>'+
+    '<section class="skhead fl"><div class="skh1">'+avatar(l).replace('class="skav','class="skav big')+'<div class="tt"><h1>'+esc(l.nom)+' <span class="stp '+stc+'">'+stt+'</span></h1><div class="sub">'+((S.brou||{})[l.id]?"Comptage en cours · ":"")+cptTxt(l.id)+(C&&dep?" · se charge à "+esc(dep.nom):"")+(on("prix")&&val>0?" · "+eur(val)+" HT":"")+(S.dem[l.id]?' · <b style="color:#B42318">réassort demandé</b>':'')+'</div></div>'+
+      '<div class="act">'+(manq.length?(C?(peut("move")?'<button class="skb o" onclick="skCharge(\''+l.id+'\')">Charger ce qui manque</button>':''):(peut("cmd")?'<button class="skb o" onclick="skCommande(\''+l.id+'\')">Commander ('+manq.length+')</button>':'')):'')+
+        (peut("corr")?'<button class="skb w" onclick="skAddIci(\''+l.id+'\')">+ Ajouter</button>':'')+
+        ((peut("corr")||peut("gest"))?'<details class="skdd"><summary class="skb w" title="Plus">⋯</summary><div>'+(peut("corr")?'<a onclick="skCount(\''+l.id+'\')">Recompter</a>':'')+(peut("gest")?'<a onclick="skLieuEdit(\''+l.id+'\')">Renommer ou supprimer</a>':'')+'</div></details>':'')+'</div></div></section>';
+  var vis2=P.filter(function(p){ return q(l.id,p.id)>0||etat(l.id,p.id)>0||(!C&&S.cmd[p.id]); }), abs=P.filter(function(p){ return vis2.indexOf(p)<0; });
+  var ligne=function(p){ var e=etat(l.id,p.id), n=q(l.id,p.id), b=C?bes(l.id,p.id):(p.seuil||0), c=!C&&S.cmd[p.id];
+    var tg=C?(e>0?'<span class="stp o'+(peut("move")?' go" onclick="skChargeArt(\''+l.id+'\',\''+p.id+'\')':'')+'">manque '+nf(b-n)+(peut("move")?' ›':'')+'</span>':'')
+      :(c?'<span class="stp n" style="cursor:pointer" onclick="skCmdEdit(\''+p.id+'\')">'+(retard(p.id)?"en retard · ":"")+nf(c.n)+' commandé'+(c.n>1?"s":"")+'</span>':(e>0?'<span class="stp '+(e===2?"r":"o")+(peut("cmd")?' go" onclick="skCmdArt(\''+l.id+'\',\''+p.id+'\')':'')+'">'+(e===2?"plus rien":"bientôt fini")+(peut("cmd")?' ›':'')+'</span>':''));
+    return '<div class="flr'+(n===0&&e<=0?" z":"")+'"><span class="nm">'+esc(p.nom)+'<small>'+esc([p.u||"",on("trace")?perTxt(p.id):""].filter(Boolean).join(" · "))+'</small></span>'+tg+'<span class="qq" title="Corriger" onclick="skCell(\''+l.id+'\',\''+p.id+'\')">'+nf(n)+'</span></div>'; };
+  h+='<div class="sk-f2 fl"><div class="sk-card flc"><div class="sk-ft"><b>'+(C?"Dans le camion":"Au dépôt")+'</b><span class="sk-hint">touchez un chiffre pour le corriger</span></div>'+
+    (vis2.length?vis2.map(ligne).join(""):'<div class="sk-hint" style="padding:10px 0">Rien pour l\'instant.</div>')+
+    (abs.length?'<details class="flabs"><summary>'+pl(abs.length,"article")+' absent'+(abs.length>1?"s":"")+' ici</summary>'+abs.map(ligne).join("")+'</details>':'')+'</div>'+
     '<div class="col">'+
-      (on("mat")?'<div class="sk-card"><div class="sk-ft"><b>Matériel</b><span class="sk-hint">'+M.length+'</span></div>'+(M.length?M.map(function(p){ return '<div class="sk-mr" style="grid-template-columns:1fr auto" onclick="skMat(\''+p.id+'\')"><span class="nm"><b>'+esc(p.nom)+'</b>'+matSub(p.id)+'</span>'+matTag(p.id)+'</div>'; }).join(""):'<div class="sk-hint" style="padding:8px 0">Aucun matériel ici.'+(peut("corr")?' <a href="#" class="sk-lk" onclick="event.preventDefault();skAddIci(\''+l.id+'\',\'m\')">Ajouter un matériel</a>':'')+'</div>')+'</div>':'')+
-      (C?'<div class="sk-card"><div class="sk-ft"><b>Interventions de demain</b><span class="sk-hint">'+T.length+'</span></div>'+(T.length?T.map(function(i){ var k=conso(i), a=Object.keys(k).filter(prod).map(function(p){ return nf(k[p])+" × "+prod(p).nom; }); return '<div class="sk-ir"><b>'+esc(i.c)+'</b><small>'+esc(i.t||"")+(a.length?" · "+esc(a.join(", ")):"")+'</small></div>'; }).join(""):'<div class="sk-hint" style="padding:8px 0">Rien de prévu. Dans le logiciel final, elles viendront de l\'agenda.</div>')+'</div>':
-         '<div class="sk-card"><div class="sk-ft"><b>Véhicules qui se chargent ici</b><span class="sk-hint">'+cams().filter(function(c){return c.dep===l.id;}).length+'</span></div>'+(cams().filter(function(c){return c.dep===l.id;}).map(function(c){ var m=aCharger(c); return '<div class="sk-mr" style="grid-template-columns:1fr auto" onclick="skTab(\''+c.id+'\')"><span class="nm"><b>'+esc(c.nom)+'</b></span>'+(m.length?'<span class="st sr">il lui manque '+m.length+'</span>':(vide(c)?'<span class="st sy">vide</span>':'<span class="st sg">prêt</span>'))+'</div>'; }).join("")||'<div class="sk-hint" style="padding:8px 0">Aucun véhicule rattaché.</div>')+'</div>')+
-      '<div class="sk-card"><div class="sk-ft"><b>Derniers mouvements ici</b>'+(S.hist.length?'<a href="#" class="sk-lk" onclick="event.preventDefault();skHist()">Tout l\'historique</a>':'')+'</div>'+(H.length?H.map(function(x){ return '<div class="sk-ir"><b style="font-weight:600">'+esc(x.t.length>110?x.t.slice(0,107)+"…":x.t)+'</b><small>'+(x.u?esc(x.u)+" · ":"")+fr(x.d)+'</small></div>'; }).join(""):'<div class="sk-hint" style="padding:8px 0">Rien pour l\'instant.</div>')+'</div>'+
+      (on("mat")&&M.length?'<div class="sk-card"><div class="sk-ft"><b>Matériel</b></div>'+M.map(function(p){ return '<div class="sk-mr" style="grid-template-columns:1fr auto" onclick="skMat(\''+p.id+'\')"><span class="nm"><b>'+esc(p.nom)+'</b>'+matSub(p.id)+'</span>'+matTag(p.id)+'</div>'; }).join("")+'</div>':'')+
+      (C&&T.length?'<div class="sk-card"><div class="sk-ft"><b>Demain</b></div>'+T.map(function(i){ var k=conso(i), a=Object.keys(k).filter(prod).map(function(p){ return nf(k[p])+" × "+prod(p).nom; }); return '<div class="sk-ir"><b>'+esc(i.c)+'</b><small>'+esc(i.t||"")+(a.length?" · "+esc(a.join(", ")):"")+'</small></div>'; }).join("")+'</div>':'')+
+      (!C&&cams().filter(function(c){return c.dep===l.id;}).length?'<div class="sk-card"><div class="sk-ft"><b>Camions</b></div>'+cams().filter(function(c){return c.dep===l.id;}).map(function(c){ var m=aCharger(c); return '<div class="sk-mr" style="grid-template-columns:auto 1fr auto;gap:10px;align-items:center" onclick="skTab(\''+c.id+'\')">'+avatar(c)+'<span class="nm"><b>'+esc(court(c.nom))+'</b></span>'+(m.length?'<span class="stp o">'+m.length+' à charger</span>':(vide(c)?'<span class="stp n">vide</span>':'<span class="stp g">prêt</span>'))+'</div>'; }).join("")+'</div>':'')+
+      '<div class="sk-card"><div class="sk-ft"><b>Derniers mouvements</b>'+(S.hist.length?'<a href="#" class="sk-lk" onclick="event.preventDefault();skHist()">Tout voir</a>':'')+'</div>'+(H.length?H.slice(0,4).map(function(x){ return '<div class="sk-ir"><b style="font-weight:600">'+esc(x.t.length>90?x.t.slice(0,87)+"…":x.t)+'</b><small>'+(x.u?esc(x.u)+" · ":"")+fr(x.d)+'</small></div>'; }).join(""):'<div class="sk-hint" style="padding:8px 0">Rien pour l\'instant.</div>')+'</div>'+
     '</div></div>';
   return h; }
 window.skExp=function(id){ EXP[id]=!EXP[id]; paint(); };
