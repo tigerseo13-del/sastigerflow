@@ -2315,11 +2315,11 @@ function rpassage(){
   const col = z => z.statut === "alerte" ? "#DC2626" : z.statut === "conso" ? "#E8930C" : z.statut === "div" ? "#2453C6" : "#1B8A46";
   const strip = act.map(z => `<button type="button" class="psgch${z.id === window.PSGID ? " cur" : ""}${z.releve === auj ? " ok" : ""}" style="--c:${col(z)}" onclick="window.PSGID='${z.id}';rpassage()">${e2(z.nom || z.id.split("-")[1])}${z.releve === auj ? "<i>✓</i>" : ""}</button>`).join("");
   const rest = act.filter(z => z.releve !== auj && z.statut !== "alerte" && z.id !== window.PSGID).length;
-  const TY = {pa: "Appât", div: "DEIV", eko: "Ekomille", mec: "Piège", mon: "Monitoring"};
+  const TY = {pa: "Poste d'appâtage", div: "DEIV", eko: "Ekomille", mec: "Piège", mon: "Monitoring"};
   const corps = !p
     ? `<div class="psgfin"><div class="psgok">✓</div><b>Tous les postes sont relevés</b><small>${nf} / ${act.length} postes · le bureau voit déjà tout</small><button type="button" class="bo" onclick="pbPassFin()">Terminer le passage</button></div>`
     : `<div class="psgcard">
-        <div class="psghd"><span class="psgnum" style="background:${col(p)}">${e2(p.nom || p.id.split("-")[1])}</span><div class="psgid"><b>Poste ${e2(p.nom || p.id.split("-")[1])} · ${TY[p.type || "pa"] || "Poste"}</b><small>${e2(p.zone || "")}${p.produit ? " · " + e2(p.produit) : ""}</small></div><button type="button" class="psgcam" onclick="pbPhoto('${p.id}')" aria-label="Photo du poste">📷</button></div>
+        <div class="psghd"><span class="psgnum" style="background:${col(p)}">${e2(p.nom || p.id.split("-")[1])}</span><div class="psgid"><b>${(p.type || "pa") === "pa" ? "Poste d'appâtage " + e2(p.nom || p.id.split("-")[1]) : "Poste " + e2(p.nom || p.id.split("-")[1]) + " · " + (TY[p.type] || "")}</b><small>${e2(p.zone || "")}${p.produit ? " · " + e2(p.produit) : ""}</small></div><button type="button" class="psgcam" onclick="pbPhoto('${p.id}')" aria-label="Photo du poste">📷</button></div>
         ${p.releve === auj ? `<div class="psgdeja">✓ Déjà relevé aujourd'hui — tu peux le corriger.</div>` : ""}
         ${pbActs(p)}
         ${(function(){ const h = (p.hist || []).filter(x => !/^Photo/.test(x[1] || "")).slice(0, 3); return h.length ? `<details class="psghist"><summary>Derniers relevés</summary>${h.map(x => `<div><i>${e2(x[0])}</i>${e2(x[1])}</div>`).join("")}</details>` : ""; })()}
@@ -4067,15 +4067,15 @@ function rpose(){
   const act = (P.postes || []).filter(z => !z.retire), Z = window.PZ;
   const col = z => z.statut === "alerte" ? "#DC2626" : z.statut === "conso" ? "#E8930C" : z.statut === "div" ? "#2453C6" : "#1B8A46";
   const dots = act.filter(z => (z.niv || 0) === PBNIV).map(z => `<span class="psdot" data-id="${e2(z.id)}" style="left:${z.x * 100}%;top:${z.y * 100}%;background:${col(z)}">${e2(z.nom || z.id.split("-")[1])}</span>`).join("");
-  const TYC = [["pa", "🐀 Appât"], ["eko", "🪤 Ekomille"], ["div", "💡 DEIV"], ["mec", "🪤 Piège"], ["mon", "📊 Monitoring"]];
+  const TYC = [["pa", "🐀 Poste d'appâtage"], ["eko", "🪤 Ekomille"], ["div", "💡 DEIV"], ["mec", "🪤 Piège"], ["mon", "📊 Monitoring"]];
   const zones = poseZones(P);
   const carte = !Z ? `<div class="pshint">👆 Touche le plan à l'endroit exact du poste</div>`
     : `<div class="pscard" id="pscard"><b class="pst">Poste ${act.length + 1}</b>
       <div class="psl">Type</div><div class="pschips">${TYC.map(t => `<a class="${window.PZT === t[0] ? "on" : ""}" onclick="window.PZT='${t[0]}';rpose()">${t[1]}</a>`).join("")}</div>
       <div class="psl">Pièce</div><div class="pschips">${zones.map(z => `<a class="${Z.z === z ? "on" : ""}" onclick="window.PZ.z=this.dataset.z;window.PZ.autre=0;rpose()" data-z="${e2(z)}">${e2(z)}</a>`).join("")}<a class="${Z.autre ? "on" : ""}" onclick="window.PZ.autre=1;window.PZ.z='';rpose();setTimeout(function(){var i=document.getElementById('psz');if(i)i.focus()},50)">+ autre</a></div>
-      ${Z.autre ? `<input type="text" id="psz" class="psin" placeholder="Nom de la pièce (ex. Cave)" oninput="window.PZ.z=this.value;var b=document.getElementById('psok');if(b)b.textContent='✓ Poser · ${e2((TYC.find(t => t[0] === window.PZT) || TYC[0])[1].replace(/^\S+\s/, ""))}'+(this.value?' · '+this.value:'')">` : ""}
+      ${Z.autre ? `<input type="text" id="psz" class="psin" placeholder="Nom de la pièce (ex. Cave)" oninput="window.PZ.z=this.value;var b=document.getElementById('psok');if(b)b.textContent=b.dataset.base+(this.value?' · '+this.value:'')">` : ""}
       <details class="psnum"${Z.nom ? " open" : ""}><summary>N° déjà sur l'étiquette ? <i>(optionnel)</i></summary><input type="text" id="psnom" class="psin" placeholder="ex. R3, S12" value="${e2(Z.nom || "")}" oninput="window.PZ.nom=this.value"></details>
-      <button type="button" class="bo psok" id="psok" onclick="pbPoseSave()">✓ Poser · ${e2((TYC.find(t => t[0] === window.PZT) || TYC[0])[1].replace(/^\S+\s/, ""))}${Z.z ? " · " + e2(Z.z) : ""}</button>
+      <button type="button" class="bo psok" id="psok" data-base="✓ Poser · ${e2((TYC.find(t => t[0] === window.PZT) || TYC[0])[1].replace(/^\S+\s/, ""))}" onclick="pbPoseSave()">✓ Poser · ${e2((TYC.find(t => t[0] === window.PZT) || TYC[0])[1].replace(/^\S+\s/, ""))}${Z.z ? " · " + e2(Z.z) : ""}</button>
       <a class="psann" onclick="window.PZ=null;rpose()">Annuler</a></div>`;
   el.innerHTML = `<div class="dhead"><button class="tico" onclick="pbPoseFin()"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><div class="dtt"><b>Poser les postes</b><small>${e2(m.client)}</small></div><span class="psn">${act.length} posé${act.length > 1 ? "s" : ""}</span></div>
     ${nivx.length > 1 ? `<div class="pbnivs">${nivx.map((n2, i2) => `<button class="pbnv${i2 === PBNIV ? " on" : ""}" onclick="PBNIV=${i2};window.PZ=null;rpose()">${e2(n2.nom || ("Niveau " + (i2 + 1)))}</button>`).join("")}</div>` : ""}

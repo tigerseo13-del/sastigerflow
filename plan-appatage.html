@@ -434,6 +434,11 @@ ul{list-style:none}
 .rb2alt{display:flex;justify-content:center;gap:20px;margin-top:9px}.rb2alt a{font:700 .8rem Inter,sans-serif;color:var(--ink-2);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .rb2done{display:flex;align-items:center;gap:10px;margin-top:14px;background:#ECFDF5;border:1.5px solid #A7E3C3;border-radius:12px;padding:10px 12px;font-size:.8rem;font-weight:600;color:#047857}
 .rb2done a{margin-left:auto;color:#047857;font-weight:800;text-decoration:underline;cursor:pointer}
+.pltrow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.pltrow a{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;font:700 .8rem Inter,sans-serif;color:var(--ink-2);background:#fff;cursor:pointer;white-space:nowrap}
+.pltrow a i{font-style:normal;font-size:.95rem}
+.pltrow a.on{border-color:#1E3350;background:#EEF1F6;color:#1E3350}
+.pltrow a.more{padding:6px 11px;color:var(--muted)}
 /* fiche simplifiée */
 .fdots{position:relative;flex:none}
 .fdb{font-size:1rem!important;line-height:1;padding:5px 10px!important}
@@ -1543,7 +1548,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
         + relB2(x);
     }
     return '<div class="d-head"><span class="d-num" style="background:' + (x.retire ? "#9AA0AC" : HEX2[x.statut]) + '">' + esc(numDe(x)) + '</span>'
-      + '<div style="flex:1;min-width:0"><b title="' + esc(x.id) + ' — ' + esc(TYPL[x.type || "pa"]) + '">Poste ' + esc(numDe(x)) + ' · ' + esc(TYCO[x.type || "pa"]) + '</b><small>' + esc(x.zone || "emplacement à préciser") + ' <span class="st-badge ' + stCls(x) + '" style="margin-left:4px">' + esc(stLbl(x)) + '</span>' + ((x.type === "pa" || !x.type) ? (toxDe(x) ? '<span class="toxb" title="Appât toxique">\u2620</span>' : '<span class="toxb n">Non toxique</span>') : "") + '</small></div>'
+      + '<div style="flex:1;min-width:0"><b title="' + esc(x.id) + ' — ' + esc(TYPL[x.type || "pa"]) + '">' + ((x.type === "pa" || !x.type) ? "Poste d'appâtage " + esc(numDe(x)) : 'Poste ' + esc(numDe(x)) + ' · ' + esc(TYCO[x.type])) + '</b><small>' + esc(x.zone || "emplacement à préciser") + ' <span class="st-badge ' + stCls(x) + '" style="margin-left:4px">' + esc(stLbl(x)) + '</span>' + ((x.type === "pa" || !x.type) ? (toxDe(x) ? '<span class="toxb" title="Appât toxique">\u2620</span>' : '<span class="toxb n">Non toxique</span>') : "") + '</small></div>'
       + ((x.retire || RELEV || EDIT) ? "" : '<span class="fdots"><button class="plcorr fdb" onclick="event.stopPropagation();var m=this.nextSibling;m.hidden=!m.hidden" title="Corriger, photo, déplacer, retirer">\u22ef</button><span class="fmenu"' + (ARMSUP ? "" : " hidden") + ' onclick="event.stopPropagation()">'
         + '<a onclick="plEdit()">\u270E Corriger la fiche</a><a onclick="plPhotoBtn()">\ud83d\udcf7 Ajouter une photo</a><a onclick="plMove()">\u2194 Déplacer sur le plan</a>'
         + ((x.type === "div" || x.statut === "alerte") ? "" : '<a onclick="plAlerte()">\u26a0 Marquer à remplacer</a>')
@@ -1645,7 +1650,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
      du poste d'avant et la pièce la plus probable : le plus souvent, UN clic sur « Poser ».
      « Changer » ouvre les grosses icônes ; « + autre » ouvre la saisie libre. */
   var TYIC = {pa:"🐀", div:"💡", eko:"🪤", mec:"🪳", mon:"📊"};
-  var TYCO = {pa:"Appât", div:"DEIV", eko:"Ekomille", mec:"Piège", mon:"Monitoring"};
+  var TYCO = {pa:"Poste d'appâtage", div:"DEIV", eko:"Ekomille", mec:"Piège", mon:"Monitoring"};
   /* 02/12 (patron : « fais tout ») — CATALOGUE PRODUITS : l'AMM, la matière active et la
      fiche de sécurité suivent le produit choisi — le tech ne tape jamais rien.
      (valeurs d'EXEMPLE dans la maquette : l'entreprise renseigne les siennes) */
@@ -1689,13 +1694,14 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     var h = '<div class="plpop c' + (gauche ? " g" : "") + (haut ? " h" : "") + '" style="left:' + (PENDING.x * 100) + '%;top:' + (PENDING.y * 100) + '%" onclick="event.stopPropagation()">'
       + '<b>Poste n° ' + num + '</b>'
       + '<input type="radio" name="pf-t" value="' + LASTT + '" checked hidden>';
-    if(BTCHG){
-      h += '<div class="pltlab">QUEL POSTE ?</div><div class="pltgrid">'
-        + ["pa", "div", "eko", "mec", "mon"].map(function(k){ return '<a class="' + (k === LASTT ? "on" : "") + '" onclick="plBType(\'' + k + '\')"><i>' + TYIC[k] + '</i>' + TYCO[k] + '</a>'; }).join("")
-        + '</div>';
-    } else {
-      h += '<div class="pltsum"><i>' + TYIC[LASTT] + '</i><span><b>' + TYCO[LASTT] + '</b><small>' + (dejaPose ? "comme le poste précédent" : "type par défaut") + '</small></span><a onclick="plBChg()">Changer</a></div>';
-    }
+    /* 02/12 (patron : « fais le 3 ») — UNE ligne de pastilles : le type d'avant déjà choisi,
+       changer = 1 clic ; Piège et Monitoring (rares) derrière « ⋯ ». La bulle reste petite. */
+    var princ = ["pa", "div", "eko"], rares = ["mec", "mon"];
+    var vis = princ.concat(BTCHG || rares.indexOf(LASTT) > -1 ? rares : []);
+    h += '<div class="pltlab">QUEL POSTE ?</div><div class="pltrow">'
+      + vis.map(function(k){ return '<a class="' + (k === LASTT ? "on" : "") + '" onclick="plBType(\'' + k + '\')"><i>' + TYIC[k] + '</i>' + TYCO[k] + '</a>'; }).join("")
+      + (vis.length < 5 ? '<a class="more" onclick="plBChg()" title="Piège, Monitoring">\u22ef</a>' : "")
+      + '</div>';
     h += '<div class="pltlab">OÙ ?' + (BZLU && BZ ? '<span class="pldet">· lu sur le plan</span>' : "") + '</div><div class="plzchips">'
       + zs.map(function(z){ return '<span class="' + (!BLIBRE && z === BZ ? "on" : "") + '" onclick="plBZone(this.textContent)">' + esc(z) + '</span>'; }).join("")
       + '<span class="' + (BLIBRE ? "on" : "") + '" onclick="plBLibre()">+ autre</span></div>';
@@ -1707,7 +1713,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     return h;
   }
   window.plBChg = function(){ BTCHG = true; paint(); };
-  window.plBType = function(k){ LASTT = k; LASTP = ""; BTCHG = false; paint(); };
+  window.plBType = function(k){ LASTT = k; LASTP = ""; paint(); };
   window.plBZone = function(z){ BZ = z; BLIBRE = false; BZLU = false; paint(); var b = $("plposer"); if(b) b.focus(); };
   window.plBLibre = function(){ BLIBRE = true; BZ = ""; paint(); };
   window.plBLibreTape = function(v){ BZ = v; var b = $("plposer"); if(b){ b.classList.toggle("off", !v.trim()); b.textContent = v.trim() ? "✓ Poser · " + TYCO[LASTT] + ", " + v.trim() : "Choisis la pièce ↑"; } };
