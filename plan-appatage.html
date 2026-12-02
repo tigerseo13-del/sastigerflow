@@ -280,6 +280,22 @@ ul{list-style:none}
 .plzchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .plzchips span{padding:5px 10px;border-radius:20px;background:#EAF0F7;color:#1E3350;font-size:.74rem;font-weight:700;cursor:pointer}
 .plzchips span:hover{background:#DCE6F2}
+.plpop.c{width:290px}
+.plpop .pltlab{font-size:.66rem;font-weight:800;letter-spacing:.06em;color:var(--muted);margin:10px 0 6px}
+.pltsum{display:flex;align-items:center;gap:10px;background:#F6F7F9;border-radius:12px;padding:9px 11px}
+.pltsum i{font-style:normal;font-size:1.25rem}.pltsum span{flex:1;min-width:0}.pltsum b{display:block;font-size:.86rem;color:var(--ink)}
+.pltsum small{font-size:.7rem;color:var(--muted)}.pltsum a{color:var(--orange);font-weight:800;font-size:.76rem;cursor:pointer}
+.pltgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pltgrid a{border:1.5px solid var(--line);border-radius:12px;padding:8px 2px;text-align:center;font-size:.72rem;font-weight:700;cursor:pointer;color:var(--ink)}
+.pltgrid a i{display:block;font-style:normal;font-size:1.25rem;margin-bottom:2px}
+.pltgrid a.on{border-color:#16A34A;background:#EAF8F0;color:#0F6B3F}.pltgrid a:hover{border-color:#94A3B8}
+.plpop .plzchips{margin:0}
+.plpop .plzchips span{background:#EEF1F5;padding:7px 11px;font-size:.78rem}
+.plpop .plzchips span.on{background:#1E3350;color:#fff}
+.plpop .plpopl{margin-top:8px}
+.plposer{display:block;width:100%;margin-top:12px;border:0;border-radius:11px;background:var(--orange);color:#fff;font:800 .86rem Inter,sans-serif;padding:11px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plposer:focus-visible{outline:3px solid #FFD2BC}
+.plposer.off{background:#EEF1F5;color:#6B7280}
 .plsteps{padding:8px 4px}.plsteps h4{margin:0 0 14px;font-size:1rem;color:#1E3350}
 .plsteps div{display:flex;gap:12px;align-items:flex-start;padding:10px 0;font-size:.86rem;color:var(--ink-2)}
 .plsteps div i{width:26px;height:26px;border-radius:50%;background:#EAF0F7;color:#1E3350;display:grid;place-items:center;font-weight:800;font-style:normal;font-size:.8rem;flex:none}
@@ -1019,7 +1035,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
         if(a1.bottom > b1.bottom - 8) dy = b1.bottom - 8 - a1.bottom; if(a1.top + dy < b1.top + 8) dy = b1.top + 8 - a1.top;
         if(a1.right > b1.right - 8) dx = b1.right - 8 - a1.right; if(a1.left + dx < b1.left + 8) dx = b1.left + 8 - a1.left;
         if(dx || dy){ pp.style.marginLeft = dx + "px"; pp.style.marginTop = dy + "px"; } } }
-    if(PENDING && BULLE()){ var zb = $("pf-zone"); if(zb){ try{ zb.focus({preventScroll: true}); }catch(e){ zb.focus(); } zb.onkeydown = function(ev){ if(ev.key === "Enter"){ ev.preventDefault(); plNewSave(); } if(ev.key === "Escape"){ plNewAnnule(); } }; } }
+    if(PENDING && BULLE()){ var pb = $("plposer"); if(pb && !BLIBRE){ try{ pb.focus({preventScroll: true}); }catch(e){} pb.onkeydown = function(ev){ if(ev.key === "Escape") plNewAnnule(); }; } var zb = BLIBRE ? $("pf-zone") : null; if(zb){ try{ zb.focus({preventScroll: true}); }catch(e){ zb.focus(); } zb.onkeydown = function(ev){ if(ev.key === "Enter"){ ev.preventDefault(); plNewSave(); } if(ev.key === "Escape"){ plNewAnnule(); } }; } }
     var ligneDe = function(x){
       var td = tdnDe(x);
       return '<tr' + (x.retire ? ' class="retrow"' : '') + ' onclick="plSelNiv(\'' + esc(x.id) + '\',' + (x.niv || 0) + ')"><td><span class="num" style="background:' + (x.retire ? "#9AA0AC" : HEX2[x.statut]) + '">' + esc(numDe(x)) + '</span></td>'
@@ -1206,16 +1222,46 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
   /* 25/11 (patron : « c'est compliqué, c'est chiant ») — plus d'étapes ni de fiche à droite :
      un clic sur le plan, une petite bulle à côté du rond demande OÙ, un clic sur une pastille et c'est posé. */
   function BULLE(){ return !window.matchMedia("(max-width:980px)").matches; }
+  /* 02/12 (patron : « le C est mieux », design C + look du B) — la bulle reprend le type
+     du poste d'avant et la pièce la plus probable : le plus souvent, UN clic sur « Poser ».
+     « Changer » ouvre les grosses icônes ; « + autre » ouvre la saisie libre. */
+  var TYIC = {pa:"🐀", div:"💡", eko:"🪤", mec:"🪳", mon:"📊"};
+  var TYCO = {pa:"Appât", div:"DEIV", eko:"Ekomille", mec:"Piège", mon:"Monitoring"};
+  var BZ = "", BTCHG = false, BLIBRE = false, LASTZ = "", LASTXY = null;
   function bulleHTML(){
     var gauche = PENDING.x > .55, haut = PENDING.y > .5;
-    var t = function(v, lbl){ return '<label class="' + (LASTT === v ? "on" : "") + '"><input type="radio" name="pf-t" value="' + v + '"' + (LASTT === v ? " checked" : "") + ' onchange="plBulleType(this)">' + lbl + '</label>'; };
-    return '<div class="plpop' + (gauche ? " g" : "") + (haut ? " h" : "") + '" style="left:' + (PENDING.x * 100) + '%;top:' + (PENDING.y * 100) + '%" onclick="event.stopPropagation()">'
-      + '<b>Où est ce poste ?</b>'
-      + '<div class="plzchips">' + zoneListe().map(function(z){ return '<span onclick="plZoneOk(this.textContent)">' + esc(z) + '</span>'; }).join("") + '</div>'
-      + '<div class="plpopl"><input type="text" id="pf-zone" placeholder="ou écris : Cuisine, sous l\'évier…"><button class="ok" onclick="plNewSave()">OK</button></div>'
-      + '<div class="plpopt">' + t("pa", "Appât") + t("div", "DEIV") + t("eko", "Ekomille") + t("mec", "Piège") + t("mon", "Monitoring") + '</div>'
-      + '<a class="plpopx" onclick="plNewAnnule()" title="Annuler">\u00d7</a></div>';
+    var pl = cur(), num = ((pl && pl.seq) || 0) + 1;
+    var zs = zoneListe();
+    /* la pièce n'est pré-choisie que si on clique PRÈS du poste d'avant (même pièce probable) ;
+       sinon rien n'est choisi : on ne propose jamais « Réserve » pour un poste posé dans l'épicerie. */
+    if(!BZ && !BLIBRE && LASTZ && LASTXY && Math.abs(PENDING.x - LASTXY[0]) < .14 && Math.abs(PENDING.y - LASTXY[1]) < .18 && (PENDING.niv || 0) === LASTXY[2]) BZ = LASTZ;
+    if(LASTZ && zs.indexOf(LASTZ) > 0){ zs.splice(zs.indexOf(LASTZ), 1); zs.unshift(LASTZ); }
+    var dejaPose = actifs(pl).length > 0;
+    var h = '<div class="plpop c' + (gauche ? " g" : "") + (haut ? " h" : "") + '" style="left:' + (PENDING.x * 100) + '%;top:' + (PENDING.y * 100) + '%" onclick="event.stopPropagation()">'
+      + '<b>Poste n° ' + num + '</b>'
+      + '<input type="radio" name="pf-t" value="' + LASTT + '" checked hidden>';
+    if(BTCHG){
+      h += '<div class="pltlab">QUEL POSTE ?</div><div class="pltgrid">'
+        + ["pa", "div", "eko", "mec", "mon"].map(function(k){ return '<a class="' + (k === LASTT ? "on" : "") + '" onclick="plBType(\'' + k + '\')"><i>' + TYIC[k] + '</i>' + TYCO[k] + '</a>'; }).join("")
+        + '</div>';
+    } else {
+      h += '<div class="pltsum"><i>' + TYIC[LASTT] + '</i><span><b>' + TYCO[LASTT] + '</b><small>' + (dejaPose ? "comme le poste précédent" : "type par défaut") + '</small></span><a onclick="plBChg()">Changer</a></div>';
+    }
+    h += '<div class="pltlab">OÙ ?</div><div class="plzchips">'
+      + zs.map(function(z){ return '<span class="' + (!BLIBRE && z === BZ ? "on" : "") + '" onclick="plBZone(this.textContent)">' + esc(z) + '</span>'; }).join("")
+      + '<span class="' + (BLIBRE ? "on" : "") + '" onclick="plBLibre()">+ autre</span></div>';
+    if(BLIBRE) h += '<div class="plpopl"><input type="text" id="pf-zone" placeholder="ex. : Cuisine, sous l\'évier" value="' + esc(BZ) + '" oninput="plBLibreTape(this.value)"></div>';
+    else h += '<input type="hidden" id="pf-zone" value="' + esc(BZ) + '">';
+    h += BZ ? '<button class="plposer" id="plposer" onclick="plNewSave()">✓ Poser · ' + TYCO[LASTT] + ", " + esc(BZ) + '</button>'
+            : '<button class="plposer off" id="plposer" onclick="plNewSave()">Choisis la pièce ↑</button>'
+      + '<a class="plpopx" onclick="plNewAnnule()" title="Annuler">×</a></div>';
+    return h;
   }
+  window.plBChg = function(){ BTCHG = true; paint(); };
+  window.plBType = function(k){ LASTT = k; LASTP = ""; BTCHG = false; paint(); };
+  window.plBZone = function(z){ BZ = z; BLIBRE = false; paint(); var b = $("plposer"); if(b) b.focus(); };
+  window.plBLibre = function(){ BLIBRE = true; BZ = ""; paint(); };
+  window.plBLibreTape = function(v){ BZ = v; var b = $("plposer"); if(b){ b.classList.toggle("off", !v.trim()); b.textContent = v.trim() ? "✓ Poser · " + TYCO[LASTT] + ", " + v.trim() : "Choisis la pièce ↑"; } };
   function zoneListe(){
     var vus = {}, out = [];
     actifs(cur()).forEach(function(x){ var z = String(x.zone || "").split(/\s[—-]\s/)[0].trim(); if(z && !vus[z.toLowerCase()]){ vus[z.toLowerCase()] = 1; out.push(z); } });
@@ -1487,7 +1533,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     x.hist = [[aujFR(), "Poste remis en service"]].concat(x.hist || []);
     if(sauve(pl)){ paint(); tst("Poste " + (x.nom || x.id) + " remis en service."); }
   };
-  window.plNewAnnule = function(){ PENDING = null; ADD = true; paint(); };
+  window.plNewAnnule = function(){ PENDING = null; ADD = true; BTCHG = false; BLIBRE = false; BZ = ""; paint(); };
   window.plNewSave = function(){
     var pl = cur(); if(!pl || !PENDING) return;
     var type = (document.querySelector('input[name="pf-t"]:checked') || {value: "pa"}).value;
@@ -1503,6 +1549,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       hist: [[aujFR(), "Poste installé"]]
     };
     LASTT = type; LASTP = x.produit;
+    LASTZ = String(x.zone || "").split(/\s[—-]\s/)[0].trim(); LASTXY = [x.x, x.y, x.niv || 0]; BZ = ""; BTCHG = false; BLIBRE = false;
     pl.postes = (pl.postes || []).concat([x]);
     PENDING = null; SELID = x.id;
     if(sauve(pl)){
