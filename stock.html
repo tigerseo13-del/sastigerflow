@@ -972,6 +972,8 @@ td.flsh{animation:skfl 2.4s ease-out}td.flsh .sk-q{color:#1B8A46}.flr .qq.flsh,.
 .skmr .nm b{display:block;font:700 .92rem Inter,sans-serif;color:#16181D}.skmr .tg{display:block;margin-top:5px}.skmr .t{font:800 1.1rem Inter,sans-serif;color:#16181D}
 .skmr .dl{margin-top:10px;border-top:1px solid #F0F1F4;padding-top:6px}.skmr .dl>div{display:flex;justify-content:space-between;align-items:center;padding:8px 6px;border-radius:8px;font:600 .86rem Inter,sans-serif;color:#3D434E}
 .skmr .dl>div span{display:flex;align-items:center;gap:6px}.skmr .dl>div.bad{color:#C0362C;background:#FDF1EF}.skmr .dl>div.low{color:#C4500F;background:#FFF6EE}.skmr .dl a{display:inline-block;margin-top:8px;font-size:.82rem}
+.sktb{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap}.sktb .sk-f{flex:1 1 420px;margin:0}.sktb .r{display:flex;gap:8px;flex:none;margin-left:auto}
+.sktb .skb.s{padding:9px 14px;font-size:.84rem}
 </style>
 </head>
 <body>
@@ -1220,20 +1222,19 @@ function paint(){
   if(OU.trim()&&!lieu(TAB)){ h+=ouHTML(1); }
   else if(TAB==="f"){ h+=afactHTML(); }
   else if(TAB==="v"){ h+=cartes(); }
-  else if(TAB==="m"){ h+=matCard()||'<div class="sk-card skvide"><b>Aucun matériel</b><span>Échelle, pulvérisateur, caméra… ajoutez-les pour savoir où ils sont.</span><button class="skb o" onclick="skProd()">+ Ajouter un matériel</button></div>'; }
+  else if(TAB==="m"){ h+=(mats().length?'<div class="sktb"><span class="sk-hint">Outils et machines : on suit où ils sont et s\'ils marchent. Cliquez sur un matériel pour le déplacer ou signaler une panne.</span><span class="r"><button class="skb o s" onclick="skProdK(\'m\')">+ Matériel</button></span></div>':'')+matCard()||'<div class="sk-card skvide"><b>Aucun matériel</b><span>Échelle, pulvérisateur, caméra… ajoutez-les pour savoir où ils sont.</span><button class="skb o" onclick="skProd()">+ Ajouter un matériel</button></div>'; }
   else if(TAB==="h"){ h+='<div class="sk-card flc">'+(S.hist.length?S.hist.slice(0,40).map(function(x){ return '<div class="flr"><span class="nm" style="font-weight:600">'+esc(x.t)+'</span><span class="sk-hint" style="white-space:nowrap">'+(x.u?esc(x.u)+" · ":"")+fr(x.d)+'</span></div>'; }).join("")+(S.hist.length>40?'<div style="padding-top:12px"><a href="#" class="sk-lk" onclick="event.preventDefault();skHist()">Tout voir ('+S.hist.length+')</a></div>':''):'<div class="skvide" style="padding:30px 10px!important"><b style="font-size:1.05rem">Aucun mouvement pour l\'instant</b><span>Ils apparaîtront ici dès la première réception, le premier chargement ou le premier contrôle.</span>'+(peut("move")&&C.length?'<button class="skb o" onclick="skCharge()">Charger un véhicule</button>':'')+'</div>')+'</div>'; }
   else if(!TAB){
     /* 02/12 : bandeaux « il lui manque » retirés (déjà sur les cartes de l'accueil) */
     var large=false, cols=L;
     if(ET!=="") P=P.filter(function(p){ return String(pire(p))===ET; });
-    if(window.innerWidth<=700){ h+=compteurs()+filtres()+mobArt(P,L,C); } else
-    h+=compteurs()+filtres()+'<div class="sk-tw kc ta"><table class="sk-t" style="min-width:'+(430+cols.length*92)+'px"><tr><th>CONSOMMABLE</th>'+cols.map(function(l){ return '<th class="n">'+ic(l)+esc(l.t==="c"?court(l.nom):l.nom)+'</th>'; }).join("")+(large?'<th class="n">VÉHICULES ('+C.length+')</th>':'')+'<th class="n">TOTAL</th><th>ÉTAT</th></tr>'+
+    if(window.innerWidth<=700){ h+=compteurs()+outils()+mobArt(P,L,C); } else
+    h+=compteurs()+outils()+'<div class="sk-tw kc ta"><table class="sk-t" style="min-width:'+(430+cols.length*92)+'px"><tr><th>CONSOMMABLE</th>'+cols.map(function(l){ return '<th class="n">'+ic(l)+esc(l.t==="c"?court(l.nom):l.nom)+'</th>'; }).join("")+(large?'<th class="n">VÉHICULES ('+C.length+')</th>':'')+'<th class="n">TOTAL</th><th>ÉTAT</th></tr>'+
       (P.length?P.map(function(p){ var tot=0; L.forEach(function(l){ tot+=q(l.id,p.id); }); var sc=0; C.forEach(function(c){ sc+=q(c.id,p.id); });
         var sub=[p.u||"", perTxt(p.id)].filter(Boolean).join(" · ");
         return '<tr><td class="pn" title="Voir cet article : où il est, ses mouvements" onclick="skArt(\''+p.id+'\')"><b>'+esc(p.nom)+'</b>'+(perEtat(p.id)?' <span class="sk-per">'+(perEtat(p.id)===2?"périmé":"périme bientôt")+'</span>':'')+'<small>'+esc(sub)+'</small></td>'+
           cols.map(function(l){ var e=etat(l.id,p.id); return '<td class="n'+(e===2?" bad":e===1?" low":"")+(CHG[l.id+"|"+p.id]?" flsh":"")+'"><span class="sk-q" title="Corriger ce chiffre" onclick="skCell(\''+l.id+'\',\''+p.id+'\')">'+nf(q(l.id,p.id))+'</span></td>'; }).join("")+(large?'<td class="n"><b>'+nf(sc)+'</b></td>':'')+
-          '<td class="n"><b>'+nf(tot)+'</b></td><td style="white-space:nowrap">'+(tagProd(p)||(function(){ var mq=C.filter(function(c){ return etat(c.id,p.id)>0; }); return mq.length?'<span class="stp o">manque à '+esc(mq.slice(0,2).map(function(c){ return court(c.nom); }).join(", "))+(mq.length>2?" +"+(mq.length-2):"")+'</span>':'<span class="stp g">OK</span>'; })())+'</td></tr>'; }).join(""):'<tr><td colspan="9" style="color:#5B677A">'+(cons().length?"Aucun article ne correspond.":"Aucun consommable pour l\'instant.")+'</td></tr>')+'</table></div>'+
-      '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center"><button class="skb w s" onclick="skProd()">+ Article</button>'+(peut("gest")?'<button class="skb w s" onclick="skImport()">Importer (Excel)</button>':'')+'<span class="sk-hint">Cliquez sur un chiffre pour le corriger, sur un article pour voir où il est.</span></div>';
+          '<td class="n"><b>'+nf(tot)+'</b></td><td style="white-space:nowrap">'+(tagProd(p)||(function(){ var mq=C.filter(function(c){ return etat(c.id,p.id)>0; }); return mq.length?'<span class="stp o">manque à '+esc(mq.slice(0,2).map(function(c){ return court(c.nom); }).join(", "))+(mq.length>2?" +"+(mq.length-2):"")+'</span>':'<span class="stp g">OK</span>'; })())+'</td></tr>'; }).join(""):'<tr><td colspan="9" style="color:#5B677A">'+(cons().length?"Aucun article ne correspond.":"Aucun consommable pour l\'instant.")+'</td></tr>')+'</table></div>';
   }else{
     var l=lieu(TAB); if(!l){ TAB=""; return paint(); }
     h+=ficheLieu(l);
@@ -1686,6 +1687,9 @@ window.skPrint=function(){ var e=document.getElementById("sk-print"); if(!e){ e=
 function filtres(){ var c=cats().filter(function(x){ return cons().some(function(p){ return p.cat===x; }); }); if(CAT&&c.indexOf(CAT)<0) CAT=""; if(S.produits.length<6&&!Q&&!CAT) return "";
   return '<div class="sk-f"><input id="sk-find" class="sk-in" placeholder="Chercher un article…" value="'+esc(Q)+'" oninput="skFind(this.value)">'+(c.length>1?'<button class="'+(!CAT?"on":"")+'" onclick="skCat(-1)">Tout</button>'+c.map(function(x,i){ return '<button class="'+(CAT===x?"on":"")+'" onclick="skCat('+i+')">'+esc(x)+'</button>'; }).join(""):'')+'</div>'; }
 function pire(p){ var w=0; S.lieux.forEach(function(l){ var e=etat(l.id,p.id); if(e>w) w=e; }); return w; }
+/* 03/12 (patron : « bouton en bas, c'est pas ergonomique ») — les boutons d'ajout sont EN HAUT, à droite des filtres */
+function outils(){ return '<div class="sktb">'+(filtres()||'<span></span>')+'<span class="r">'+(peut("gest")?'<button class="skb w s" onclick="skImport()">Importer (Excel)</button>':'')+'<button class="skb o s" onclick="skProdK(\'c\')">+ Consommable</button></span></div>'; }
+window.skProdK=function(k){ PK=k; skProd(); };
 function mobArt(P,L,C){ if(!P.length) return '<div class="sk-card" style="color:#5B677A">Aucun article ne correspond.</div>';
   return '<div class="skma">'+P.map(function(p){ var tot=0; L.forEach(function(l){ tot+=q(l.id,p.id); });
     var mq=C.filter(function(c){ return etat(c.id,p.id)>0; }), tg=tagProd(p)||(mq.length?'<span class="stp o">manque à '+esc(mq.slice(0,2).map(function(c){ return court(c.nom); }).join(", "))+(mq.length>2?" +"+(mq.length-2):"")+'</span>':'<span class="stp g">OK</span>');
