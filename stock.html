@@ -632,6 +632,11 @@ table.sk-t{width:100%;border-collapse:separate;border-spacing:0;background:#fff;
 .mq{font:600 .84rem Inter,sans-serif;color:#3D434E}.mq.ok{color:#6B7280}.mq.r{color:#C0362C}.mq.n{font-size:.76rem;color:#8A90A0}
 .sk-lc.nw .nb{margin-top:12px}.sk-lc.nw .nb .skb{width:100%;padding:10px}
 .sk-lc.add{border-radius:16px;min-height:96px}
+.skls{padding-left:0!important;overflow:hidden}.skth{padding-left:26px!important}
+.sktr{padding-left:22px!important;border-left:4px solid transparent}
+.sktr.eo{border-left-color:#E8930C}.sktr.eg{border-left-color:#1B8A46}.sktr.er{border-left-color:#DC2626}.sktr.en{border-left-color:#1E3350}
+.plq.sm{height:20px;font-size:.68rem;margin:0 0 0 6px;vertical-align:middle;line-height:17px}.plq.sm i{font-size:.55rem}
+.sk-tw.km{border-left:4px solid #1E3350}.mdash{color:#D0D4DC;font-weight:800}
 .skbl{margin-top:12px}.skbl label{display:block;border:1.5px dashed #C9D0DA;border-radius:12px;padding:12px 14px;cursor:pointer;font:800 .86rem Inter,sans-serif;color:#1E3350;background:#FAFBFC}.skbl label:hover{border-color:#1E3350}
 .skbl label small{display:block;font:600 .74rem Inter,sans-serif;color:#8A90A0;margin-top:2px}
 .skbl .ok{display:inline-flex;align-items:center;gap:8px;font:700 .84rem Inter,sans-serif;color:#1B8A46;margin-right:10px}.skbl .ok img{height:42px;border-radius:6px;border:1px solid #E3E5EA}
@@ -1380,9 +1385,7 @@ function cartes(){ if(!peut("voir")){ var mien=cams()[0]; return '<div class="sk
   var pbl=function(l){ return (l.t==="c"?aCharger(l):aCmd(l)).length?0:1; }, tri=function(a){ return a.map(function(l,i){return [l,i];}).sort(function(x,y){ return (pbl(x[0])-pbl(y[0]))||(x[1]-y[1]); }).map(function(x){return x[0];}); };
   if(cams().length>8) return '<div class="sk-g2">'+tri(deps()).map(carte).join("")+'</div><div class="sk-vl">'+tri(cams()).map(function(c){ var m=aCharger(c), pm=mats().filter(function(p){ return (S.mat[p.id]||{}).l===c.id&&((S.mat[p.id]||{}).e>0||ctlE(p.id)===2); }).length;
       return '<div class="sk-vr'+(EXPV[c.id]?" op":"")+'" onclick="skExpV(\''+c.id+'\')"><b>'+ic(c)+esc(c.nom)+'</b><span class="mi">'+(m.length?'<i class="dot d2"></i>il lui manque '+esc(m.slice(0,2).map(function(p){return p.nom;}).join(", "))+(m.length>2?" + "+(m.length-2):""):(vide(c)?'<i class="dot d1"></i>Vide : à remplir':'<i class="dot d0"></i>Prêt'))+(pm?' · <span class="sk-warn">'+pl(pm,"matériel")+' à voir</span>':'')+(S.dem[c.id]?' · <span class="sk-warn">réassort demandé</span>':'')+'</span><span style="display:flex;gap:6px;align-items:center">'+(m.length&&peut("move")?'<button class="skb o s" onclick="event.stopPropagation();skCharge(\''+c.id+'\')">Charger</button>':'')+'<span class="sk-hint">'+(EXPV[c.id]?"Fermer":"Ouvrir")+'</span></span></div>'+(EXPV[c.id]?'<div class="sk-g2" style="margin:8px 0 12px">'+carte(c)+'</div>':''); }).join("")+'</div>'+(peut("gest")?'<div class="sk-lc add" style="min-height:64px;margin-top:10px" onclick="skLieuNew()"><b>+ Ajouter un véhicule ou un dépôt</b></div>':'');
-  /* 02/12 (patron : « c'est lui que je veux ») — STYLE 1 : cartes à BANDEAU de la couleur du tech, photo au centre */
-  var LB=tri(deps()).concat(tri(cams()));
-  return '<div class="skbg">'+LB.map(carteBand).join("")+(peut("gest")?'<div class="skbc add" onclick="skLieuNew()"><span>+</span><b>Ajouter un véhicule ou un dépôt</b></div>':'')+'</div>';
+  /* 02/12 (patron : « pas trop fan des cartouches de tech ») — retour à la LISTE, avec plaque et trait de couleur d'état */
   var L=tri(cams()).concat(tri(deps()));
   /* 02/12 (patron : « fais A ») — LISTE : une ligne par camion (photo, état, ce qui manque, bouton), comme le registre des postes */
   return '<div class="skls"><div class="skth"><span></span><span>Lieu</span><span>État</span><span>Ce qui manque</span><span></span></div>'+L.map(ligneLieu).join("")+
@@ -1405,9 +1408,9 @@ function ligneLieu(l){ var C=l.t==="c", m=C?aCharger(l):aCmd(l);
   var stc=S.dem[l.id]?"n":m.length?"o":pan.length?"r":vide(l)?"n":"g";
   var stt=S.dem[l.id]?"Réassort demandé":m.length?(C?m.length+" à charger":m.length+" à commander"):pan.length?pl(pan.length,"matériel")+" en panne":vide(l)?"Vide":(C?"Prêt":"OK");
   var quoi=m.length?esc(m.slice(0,2).map(function(p){ return p.nom.replace(/ \d+ ?(g|L|kg)$/,""); }).join(", "))+(m.length>2?" +"+(m.length-2):""):pan.length?esc(pan.map(function(p){ return p.nom; }).join(", "))+" en panne":'<span class="mu">Rien ne manque</span>';
-  var sub=C?"Camion · "+cptTxt(l.id).toLowerCase():(nc?pl(nc,"commande")+" en route":"Dépôt");
+  var sub=C?(l.modele||"Camion")+" · "+cptTxt(l.id).toLowerCase():(nc?pl(nc,"commande")+" en route":"Dépôt");
   var btn=m.length?(C?(peut("move")?'<button class="skb o s" onclick="event.stopPropagation();skCharge(\''+l.id+'\')">Charger</button>':''):(peut("cmd")?'<button class="skb o s" onclick="event.stopPropagation();skCommande(\''+l.id+'\')">Commander</button>':'')):(pan.length?'<button class="skb w s" onclick="event.stopPropagation();skTab(\''+l.id+'\')">Voir</button>':'');
-  return '<div class="sktr" onclick="skTab(\''+l.id+'\')" title="Ouvrir">'+avatar(l)+'<b>'+esc(C?court(l.nom):l.nom)+'<small>'+esc(sub)+'</small></b><span class="e"><span class="stp '+stc+'">'+stt+'</span></span><span class="q">'+quoi+'</span><span class="a">'+btn+'</span></div>'; }
+  return '<div class="sktr e'+stc+'" onclick="skTab(\''+l.id+'\')" title="Ouvrir">'+avatar(l)+'<b>'+esc(C?court(l.nom):l.nom)+(C&&l.plaque?' <span class="plq sm"><i>F</i>'+esc(l.plaque)+'</span>':'')+'<small>'+esc(sub)+'</small></b><span class="e"><span class="stp '+stc+'">'+stt+'</span></span><span class="q">'+quoi+'</span><span class="a">'+btn+'</span></div>'; }
 /* 25/11 (patron : « c'est surchargé, on n'a pas envie de lire ») — carte RÉSUMÉ : deux chiffres,
    seulement ce qui pose problème, un bouton. La liste complète est dans la fiche (« Voir tout »). */
 /* 02/12 (patron : « camion de Fredo : ajoute la photo du tech ») — la photo de la fiche technicien
@@ -1560,6 +1563,15 @@ function matTag(id){ var m=S.mat[id]||{}, e=m.e||0, c=ctlE(id); return e?'<span 
 function matSub(id){ var m=S.mat[id]||{}, a=[]; if(on("ctl")&&m.sn) a.push("n° "+m.sn); var t=ctlT(id); if(t) a.push(t); return a.length?' <small'+(ctlE(id)===2?' class="sk-warn"':'')+'>'+esc(a.join(" · "))+'</small>':''; }
 function matCard(L){ if(!on("mat")||!mats().length) return ""; var M=mats().filter(vis).filter(function(p){ return !L||(S.mat[p.id]||{}).l===L; }); if(L&&!M.length) return "";
   var pb=mats().filter(function(p){ return (S.mat[p.id]||{}).e>0||ctlE(p.id)===2; }).length;
+  /* 02/12 (patron : « matériel mais en liste à points pareil qu'au-dessus ») — même tableau que les consommables :
+     une colonne par lieu, un point de couleur là où il est (vert OK, orange contrôle bientôt, rouge en panne / à contrôler) */
+  if(!L){ var CL=deps().concat(cams()), large=cams().length>5;
+    return '<div style="margin-top:22px">'+band("m",M.length,(pb?pl(pb,"problème")+" · ":"")+"outils et machines : un point là où il est")+'</div>'+
+      '<div class="sk-tw km"><table class="sk-t"><tr><th>MATÉRIEL</th>'+(large?'':CL.map(function(l){ return '<th class="n">'+ic(l)+esc(l.t==="c"?court(l.nom):l.nom)+'</th>'; }).join(""))+(large?'<th>OÙ</th>':'')+'<th class="n">ÉTAT</th></tr>'+
+      (M.length?M.map(function(p){ var m=S.mat[p.id]||{l:"",e:0}, e=m.e||0, c=ctlE(p.id), v=e||c===2?2:(c===1?1:0), lo=lieu(m.l);
+        return '<tr><td class="pn" onclick="skMat(\''+p.id+'\')"><b>'+esc(p.nom)+'</b><small>'+String(matSub(p.id)||esc(p.cat||"")).replace(/<[^>]+>/g," ").trim()+'</small></td>'+
+          (large?'<td>'+(lo?ic(lo)+esc(lo.nom):"–")+'</td>':CL.map(function(l){ return '<td class="n">'+(m.l===l.id?'<span class="sk-q" onclick="skMat(\''+p.id+'\')">'+dot(v)+'</span>':'<span class="mdash">·</span>')+'</td>'; }).join(""))+
+          '<td class="n">'+matTag(p.id).replace(/class="st sr"/,'class="stp r"').replace(/class="st sy"/,'class="stp o"').replace(/class="st sg"/,'class="stp g"')+'</td></tr>'; }).join(""):'<tr><td colspan="9" style="color:#5B677A">Aucun matériel ne correspond.</td></tr>')+'</table></div>'; }
   return '<div style="margin-top:22px">'+band("m",M.length,(!L&&pb?pl(pb,"problème")+" · ":"")+"outils et machines : pas de quantité, juste où ils sont et s'ils marchent")+'</div><div class="sk-card km" style="padding:6px 14px 6px">'+
     (M.length?M.map(function(p){ var m=S.mat[p.id]||{l:"",e:0}, l=lieu(m.l); return '<div class="sk-mr" onclick="skMat(\''+p.id+'\')"><span class="nm"><b>'+esc(p.nom)+'</b>'+(matSub(p.id)||(p.cat?'<small>'+esc(p.cat)+'</small>':''))+'</span><span class="ou">'+(l?ic(l)+esc(l.nom):"–")+'</span>'+matTag(p.id)+'</div>'; }).join(""):'<div class="sk-mr" style="cursor:default;color:#5B677A">Aucun matériel ne correspond.</div>')+'</div>'; }
 window.skMatList=function(){ CTX={}; show(hd("tool","Matériel déplacé ou en panne")+lab("Quel matériel ?")+mats().map(function(p){ var m=S.mat[p.id]||{}, l=lieu(m.l); return '<div class="sk-mr" onclick="skMat(\''+p.id+'\')"><span class="nm"><b>'+esc(p.nom)+'</b>'+matSub(p.id)+'</span><span class="ou">'+(l?ic(l)+esc(l.nom):"–")+'</span>'+matTag(p.id)+'</div>'; }).join("")); };

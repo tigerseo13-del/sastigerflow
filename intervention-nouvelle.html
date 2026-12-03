@@ -770,6 +770,14 @@ body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}b
     <!-- ===== 5. NOTE POUR LE TECHNICIEN ===== -->
     <div class="card">
       <div class="card-h"><span class="num">5</span>Note pour le technicien <span style="font-weight:500;font-size:.78rem;color:var(--muted)">— ce qu'il doit savoir avant d'y aller</span></div>
+      <!-- 02/12 (patron : « indiquer sur une inter genre échelle 10 m… à faire manuellement sur l'inter ») —
+           MATÉRIEL À PRÉVOIR : des pastilles (le matériel du Stock + les classiques), 1 clic.
+           Mémorisé par client : la prochaine intervention le propose déjà. -->
+      <div class="fgroup" id="matwrap">
+        <label style="display:flex;align-items:center;gap:8px">Matériel à prévoir <span style="font-weight:500;font-size:.76rem;color:var(--muted)">— facultatif · le matériel de votre Stock, ou tapez-le</span></label>
+        <div class="matmem" id="matmem" hidden></div>
+        <div class="chips" id="matchips"></div>
+      </div>
       <div class="fgroup">
         <textarea id="f-note" placeholder="Ex : bébé dans l'appartement — produits adaptés · client disponible après 18 h · portail bleu, sonner chez la gardienne"></textarea>
       </div>
@@ -1418,6 +1426,7 @@ function saveInter(){
     const slot = effSlot();
     const start = parseInt(slot) || 9;
     const noteEl = document.getElementById("f-note");
+    try{ if(window.matMem) matMem(); }catch(e){}
     const inbox = JSON.parse(localStorage.getItem("tigerflow-inbox-interventions") || "[]");
     inbox.push({
       client: (document.getElementById("f-client").selectedOptions[0] || {text:""}).text.split(" — ")[0] || document.getElementById("f-client").value,
@@ -1441,7 +1450,8 @@ function saveInter(){
       mode: PAY2M[PAY] || "devis",
       tech: [...TECHS][0] || "",
       montant: (document.getElementById("f-montant") || {value:""}).value.trim(),
-      note: [(SANSTECH ? "📅 Souhaité : " + dtxt + " · " + effSlot() : ""), noteEl ? noteEl.value.trim() : "", pjNote(), recNote()].filter(Boolean).join("\n")
+      mat: (window.matSel ? matSel() : []),
+      note: [(SANSTECH ? "📅 Souhaité : " + dtxt + " · " + effSlot() : ""), (window.matSel && matSel().length ? "📦 À prévoir : " + matSel().join(", ") : ""), noteEl ? noteEl.value.trim() : "", pjNote(), recNote()].filter(Boolean).join("\n")
     });
     if(EDITSB){
       const x2 = inbox.pop();   /* la base est la source : ni ajout local ni mise à jour locale */
@@ -2701,5 +2711,52 @@ document.addEventListener("click", function(e){
   window.apLiberer = function(id){ apOublier(u, id); location.reload(); };
 })();
 </script>
+<script>
+/* ═ Matériel à prévoir (02/12) ═ */
+(function(){
+  /* 02/12 (patron : « ça va faire 10 000 trucs, et si c'est un logiciel d'assainissement ? fais un truc généraliste ») —
+     aucune liste en dur : le matériel du Stock (donc celui du métier) + ce que l'entreprise a déjà tapé. */
+  var BASE = [], SEL = {}, EXTRA = [];
+  try{ EXTRA = JSON.parse(localStorage.getItem("tigerflow-mat-libre") || "[]"); }catch(e){}
+  var esc = function(t){ return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); };
+  function liste(){
+    var a = BASE.slice();
+    try{ var S = JSON.parse(localStorage.getItem("tigerflow-stock-v7") || "null"); (S && S.produits || []).forEach(function(p){ if(p.k === "m" && a.indexOf(p.nom) < 0) a.push(p.nom); }); }catch(e){}
+    EXTRA.forEach(function(x){ if(a.indexOf(x) < 0) a.push(x); });
+    return a;
+  }
+  function client(){ var c = document.getElementById("f-client"); return c && c.value ? ((c.selectedOptions[0] || {text: ""}).text.split(" — ")[0] || c.value) : ""; }
+  function mem(){ try{ return JSON.parse(localStorage.getItem("tigerflow-site-mat") || "{}"); }catch(e){ return {}; } }
+  function paint(){
+    var box = document.getElementById("matchips"); if(!box) return;
+    box.innerHTML = liste().map(function(n){ return '<span class="chip' + (SEL[n] ? " on" : "") + '" onclick="matTog(this)" data-n="' + esc(n) + '">' + esc(n) + '</span>'; }).join("")
+      + '<span class="chip" style="border-style:dashed;color:var(--muted)" onclick="matAutre()">+ autre</span>';
+    var m = mem()[client()], mm = document.getElementById("matmem");
+    if(mm){ var prop = (m && m.l || []).filter(function(n){ return !SEL[n]; });
+      mm.hidden = !prop.length;
+      if(prop.length) mm.innerHTML = '💡 La dernière fois chez ce client : <b>' + esc(prop.join(", ")) + '</b>' + (m.d ? ' <span>(' + esc(m.d) + ')</span>' : "") + ' <a onclick="matReprend()">Reprendre</a>'; }
+  }
+  window.matTog = function(el){ var n = el.dataset.n; if(SEL[n]) delete SEL[n]; else SEL[n] = 1; paint(); };
+  window.matAutre = function(){
+    var box = document.getElementById("matchips"); if(document.getElementById("matnew")) return;
+    var i = document.createElement("input"); i.id = "matnew"; i.placeholder = "tapez le matériel, puis Entrée"; i.className = "matnew";
+    i.onkeydown = function(e){ if(e.key === "Enter"){ e.preventDefault(); var v = i.value.trim(); if(v){ if(EXTRA.indexOf(v) < 0) EXTRA.push(v); SEL[v] = 1; try{ localStorage.setItem("tigerflow-mat-libre", JSON.stringify(EXTRA.slice(-30))); }catch(e2){} } paint(); } if(e.key === "Escape") paint(); };
+    box.appendChild(i); i.focus();
+  };
+  window.matReprend = function(){ ((mem()[client()] || {}).l || []).forEach(function(n){ if(liste().indexOf(n) < 0) EXTRA.push(n); SEL[n] = 1; }); paint(); };
+  window.matSel = function(){ return Object.keys(SEL); };
+  window.matMem = function(){ var c = client(), l = Object.keys(SEL); if(!c || !l.length) return; var m = mem(), d = new Date();
+    m[c] = {l: l, d: ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2)}; try{ localStorage.setItem("tigerflow-site-mat", JSON.stringify(m)); }catch(e){} };
+  var c0 = document.getElementById("f-client"); if(c0) c0.addEventListener("change", paint);
+  paint();
+})();
+</script>
+<style>
+.matmem{background:#FFF6E5;color:#8A5300;border-radius:10px;padding:9px 12px;font-size:.8rem;font-weight:600;margin-bottom:9px}
+.matmem span{font-weight:500;opacity:.8}.matmem a{margin-left:8px;color:#1E3350;font-weight:800;text-decoration:underline;cursor:pointer}
+#matchips .chip.on{border-color:#1E3350;background:#EEF1F6;color:#1E3350}
+.matnew{border:1.5px solid var(--line);border-radius:12px;padding:10px 13px;font:600 .83rem Inter,sans-serif;min-width:260px}
+#matwrap{margin-bottom:14px}
+</style>
 </body>
 </html>
