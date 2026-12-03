@@ -1163,14 +1163,16 @@ function paint(){
       :(on("prix")?kp("k-green",'<path d="M18 6.5a7 7 0 100 11M3 10h10M3 14h10"/>',"valeur du stock HT",eur(vt1.t),"",""):""))+
     kp(aCh.length?"k-red":"k-slate",'<rect x="1" y="3" width="15" height="13"/><path d="M16 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',aCh.length?"sur "+pl(C.length,"véhicule"):"véhicule"+(C.length>1?"s":"")+", rien à charger",aCh.length?aCh.length+" à charger":C.length,"","skTabV")+
     kp("k-slate",'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>',"dernier inventaire",dInv&&dInv.d?fr(dInv.d):"Jamais","","skInv");
-  document.getElementById("sk-k").style.display="";
+  /* 03/12 (nettoyage, patron : « fais 1 2 3 ») — UNE seule rangée de chiffres : les compteurs cliquables de l'onglet Articles.
+     Les 4 cases de la tête disaient presque la même chose : retirées (véhicules à charger = pastille de l'onglet, commandes et inventaires = « Plus… »). */
+  document.getElementById("sk-k").innerHTML=""; document.getElementById("sk-k").style.display="none";
   var L=D.concat(C);
   var nf2=S.afact.filter(function(a){return !a.f;}).length; if((!peut("voir")&&TAB)||(TAB==="f"&&!on("fact"))) TAB=""; if(!on("droits")) VUE="g";
   if(TAB==="*") TAB=""; if(!peut("voir")) TAB="v";
   var tb=function(k,t,n,r){ return '<button class="'+(TAB===k?"on":"")+'" onclick="skTab(\''+k+'\')">'+t+(n?' <span class="tn'+(r?" r":"")+'">'+n+'</span>':'')+'</button>'; };
   document.getElementById("sk-tabs").className="sk-tabs pl";
   document.getElementById("sk-tabs").style.display=(lieu(TAB)||!peut("voir"))?"none":"";
-  document.getElementById("sk-tabs").innerHTML=tb("","Articles",cons().length)+(on("mat")?tb("m","Matériel",mats().length):"")+tb("v","Véhicules et dépôt",aCh.length||L.length,aCh.length>0)+(on("fact")?tb("f","À facturer",nf2,1):"")+tb("h","Mouvements")+
+  document.getElementById("sk-tabs").innerHTML=tb("","Articles",cons().length)+tb("v","Véhicules et dépôt",aCh.length||L.length,aCh.length>0)+(on("mat")?tb("m","Matériel",mats().length):"")+(on("fact")?tb("f","À facturer",nf2,1):"")+tb("h","Mouvements")+
     '<span class="sk-tr"><button onclick="skPlus()">Plus…</button></span>';
   var h="", P=cons().filter(vis), ms=document.getElementById("sk-met"); if(ms) ms.value=S.metier||"general";
   if(!S.produits.length || !C.length){ var ok1=S.produits.length>0, ok2=C.length>0;
@@ -1284,8 +1286,6 @@ window.skArt=function(pid){ var P=prod(pid); if(!P) return; CTX={};
   var tot=0, val=0; S.lieux.forEach(function(l){ tot+=q(l.id,pid); }); val=tot*(P.pa||0);
   var ou=deps().concat(cams()).filter(function(l){ return q(l.id,pid)>0||etat(l.id,pid)>0; }).map(function(l){ var n=q(l.id,pid), e=etat(l.id,pid), C=l.t==="c", mq=C?Math.round((bes(l.id,pid)-n)*100)/100:0;
     return '<div class="skal'+(e>0?" pb":"")+'"><div class="h">'+avatar(l)+'<b>'+esc(C?court(l.nom):l.nom)+'</b>'+(e>0?'<span class="stp '+(e===2?"r":"o")+'">'+(C?"il lui en faut "+nf(bes(l.id,pid)):(e===2?"plus rien":"bientôt fini"))+'</span>':'')+'</div><div class="n" title="Corriger" onclick="skCell(\''+l.id+'\',\''+pid+'\')">'+nf(n)+'</div><div class="b">'+
-      (C&&mq>0&&peut("move")?'<button class="skb o s" onclick="skChargeArt(\''+l.id+'\',\''+pid+'\')">Charger '+nf(mq)+'</button>':'')+
-      (!C&&e>0&&!S.cmd[pid]&&peut("cmd")?'<button class="skb o s" onclick="skCmdArt(\''+l.id+'\',\''+pid+'\')">Commander</button>':'')+
       (n>0&&peut("move")&&S.lieux.length>1?'<button class="skb w s" onclick="skMoveArt(\''+l.id+'\',\''+pid+'\')">⇄ Déplacer</button>':'')+
       (n>0&&peut("corr")?'<button class="skb w s" onclick="skUseArt(\''+l.id+'\',\''+pid+'\')">↑ Sortir</button>':'')+'</div></div>'; }).join("");
   show(hd("count",esc(P.nom),false)+'<div class="sk-hint" style="margin:-6px 0 12px">'+esc(["en stock : "+nf(tot)+(P.u?" "+P.u:""),P.cat||"",on("prix")&&P.pa?"prix moyen "+eur(P.pa)+" HT":"",on("prix")&&val>0?"valeur "+eur(val)+" HT":""].filter(Boolean).join(" · "))+'</div>'+
@@ -1493,9 +1493,10 @@ function ligneLieu(l){ var C=l.t==="c", m=C?aCharger(l):aCmd(l);
   var nc=!C?Object.keys(S.cmd).filter(function(p){ return prod(p)&&S.cmd[p].l===l.id; }).length:0;
   var stc=S.dem[l.id]?"n":m.length?"o":pan.length?"r":vide(l)?"n":"g";
   var stt=S.dem[l.id]?"Réassort demandé":m.length?(C?m.length+" à charger":m.length+" à commander"):pan.length?pl(pan.length,"matériel")+" en panne":vide(l)?"Vide":(C?"Prêt":"OK");
-  var quoi=m.length?esc(m.slice(0,2).map(function(p){ return p.nom.replace(/ \d+ ?(g|L|kg)$/,""); }).join(", "))+(m.length>2?" +"+(m.length-2):""):pan.length?esc(pan.map(function(p){ return p.nom; }).join(", "))+" en panne":'<span class="mu">Rien ne manque</span>';
+  var quoi=m.length?esc(m.slice(0,2).map(function(p){ return p.nom.replace(/ \d+ ?(g|L|kg)$/,""); }).join(", "))+(m.length>2?" +"+(m.length-2):""):pan.length?esc(pan.map(function(p){ return p.nom; }).join(", "))+" en panne":'<span class="mu">'+(vide(l)?"Camion vide : à charger":"Rien ne manque")+'</span>';
+  var btn0=(vide(l)&&peut("move"))?'<button class="skb w s" onclick="event.stopPropagation();skCharge(\''+l.id+'\')">Charger</button>':"";
   var sub=C?(l.modele||"Camion")+" · "+cptTxt(l.id).toLowerCase():(nc?pl(nc,"commande")+" en route":"Dépôt");
-  var btn=m.length?(C?(peut("move")?'<button class="skb o s" onclick="event.stopPropagation();skCharge(\''+l.id+'\')">Charger</button>':''):(peut("cmd")?'<button class="skb o s" onclick="event.stopPropagation();skCommande(\''+l.id+'\')">Commander</button>':'')):(pan.length?'<button class="skb w s" onclick="event.stopPropagation();skTab(\''+l.id+'\')">Voir</button>':'');
+  var btn=m.length?(C?(peut("move")?'<button class="skb o s" onclick="event.stopPropagation();skCharge(\''+l.id+'\')">Charger</button>':''):(peut("cmd")?'<button class="skb o s" onclick="event.stopPropagation();skCommande(\''+l.id+'\')">Commander</button>':'')):(pan.length?'<button class="skb w s" onclick="event.stopPropagation();skTab(\''+l.id+'\')">Voir</button>':btn0);
   return '<div class="sktr e'+stc+'" onclick="skTab(\''+l.id+'\')" title="Ouvrir">'+avatar(l)+'<b>'+esc(C?court(l.nom):l.nom)+(C&&l.plaque?' <span class="plq sm"><i>F</i>'+esc(l.plaque)+'</span>':'')+'<small>'+esc(sub)+'</small></b><span class="e"><span class="stp '+stc+'">'+stt+'</span></span><span class="q">'+quoi+'</span><span class="a">'+btn+'</span></div>'; }
 /* 25/11 (patron : « c'est surchargé, on n'a pas envie de lire ») — carte RÉSUMÉ : deux chiffres,
    seulement ce qui pose problème, un bouton. La liste complète est dans la fiche (« Voir tout »). */
@@ -1568,7 +1569,7 @@ function ficheLieu(l){ var C=l.t==="c", T=S.tour[l.id]||[], dep=C?(lieu(l.dep)||
         ((peut("corr")||peut("gest"))?'<details class="skdd"><summary class="skb w" title="Plus">⋯</summary><div>'+(peut("corr")?'<a onclick="skAddIci(\''+l.id+'\')">Ajouter un article ou un matériel</a><a onclick="skCount(\''+l.id+'\')">Recompter (inventaire)</a>':'')+'<a onclick="skInv()">Voir les inventaires</a>'+(peut("gest")?'<a onclick="skLieuEdit(\''+l.id+'\')">Renommer ou supprimer</a>':'')+'</div></details>':'')+'</div></div></section>';
   var vis2=P.filter(function(p){ return q(l.id,p.id)>0||etat(l.id,p.id)>0||(!C&&S.cmd[p.id]); }), abs=P.filter(function(p){ return vis2.indexOf(p)<0; });
   var ligne=function(p){ var e=etat(l.id,p.id), n=q(l.id,p.id), b=C?bes(l.id,p.id):(p.seuil||0), c=!C&&S.cmd[p.id];
-    var tg=C?(e>0?'<span class="stp o'+(peut("move")?' go" onclick="skChargeArt(\''+l.id+'\',\''+p.id+'\')':'')+'">manque '+nf(b-n)+(peut("move")?' ›':'')+'</span>':'')
+    var tg=C?(e>0?'<span class="stp o">manque '+nf(b-n)+'</span>':'')
       :(c?'<span class="stp n" style="cursor:pointer" onclick="skCmdEdit(\''+p.id+'\')">'+(retard(p.id)?"en retard · ":"")+nf(c.n)+' commandé'+(c.n>1?"s":"")+'</span>':(e>0?'<span class="stp '+(e===2?"r":"o")+(peut("cmd")?' go" onclick="skCmdArt(\''+l.id+'\',\''+p.id+'\')':'')+'">'+(e===2?"plus rien":"bientôt fini")+(peut("cmd")?' ›':'')+'</span>':''));
     return '<div class="flr'+(n===0&&e<=0?" z":"")+'"><span class="nm lk" title="Historique de cet article" onclick="skArt(\''+p.id+'\')">'+esc(p.nom)+'<small>'+esc([p.u||"",on("trace")?perTxt(p.id):""].filter(Boolean).join(" · "))+'</small></span>'+tg+'<span class="qq" title="Corriger" onclick="skCell(\''+l.id+'\',\''+p.id+'\')">'+nf(n)+'</span></div>'; };
   /* 03/12 (patron : « cette vue aussi j'aime pas, c'est pas sympa ») — comme la fiche client :
