@@ -981,6 +981,19 @@ td.flsh{animation:skfl 2.4s ease-out}td.flsh .sk-q{color:#1B8A46}.flr .qq.flsh,.
 #sk-cts .skcts{margin-bottom:16px}
 @media(max-width:900px){.topbar{flex-wrap:wrap}.skgsb{order:5;width:100%;max-width:none;flex:1 1 100%}.sktact .skb.w{padding:0 12px}}
 @media(max-width:520px){.sktact .btn-top-new svg{display:none}}
+/* 03/12 — scan */
+.skscb{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:12px;border:1px solid #D9DEE6;background:#fff;color:#1E3350;font:700 .85rem Inter,sans-serif;cursor:pointer;flex:none}
+.skscb svg{width:18px;height:18px}.skscb:hover{background:#F3F5F8}
+@media(max-width:1100px){.skscb span{display:none}.skscb{padding:0 12px}}
+.skscin{display:flex;align-items:center;gap:10px;border:2px solid #1E3350;border-radius:14px;padding:0 14px;height:56px;color:#1E3350}
+.skscin svg{width:24px;height:24px;flex:none}.skscin input{border:0;outline:0;font:600 1rem Inter,sans-serif;width:100%;background:none;color:#16181D}
+.skscb2{display:flex;gap:12px;align-items:center;margin:12px 0 4px;flex-wrap:wrap}
+.skscv{position:relative;border-radius:14px;overflow:hidden;background:#111;margin-top:10px;aspect-ratio:16/10}.skscv video{width:100%;height:100%;object-fit:cover}
+.skscv span{position:absolute;inset:22% 14%;border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}.skscv div{position:absolute;left:0;right:0;bottom:8px;text-align:center;color:#fff;font:600 .82rem Inter,sans-serif;padding:0 12px}
+.skscex{margin-top:14px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font:600 .78rem Inter,sans-serif;color:#6B7280}.skscex button{font:inherit;cursor:pointer;border:1px dashed #C9D2E0;background:#fff;border-radius:999px;padding:6px 11px;color:#1E3350}
+.skscx{margin-top:14px;background:#FFF8F4;border:1px solid #F3B9A0;border-radius:14px;padding:14px;display:grid;gap:10px}.skscx b{font:800 .95rem Inter,sans-serif;color:#16181D}.skscx span{font:500 .84rem Inter,sans-serif;color:#5B677A}
+@media print{#sk-print .etqs{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm 5mm}#sk-print .etq{display:flex;gap:8px;align-items:center;border:1px dashed #999;border-radius:6px;padding:6px;break-inside:avoid}
+#sk-print .etq img{width:26mm;height:26mm;flex:none}#sk-print .etq b{display:block;font-size:10pt}#sk-print .etq small{display:block;font-size:8pt}#sk-print .etq i{font-style:normal;font-size:8pt;font-family:monospace;color:#333}}
 </style>
 </head>
 <body>
@@ -1034,6 +1047,7 @@ td.flsh{animation:skfl 2.4s ease-out}td.flsh .sk-q{color:#1B8A46}.flr .qq.flsh,.
     <div class="title-m"><a class="sk-mob" href="index.html">‹ Menu</a>Stock</div>
     <div class="spacer"></div>
 <label class="skgsb"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg><input id="sk-ou2" type="text" autocomplete="off" placeholder="Consommable, matériel, véhicule…" aria-label="Recherche dans le stock" oninput="skOu2(this.value)"></label>
+    <button class="skscb" title="Scanner un code-barres ou une étiquette" aria-label="Scanner" onclick="skScanner()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 8v8M10.5 8v8M14 8v8M17 8v8"/></svg><span>Scanner</span></button>
     <span id="sk-act" class="sktact"></span>
   </div>
 <div class="sk">
@@ -1168,6 +1182,64 @@ function resu(a){ return a.slice(0,2).join(" · ")+(a.length>2?" · + "+(a.lengt
 function fait(av,msg){ save(); hide(); paint(); UNDO=av; toast(msg,true); }
 window.skReset=function(){ S=demo(S.metier); norm(); Q=""; CAT=""; TAB=""; save(); paint(); toast("Exemple remis"); };
 window.skVide=function(){ var av=JSON.stringify(S); S={v:2,metier:S.metier,produits:[],lieux:[{id:"d1",nom:"Dépôt",t:"d"}],q:{},cmd:{},lot:{},tour:{},mat:{},achats:[],cpt:{},hist:[]}; norm(); Q=""; CAT=""; TAB=""; save(); paint(); UNDO=av; toast("Stock vide : à vous de jouer",true); };
+/* ============ SCAN (03/12, patron : « vérifie leur scan à eux et fais pour nous un truc propre ») ============
+   Chez Stann : un bouton Scanner (caméra) qui retrouve l'article. Chez InterFast : des QR à coller, scan sur mobile seulement, fiche avec Réceptionner / Sortir / Déplacer.
+   Chez nous : 1 code par chose (le code-barres du fabricant s'il existe, sinon une étiquette TigerFlow),
+   3 façons de scanner (douchette, caméra, saisie), et le scan ouvre la fiche avec les boutons Déplacer / Sortir.
+   Un code inconnu se rattache à un article en un clic. */
+function codeDe(p){ return (p.cb||"").trim()||("TF-"+String(p.id).toUpperCase()); }
+function codeLieu(l){ return "TFL-"+String(l.id).toUpperCase(); }
+function trouveCode(c){ c=String(c||"").trim().toLowerCase(); if(!c) return null;
+  var p=S.produits.filter(function(x){ return (x.cb||"").trim().toLowerCase()===c||("tf-"+String(x.id).toLowerCase())===c; })[0]; if(p) return {p:p};
+  var l=S.lieux.filter(function(x){ return codeLieu(x).toLowerCase()===c; })[0]; return l?{l:l}:null; }
+var SKV=null, SKRAF=0;
+function scanStop(){ if(SKRAF) cancelAnimationFrame(SKRAF); SKRAF=0; if(SKV){ try{ SKV.getTracks().forEach(function(t){ t.stop(); }); }catch(e){} SKV=null; } }
+window.skScanner=function(){ scanStop(); CTX={k:"scan",code:"",inc:""};
+  CTX.draw=function(){ var ex=cons().slice(0,2).concat(mats().slice(0,1)), inc=CTX.inc;
+    show(hd("count","Scanner",false)+
+      '<div class="skscin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 8v8M10.5 8v8M14 8v8M17 8v8"/></svg><input id="sk-sc" autocomplete="off" placeholder="Scannez avec la douchette, ou tapez le code puis Entrée" value="'+esc(CTX.code)+'" onkeydown="if(event.key===\'Enter\'){event.preventDefault();skScanHit(this.value);}"></div>'+
+      '<div class="skscb2"><button class="skb w" onclick="skScanCam()">Utiliser la caméra</button><span class="sk-hint">La douchette marche toute seule : visez le code, il s\'écrit ici.</span></div>'+
+      '<div id="sk-scv" class="skscv" style="display:none"><video id="sk-scvid" playsinline muted></video><span></span><div id="sk-scm">Visez le code-barres ou l\'étiquette</div></div>'+
+      (inc?'<div class="skscx"><b>Code inconnu : '+esc(inc)+'</b><span>Il n\'est rattaché à rien. Choisissez à quoi il correspond :</span>'+
+        '<select id="sk-scp" class="sk-in" style="width:100%"><option value="">Choisir un consommable ou un matériel…</option>'+S.produits.map(function(p){ return '<option value="'+p.id+'">'+esc(p.nom)+(p.cb?" (a déjà un code)":"")+'</option>'; }).join("")+'</select>'+
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="skb o" onclick="skScanLier()">Rattacher ce code</button>'+(peut("gest")?'<button class="skb w" onclick="skScanNew()">C\'est un nouveau produit</button>':'')+'</div></div>'
+       :(ex.length?'<div class="skscex"><span>Pour essayer sans douchette :</span>'+ex.map(function(p){ return '<button onclick="skScanHit(\''+esc(codeDe(p))+'\')">'+esc(p.nom.replace(/ \d+ ?(g|L|kg)$/,""))+' · '+esc(codeDe(p))+'</button>'; }).join("")+'</div>':''))+
+      '<div class="sk-mf"><button class="skb w" onclick="skClose()">Fermer</button></div>');
+    document.getElementById("sk-m").style.maxWidth="560px"; var e=document.getElementById("sk-sc"); if(e){ try{ e.focus(); }catch(x){} } };
+  CTX.draw(); };
+window.skScanHit=function(c){ c=String(c||"").trim(); if(!c) return; var r=trouveCode(c);
+  if(r&&r.p){ scanStop(); toast("✓ "+r.p.nom); if(r.p.k==="m") skMat(r.p.id); else skArt(r.p.id); return; }
+  if(r&&r.l){ scanStop(); hide(); skTab(r.l.id); toast("✓ "+r.l.nom); return; }
+  if(CTX.k!=="scan") skScanner(); CTX.code=""; CTX.inc=c; scanStop(); CTX.draw(); };
+window.skScanLier=function(){ var id=(document.getElementById("sk-scp")||{}).value, P=prod(id); if(!P){ toast("Choisissez à quoi correspond ce code"); return; }
+  var av=JSON.stringify(S), c=CTX.inc; P.cb=c; log("Code-barres rattaché : "+P.nom); fait(av,"✓ Code rattaché à "+P.nom); };
+window.skScanNew=function(){ var c=CTX.inc; CTX0cb=c; skProd(); var d=document.querySelector("#sk-m details.sk-det:last-of-type"); if(d) d.open=true; };
+window.skScanCam=function(){ var bx=document.getElementById("sk-scv"), msg=document.getElementById("sk-scm"), v=document.getElementById("sk-scvid"); if(!bx) return; bx.style.display="";
+  var lance=function(){ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ msg.textContent="Caméra indisponible ici : utilisez la douchette ou tapez le code."; return; }
+    navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false}).then(function(st){ SKV=st; v.srcObject=st; v.play();
+      var det=null; try{ if(window.BarcodeDetector) det=new BarcodeDetector({formats:["qr_code","ean_13","ean_8","code_128","code_39","upc_a"]}); }catch(e){ det=null; }
+      var cv=document.createElement("canvas"), g2=cv.getContext("2d",{willReadFrequently:true});
+      var tick=function(){ if(!SKV) return;
+        if(v.readyState>=2){
+          if(det){ det.detect(v).then(function(cs){ if(cs&&cs[0]&&cs[0].rawValue){ skScanHit(cs[0].rawValue); return; } SKRAF=requestAnimationFrame(tick); }).catch(function(){ SKRAF=requestAnimationFrame(tick); }); return; }
+          if(window.jsQR){ cv.width=v.videoWidth; cv.height=v.videoHeight; if(cv.width){ g2.drawImage(v,0,0); var im=g2.getImageData(0,0,cv.width,cv.height), c=jsQR(im.data,im.width,im.height); if(c&&c.data){ skScanHit(c.data); return; } } } }
+        SKRAF=requestAnimationFrame(tick); };
+      if(!det) msg.textContent="Sur cet appareil, la caméra lit les étiquettes TigerFlow (QR). Pour un code-barres du fabricant, utilisez la douchette.";
+      SKRAF=requestAnimationFrame(tick);
+    }).catch(function(){ msg.textContent="Caméra refusée : autorisez-la, ou utilisez la douchette."; }); };
+  if(window.BarcodeDetector||window.jsQR){ lance(); return; }
+  var sc=document.createElement("script"); sc.src="jsqr.min.js"; sc.onload=lance; sc.onerror=function(){ msg.textContent="Caméra indisponible : utilisez la douchette ou tapez le code."; }; document.head.appendChild(sc); };
+/* les étiquettes : une planche A4, un QR par chose */
+window.skEtiq=function(){ var go=function(){ var e=document.getElementById("sk-print"); if(!e){ e=document.createElement("div"); e.id="sk-print"; document.body.appendChild(e); }
+    var qr=function(t){ try{ var q=qrcode(0,"M"); q.addData(t); q.make(); return q.createImgTag(3,4); }catch(x){ return ""; } };
+    var bloc=function(nom,sub,code){ return '<div class="etq">'+qr(code)+'<div><b>'+esc(nom)+'</b><small>'+esc(sub)+'</small><i>'+esc(code)+'</i></div></div>'; };
+    var A=cons().filter(function(p){ return !(p.cb||"").trim(); }), nb=cons().length-A.length;
+    e.innerHTML='<h1>Étiquettes TigerFlow</h1><div class="d">À découper et à coller sur l\'étagère, le bac ou l\'appareil. '+(nb?pl(nb,"consommable")+" "+(nb>1?"ont":"a")+" déjà un code-barres du fabricant : pas besoin d\'étiquette.":"")+'</div>'+
+      (A.length?'<h2>Consommables</h2><div class="etqs">'+A.map(function(p){ return bloc(p.nom,p.cat||"consommable",codeDe(p)); }).join("")+'</div>':'')+
+      (mats().length?'<h2 style="margin-top:14px">Matériel</h2><div class="etqs">'+mats().map(function(p){ return bloc(p.nom,"matériel",codeDe(p)); }).join("")+'</div>':'')+
+      '<h2 style="margin-top:14px">Dépôt et véhicules</h2><div class="etqs">'+S.lieux.map(function(l){ return bloc(l.nom,l.t==="c"?(l.plaque||"véhicule"):"dépôt",codeLieu(l)); }).join("")+'</div>';
+    hide(); setTimeout(function(){ try{ window.print(); }catch(x){} },80); };
+  if(window.qrcode){ go(); return; } var sc=document.createElement("script"); sc.src="qrcode.min.js"; sc.onload=go; sc.onerror=function(){ toast("Impossible de préparer les étiquettes"); }; document.head.appendChild(sc); };
 window.TABV=function(){ return TAB; };
 window.skOu2=function(v){ OU=v; if(lieu(TAB)) TAB=""; paint(); };
 window.skTab=function(t){ TAB=t; OU=""; FT="c"; var g=document.getElementById("sk-ou2"); if(g) g.value=""; paint(); try{ window.scrollTo(0,0); }catch(e){} };
@@ -1179,7 +1251,7 @@ function show(h){ var m=document.getElementById("sk-m"), sel="input:not([type=ch
   if(ouvert&&k>-1&&N[k]){ try{ N[k].focus(); }catch(e){} }
   else if(!CTX._f&&window.innerWidth>760){ CTX._f=1; var f=m.querySelector("input.sk-in:not([type=date]):not([type=checkbox]),textarea")||m.querySelector(".sk-pm input"); if(f){ try{ f.focus(); }catch(e){} } } }
 function redraw(){ var d=CTX.draw; setTimeout(function(){ if(d&&CTX.draw===d) d(); },0); }
-function hide(){ var k=CTX.k; document.getElementById("sk-ov").classList.remove("on"); CTX={}; LN=[]; DEL=""; if(k==="count"&&S&&S.brou) paint(); }
+function hide(){ try{ scanStop(); }catch(e){} var k=CTX.k; document.getElementById("sk-ov").classList.remove("on"); CTX={}; LN=[]; DEL=""; if(k==="count"&&S&&S.brou) paint(); }
 window.skClose=function(){ FILE=[]; FILEN=0; hide(); };
 /* ============ ÉCRAN ============ */
 function tagProd(p){ var D=deps(), c=S.cmd[p.id];
@@ -1496,6 +1568,7 @@ window.skLieuDel=function(id){ var l=lieu(id); if(!l) return; if(DEL!==id){ DEL=
   var rep=(autre||lieu(l.dep)||deps().filter(function(d){return d.id!==id;})[0]||{}).id; Object.keys(S.mat).forEach(function(z){ if(S.mat[z].l===id) S.mat[z].l=rep; });
   S.lieux=S.lieux.filter(function(x){return x.id!==id;}); delete S.q[id]; delete S.tour[id]; if(TAB===id) TAB=""; log(l.nom+" supprimé"); fait(av,l.nom+" supprimé"+(autre?" · ses véhicules passent à "+autre.nom:"")); };
 window.skPK=function(k){ PK=k; var a=document.getElementById("sk-kc"), b=document.getElementById("sk-km"); if(a) a.className=k==="c"?"on":""; if(b) b.className=k==="m"?"on":""; document.getElementById("sk-bc").style.display=k==="c"?"":"none"; document.getElementById("sk-bm").style.display=k==="m"?"":"none"; var t=document.getElementById("sk-pt"), np=document.getElementById("sk-np"); if(t) t.textContent=k==="m"?"Ajouter un matériel":"Ajouter un consommable"; if(np) np.placeholder=k==="m"?"Nom du matériel":"Nom du consommable"; };
+var CTX0cb="";
 window.skProd=function(id){ CTX={}; var P=id?prod(id):null; PK=P?(P.k==="m"?"m":"c"):PK; var M=P&&S.mat[id];
   show(hd(P&&PK==="m"?"tool":"box",P?(PK==="m"?"Modifier le matériel":"Modifier le consommable"):'<span id="sk-pt">'+(PK==="m"?"Ajouter un matériel":"Ajouter un consommable")+'</span>',false)+'<div class="sk-info">'+(P?(PK==="m"?"Matériel : on suit où il est, combien il y en a et s'il marche.":"Consommable : la quantité restante est suivie."):"Consommable : s'utilise et se rachète (appât, gel, gants). Matériel : un outil ou une machine qu'on garde (pulvérisateur, échelle).")+'</div>'+
     (P||!on("mat")?'':'<span class="sk-seg2" style="margin-bottom:10px"><button id="sk-kc" class="'+(PK==="c"?"on":"")+'" onclick="skPK(\'c\')">Consommable</button><button id="sk-km" class="'+(PK==="m"?"on":"")+'" onclick="skPK(\'m\')">Matériel</button></span>')+
@@ -1504,17 +1577,17 @@ window.skProd=function(id){ CTX={}; var P=id?prod(id):null; PK=P?(P.k==="m"?"m":
     '<div id="sk-bc" style="display:'+(PK==="c"?"":"none")+'">'+(P?'':'<div class="sk-set" style="margin-top:8px">Combien au dépôt aujourd\'hui ? <input id="sk-nq0" class="sk-in" inputmode="decimal" value="0" onfocus="this.select()"></div>')+'<input id="sk-nu" class="sk-in" list="sk-du" style="width:100%;margin-top:8px" placeholder="Unité (pièce, mètre, litre, bidon 5 L…)" value="'+esc(P?(P.u||""):"")+'"><datalist id="sk-du"><option value="pièce"><option value="mètre"><option value="litre"><option value="kg"><option value="boîte"><option value="bidon"><option value="rouleau"><option value="carton"></datalist>'+
       '<details class="sk-det"'+(P&&(P.seuil||P.min)?" open":"")+'><summary>Alertes (facultatif)</summary><div class="sk-set">M\'alerter quand le dépôt en a moins de <input id="sk-ns" class="sk-in" inputmode="decimal" value="'+nf(P?(P.seuil||0):0)+'"></div>'+
       '<div class="sk-set">Minimum à avoir dans chaque véhicule <input id="sk-nm" class="sk-in" inputmode="decimal" value="'+nf(P?(P.min||0):0)+'"></div><div class="sk-hint">0 = pas d\'alerte.</div></details>'+
-      (on("prix")||on("four")||on("scan")?'<details class="sk-det"'+(P&&(P.pa||P.fo||P.lot||P.cb)?" open":"")+'><summary>Achat (facultatif)</summary>'+
+      (true?'<details class="sk-det"'+(P&&(P.pa||P.fo||P.lot||P.cb)?" open":"")+'><summary>Achat et code-barres (facultatif)</summary>'+
         (on("prix")?'<div class="sk-set">Prix d\'achat HT <input id="sk-pa" class="sk-in" inputmode="decimal" value="'+(P&&P.pa?nf(P.pa):"")+'"> €</div>':'')+
         (on("four")?'<div class="sk-set">Fournisseur <input id="sk-fo" class="sk-in" list="sk-df" style="width:auto;flex:1;text-align:left" value="'+esc(P?(P.fo||""):"")+'"><datalist id="sk-df">'+fourn().map(function(f){ return '<option value="'+esc(f)+'">'; }).join("")+'</datalist></div><div class="sk-set">Vendu par lot de <input id="sk-lo" class="sk-in" inputmode="numeric" value="'+(P&&P.lot?nf(P.lot):"")+'"> <span class="sk-hint">la commande est arrondie au lot</span></div>':'')+
-        (on("scan")?'<div class="sk-set">Code-barres <input id="sk-cb" class="sk-in" style="width:auto;flex:1;text-align:left" value="'+esc(P?(P.cb||""):"")+'"></div>':'')+'</details>':'')+'</div>'+
+        ('<div class="sk-set">Code-barres du fabricant <input id="sk-cb" class="sk-in" style="width:auto;flex:1;text-align:left" placeholder="scannez-le ou tapez-le" value="'+esc(P?(P.cb||""):(CTX0cb||""))+'"></div><div class="sk-hint">Sans code-barres, TigerFlow lui donne une étiquette à imprimer (Plus… › Étiquettes).</div>')+'</details>':'')+'</div>'+
     '<div id="sk-bm" style="display:'+(PK==="m"?"":"none")+'"><div class="sk-set">Combien ? <input id="sk-nq" class="sk-in" inputmode="numeric" value="'+(M&&M.n?M.n:1)+'" onfocus="this.select()"></div><div class="sk-set">Où est-il ? <select id="sk-nw" class="sk-in" style="width:auto;min-width:0;flex:1">'+S.lieux.map(function(l){ return '<option value="'+l.id+'" '+(M&&M.l===l.id?"selected":"")+'>'+esc(l.nom)+'</option>'; }).join("")+'</select></div></div>'+
     '<div class="sk-mb"><span>'+(P?'<a href="#" class="sk-lk" style="color:#B42318" onclick="event.preventDefault();skProdDel(\''+id+'\')">'+(DEL===id?"Confirmer la suppression":"Supprimer cet article")+'</a>':'')+'</span><span style="display:flex;gap:8px"><button class="skb w" onclick="skClose()">Annuler</button><button class="skb o" onclick="skProdOk(\''+(id||"")+'\')">'+(P?"Enregistrer":"Ajouter")+'</button></span></div>'); };
 window.skProdOk=function(id){ var has=function(i){ return !!document.getElementById(i); }, g=function(i){ var e=document.getElementById(i); return e?(e.value||"").trim():""; }, n=g("sk-np"), c=g("sk-nc"); if(!n){ toast("Donnez un nom à l'article"); return; }
   if(S.produits.some(function(p){return p.id!==id&&p.nom.toLowerCase()===n.toLowerCase();})){ toast("Cet article existe déjà"); return; }
   var P=id?prod(id):{id:"p"+Date.now()}; P.nom=n; P.cat=c;
   if(PK==="m"){ P.k="m"; S.mat[P.id]=S.mat[P.id]||{e:0}; S.mat[P.id].l=g("sk-nw"); S.mat[P.id].n=Math.max(1,Math.round(num(g("sk-nq"))||1)); } else { P.u=g("sk-nu"); P.seuil=num(g("sk-ns")); P.min=num(g("sk-nm")); if(has("sk-pa")) P.pa=num(g("sk-pa")); if(has("sk-fo")){ P.fo=g("sk-fo"); P.lot=num(g("sk-lo")); } if(has("sk-cb")) P.cb=g("sk-cb"); }
-  if(!id){ S.produits.push(P); var q0=PK==="m"?0:num(g("sk-nq0")); if(q0>0&&deps()[0]) setQ(deps()[0].id,P.id,q0); log(n+" ajouté"+(q0>0?" · "+nf(q0)+" au dépôt":(PK==="m"&&matN(P.id)>1?" × "+matN(P.id):""))); } save(); hide(); paint(); toast(id?"✓ Article modifié":"✓ "+n+" ajouté"); };
+  CTX0cb=""; if(!id){ S.produits.push(P); var q0=PK==="m"?0:num(g("sk-nq0")); if(q0>0&&deps()[0]) setQ(deps()[0].id,P.id,q0); log(n+" ajouté"+(q0>0?" · "+nf(q0)+" au dépôt":(PK==="m"&&matN(P.id)>1?" × "+matN(P.id):""))); } save(); hide(); paint(); toast(id?"✓ Article modifié":"✓ "+n+" ajouté"); };
 window.skProdDel=function(id){ var P=prod(id); if(!P) return; if(DEL!==id){ DEL=id; skProd(id); return; }
   var av=JSON.stringify(S); S.produits=S.produits.filter(function(p){return p.id!==id;}); Object.keys(S.q).forEach(function(l){ delete S.q[l][id]; }); delete S.cmd[id]; delete S.lot[id]; delete S.mat[id]; Object.keys(S.tour).forEach(function(c){ S.tour[c].forEach(function(i){ if(i.p) delete i.p[id]; }); }); log(P.nom+" supprimé"); fait(av,P.nom+" supprimé"); };
 /* ============ PAR LIEU : une carte par dépôt / véhicule, matériel + consommables, « + Ajouter ici » ============ */
@@ -1597,7 +1670,7 @@ function carte(l){ var C=l.t==="c";
 function ouHTML(sans){ var f=OU.trim().toLowerCase(), h=sans?"":'<div class="sk-ou"><input id="sk-ou" class="sk-in" placeholder="Où est… ? Tapez le nom d\'un article" value="'+esc(OU)+'" oninput="skOu(this.value)">'+(OU?'<button class="skb w s" onclick="skOu(\'\')">Effacer</button>':'')+'</div>';
   if(!f) return h; if(sans){ var LV=S.lieux.filter(function(l){ return (l.nom+" "+(l.tech||"")+" "+(l.plaque||"")+" "+(l.modele||"")).toLowerCase().indexOf(f)>-1; });
     h+='<div class="sk-hint" style="margin:0 0 8px">Résultats pour « '+esc(OU.trim())+' » · <a href="#" class="sk-lk" onclick="event.preventDefault();skTab(TABV())">effacer</a></div>'+LV.map(function(l){ var m=l.t==="c"?aCharger(l):aCmd(l); return '<div class="sk-or" onclick="skTab(\''+l.id+'\')"><span class="nm" style="display:flex;align-items:center;gap:10px">'+avatar(l)+'<span><b>'+esc(l.nom)+'</b><small>'+(l.t==="c"?"véhicule"+(l.plaque?" · "+esc(l.plaque):""):"dépôt")+'</small></span></span><span class="ch"></span><span class="stp '+(m.length?"o":"g")+'">'+(m.length?(l.t==="c"?m.length+" à charger":m.length+" à commander"):(l.t==="c"?"Prêt":"OK"))+'</span></div>'; }).join(""); }
-  var L=deps().concat(cams()), P=S.produits.filter(function(p){ return (on("mat")||p.k!=="m")&&(p.nom+" "+(p.cat||"")).toLowerCase().indexOf(f)>-1; });
+  var L=deps().concat(cams()), P=S.produits.filter(function(p){ return (on("mat")||p.k!=="m")&&(p.nom+" "+(p.cat||"")+" "+(p.cb||"")+" "+codeDe(p)).toLowerCase().indexOf(f)>-1; });
   if(!P.length&&sans&&LV.length) return h;
   if(!P.length) return h+'<div class="sk-card" style="color:#5B677A;font-size:.86rem">Aucun article ne s\'appelle comme ça.'+(peut("gest")?' <a href="#" class="sk-lk" onclick="event.preventDefault();skProd()">Créer un article</a>':'')+'</div>';
   return h+P.slice(0,12).map(function(p){
@@ -1805,6 +1878,7 @@ window.skPlus=function(){ CTX={}; var I=IC;
     (peut("corr")?ch("count","Recompter un lieu","Inventaire d'un camion ou du dépôt","skCount"):"")+
     (on("mat")&&mats().length?ch("truck","Matériel déplacé ou en panne","Changer un matériel de lieu, signaler une panne","skMatList",(function(){ var n=mats().filter(function(p){ return (S.mat[p.id]||{}).e>0; }).length; return n?String(n):""; })()):"")+
     ch("count","Inventaires","Chaque comptage daté, avec ses écarts","skInv",(S.inv||[]).length?String(S.inv.length):"")+
+    ch("print","Étiquettes à coller","Un QR par produit, matériel et véhicule : à scanner au dépôt ou dans le camion","skEtiq")+
     (on("trace")?ch("box","Traçabilité des lots","Quel lot a été utilisé chez quel client","skTrace",S.trace.length?String(S.trace.length):""):"")+
     (cams().some(function(c){ return aCharger(c).length; })?ch("print","Feuille de chargement","À imprimer pour le dépôt : ce qu'il faut mettre dans chaque camion","skPrint"):"")+
     '</div>'+(VUE==="g"?'<div class="mvlk">'+[peut("gest")?'<a href="#" class="sk-lk" onclick="event.preventDefault();skProd()">+ Nouvel article ou matériel</a>':"",on("fact")?'<a href="#" class="sk-lk" onclick="event.preventDefault();skAchat()">Acheté pour un chantier</a>':""].filter(Boolean).join(" · ")+'</div><div class="mvlk">Réglages du stock : '+['<a href="#" class="sk-lk" onclick="event.preventDefault();skOpt()">Ce que j\'utilise</a>',on("presta")?'<a href="#" class="sk-lk" onclick="event.preventDefault();skPresta()">Consommation par prestation</a>':"",on("droits")?'<a href="#" class="sk-lk" onclick="event.preventDefault();skDroits()">Rôles et droits</a>':""].filter(Boolean).join(" · ")+'</div>':'')); document.getElementById("sk-m").style.maxWidth="660px"; };

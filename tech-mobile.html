@@ -4462,6 +4462,8 @@ window.pbZBtn = function(d){
    existe (Android), sinon jsQR vendorisé chargé à la volée (iPhone). ═ */
 var SCST = null, SCRAF = 0;
 function pbScanHit(txt){
+  /* 03/12 : le même scanner sert à « Mon camion » (produits du stock) */
+  if(window.SCANHOOK){ try{ if(window.SCANHOOK(String(txt || "").trim())){ pbScanStop(); return true; } }catch(e9){} return false; }
   try{
     var po = null, k = null, s2 = String(txt || "").trim();
     if(/^https?:/i.test(s2) || s2.indexOf("?") > -1){
@@ -4495,7 +4497,7 @@ window.pbScanGo = function(){
     navigator.mediaDevices.getUserMedia({video: {facingMode: "environment"}, audio: false}).then(function(st){
       SCST = st; var v = document.getElementById("qrsc-v"); v.srcObject = st; v.play();
       var cv = document.createElement("canvas"), g2 = cv.getContext("2d", {willReadFrequently: true});
-      var det = window.BarcodeDetector ? new BarcodeDetector({formats: ["qr_code"]}) : null;
+      var det = null; try{ det = window.BarcodeDetector ? new BarcodeDetector({formats: window.SCANHOOK ? ["qr_code", "ean_13", "ean_8", "code_128", "code_39", "upc_a"] : ["qr_code"]}) : null; }catch(e8){ det = null; }
       var tick = function(){
         if(!SCST) return;
         if(v.readyState >= 2){
@@ -4531,6 +4533,7 @@ window.pbScanStop = function(){
   if(SCRAF) cancelAnimationFrame(SCRAF); SCRAF = 0;
   if(SCST){ SCST.getTracks().forEach(function(tr){ tr.stop(); }); SCST = null; }
   var ov = document.getElementById("qrsc"); if(ov) ov.hidden = true;
+  if(window.SCANHOOK){ window.SCANHOOK = null; var tt = document.querySelector("#qrsc .qrsc-top b"); if(tt) tt.textContent = "Scanner l\u2019étiquette du poste"; }
 };
 /* le boot depuis une étiquette scannée avec l'appareil photo (?plan&poste) */
 (function(){
@@ -5026,8 +5029,54 @@ function camRender(){
     + (k.T.length ? `<div class="cd camb"><div class="camlab">Pour demain · ${k.T.length} intervention${k.T.length > 1 ? "s" : ""}</div>${k.T.map(i => `<div class="camdem"><b>${camE(i.c)}</b> — ${camE((i.t || "").toLowerCase())}</div>`).join("")}</div>` : "")
     + (k.manq.length ? `<div class="cd camb"><div class="camlab">Il me manque</div>${k.manq.map(x => `<div class="camli"><span>${camE(x.p.nom)}<small>il en faut ${camNf(x.b)} · j'en ai ${camNf(x.n)}</small></span><span class="campl o">−${camNf(x.b - x.n)}</span></div>`).join("")}</div>`
       + (dem ? `<div class="camok">✓ Réassort demandé — le dépôt prépare ton camion.</div>` : `<button type="button" class="bo camdm" onclick="camDem()">Demander le réassort au dépôt</button>`) : `<div class="camok">✓ Rien ne manque pour demain.</div>`)
+    + `<button type="button" class="bo camsc" onclick="camScan()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 8v8M10.5 8v8M14 8v8M17 8v8"/></svg>Scanner un produit</button><div id="camsheet"></div>`
     + `<div class="cd camb"><div class="camlab">Dans mon camion</div>${k.ici.length ? k.ici.map(x => `<div class="camli"><span>${camE(x.p.nom)}<small>${x.lot && x.lot.lot ? "lot " + camE(x.lot.lot) + (x.lot.per ? " · périme " + camE(String(x.lot.per).split("-").reverse().join("/")) : "") : (x.p.u === "kg" || x.p.u === "pièce" ? "" : camE(x.p.u || ""))}</small></span><i>${camNf(x.n)}${x.p.u === "kg" ? " kg" : ""}</i></div>`).join("") : `<div class="camdem">Vide pour l'instant.</div>`}</div>`;
 }
+/* ═ 03/12 (patron : « vérifie leur scan à eux et fais pour nous un truc propre ») — le tech scanne un produit
+   (code-barres du fabricant ou étiquette TigerFlow) : il voit combien il en a et corrige en un geste. ═ */
+function camCode(S, c){
+  c = String(c || "").trim().toLowerCase(); if(!c) return null;
+  return S.produits.find(p => (p.cb || "").trim().toLowerCase() === c || ("tf-" + String(p.id).toLowerCase()) === c) || null;
+}
+window.camScan = function(){
+  window.SCANHOOK = function(raw){ return camScanHit(raw); };
+  pbScanGo();
+  const tt = document.querySelector("#qrsc .qrsc-top b"); if(tt) tt.textContent = "Scanner un produit";
+  const m = document.getElementById("qrsc-msg"); if(m && /poste/.test(m.textContent)) m.textContent = "Vise le code-barres ou l'étiquette du produit";
+};
+window.camScanHit = function(raw){
+  const r = camLire(); if(!r || !r.c) return false;
+  const p = camCode(r.S, raw);
+  if(!p){ toast("Code inconnu : " + raw + " — le bureau peut le rattacher dans Stock."); return true; }
+  if(navigator.vibrate) try{ navigator.vibrate(60); }catch(e){}
+  camSheet(p.id); return true;
+};
+function camSheet(pid){
+  const el = document.getElementById("camsheet"), r = camLire(); if(!el || !r || !r.c) return;
+  const p = r.S.produits.find(x => x.id === pid); if(!p){ el.innerHTML = ""; return; }
+  if(p.k === "m"){ const m = (r.S.mat || {})[p.id] || {}, l = r.S.lieux.find(x => x.id === m.l);
+    el.innerHTML = `<div class="cd camb camsh"><div class="camlab">Scanné</div><b>${camE(p.nom)}</b><small>matériel · ${l ? camE(l.nom) : "lieu inconnu"}${m.e ? " · en panne" : ""}</small><div class="camshb">${m.l === r.c.id ? "" : `<button type="button" class="bo" onclick="camMatIci('${p.id}')">Il est dans mon camion</button>`}<button type="button" class="bg" onclick="camSheet('')">Fermer</button></div></div>`; return; }
+  const n = ((r.S.q[r.c.id] || {})[p.id]) || 0;
+  el.innerHTML = `<div class="cd camb camsh"><div class="camlab">Scanné</div><b>${camE(p.nom)}</b><small>dans mon camion</small><div class="camshq"><button type="button" onclick="camAdj('${p.id}',-1)" aria-label="Un de moins">−</button><i>${camNf(n)}</i><button type="button" onclick="camAdj('${p.id}',1)" aria-label="Un de plus">+</button></div><div class="camshb"><button type="button" class="bo" onclick="camAdj('${p.id}',-1)">J'en ai utilisé 1</button><button type="button" class="bg" onclick="camSheet('')">Fermer</button></div></div>`;
+  el.scrollIntoView({block: "center", behavior: "smooth"});
+}
+window.camSheet = camSheet;
+window.camAdj = function(pid, d){
+  const r = camLire(); if(!r || !r.c) return; const S = r.S, p = S.produits.find(x => x.id === pid); if(!p) return;
+  S.q[r.c.id] = S.q[r.c.id] || {}; const a = S.q[r.c.id][pid] || 0, b = Math.max(0, Math.round((a + d) * 100) / 100); if(a === b) return;
+  S.q[r.c.id][pid] = b; const j = new Date().toISOString().slice(0, 10);
+  S.hist = S.hist || []; S.hist.unshift({d: j, t: (d < 0 ? "Utilisé (scan) · " : "Ajouté (scan) · ") + r.c.nom + " : " + p.nom + " " + camNf(a) + " → " + camNf(b), u: camMoi()});
+  S.mv = S.mv || []; S.mv.unshift({d: j, p: pid, l: r.c.id, n: b - a, a: b, k: d < 0 ? "utilisé (scan)" : "ajouté (scan)", u: camMoi()});
+  try{ localStorage.setItem("tigerflow-stock-v7", JSON.stringify(S)); }catch(e){}
+  camRender(); camSheet(pid);
+};
+window.camMatIci = function(pid){
+  const r = camLire(); if(!r || !r.c) return; const S = r.S, p = S.produits.find(x => x.id === pid); if(!p) return;
+  S.mat = S.mat || {}; S.mat[pid] = S.mat[pid] || {e: 0}; S.mat[pid].l = r.c.id;
+  S.hist = S.hist || []; S.hist.unshift({d: new Date().toISOString().slice(0, 10), t: "Matériel déplacé (scan) · " + p.nom + " → " + r.c.nom, u: camMoi()});
+  try{ localStorage.setItem("tigerflow-stock-v7", JSON.stringify(S)); }catch(e){}
+  camRender(); camSheet(pid); toast("✓ " + p.nom + " est dans ton camion");
+};
 window.camDem = function(){
   const r = camLire(); if(!r || !r.c) return;
   r.S.dem = r.S.dem || {}; r.S.dem[r.c.id] = new Date().toISOString().slice(0, 10);
@@ -5068,6 +5117,11 @@ window.stockLot = function(prodNom, tech){
 </script>
 <style>
 .camcard{cursor:pointer;padding:14px 16px!important}
+.camsc{display:flex;align-items:center;justify-content:center;gap:9px;width:calc(100% - 32px);margin:0 16px 12px;background:#fff!important;color:#1E3350!important;border:1.5px solid #1E3350!important;box-shadow:none!important;font:800 .95rem Inter,sans-serif}.camsc svg{width:20px;height:20px}.camshb .bo{font:800 .92rem Inter,sans-serif}
+.camsh{border:2px solid #FF5A1F!important}.camsh>b{display:block;font:800 1.05rem Inter,sans-serif;color:#16181D}.camsh>small{display:block;font:600 .78rem Inter,sans-serif;color:#8A90A0}
+.camshq{display:flex;align-items:center;justify-content:center;gap:18px;margin:14px 0}.camshq button{width:52px;height:52px;border-radius:14px;border:1px solid #D9DEE6;background:#F4F6F9;font:800 1.5rem Inter,sans-serif;color:#1E3350}
+.camshq i{font:800 2rem Sora,Inter,sans-serif;font-style:normal;min-width:70px;text-align:center;color:#16181D}
+.camshb{display:flex;gap:8px}.camshb button{flex:1}.camshb .bo{margin:0;padding:13px}.camshb .bg{flex:0 0 auto;border:1px solid #D9DEE6;background:#fff;color:#1E3350;border-radius:14px;padding:13px 16px;font:700 .9rem Inter,sans-serif}
 .camh{display:flex;align-items:center;gap:11px}
 .camic{width:40px;height:40px;border-radius:12px;background:#EEF1F6;display:grid;place-items:center;font-size:19px;flex:none}
 .camav{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#FF8A50,#E5531A);color:#fff;display:grid;place-items:center;font:800 1.1rem Sora,Inter,sans-serif;flex:none}
