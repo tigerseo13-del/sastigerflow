@@ -632,6 +632,9 @@ table.sk-t{width:100%;border-collapse:separate;border-spacing:0;background:#fff;
 .mq{font:600 .84rem Inter,sans-serif;color:#3D434E}.mq.ok{color:#6B7280}.mq.r{color:#C0362C}.mq.n{font-size:.76rem;color:#8A90A0}
 .sk-lc.nw .nb{margin-top:12px}.sk-lc.nw .nb .skb{width:100%;padding:10px}
 .sk-lc.add{border-radius:16px;min-height:96px}
+.skpl a{cursor:default}.skpl a.has{background:#FFF7F2}.skpl a i.plus{cursor:pointer;width:34px;height:34px;border-radius:9px;background:#FFF1EA;display:grid;place-items:center;font-size:1.1rem}
+.skpl a i.plus:hover{background:#FF5A1F;color:#fff}
+.sk-pm.sm{transform:scale(.85);transform-origin:right center;flex:none}.sk-pm.sm input{width:46px}
 .skpl a.new b{color:#FF5A1F}.skpl a.new{border-bottom:0}
 .skpl a.m.sel{background:#EEF1F6}.skpl a.m.sel i{color:#1B8A46}.sk-li.mm{background:#EEF1F6;border-radius:10px;padding:8px 12px;margin-bottom:6px;align-items:center}
 .skls{padding-left:0!important;overflow:hidden}.skth{padding-left:26px!important}
@@ -1171,7 +1174,13 @@ function lignes(vide){ var dispo=cons().filter(function(p){ return !LN.some(func
       return (mt.length?Object.keys(mm).filter(prod).map(function(id){ return '<div class="sk-li mm"><span class="nm">'+esc(prod(id).nom)+'<small>matériel · ira dans '+esc(dest?dest.nom:"")+'</small></span><a href="#" class="sk-lk" onclick="event.preventDefault();skPkMat(\''+id+'\')">Retirer</a></div>'; }).join(""):"")+
         '<div class="skpick'+(ouv?" on":"")+'"><div class="skpq"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input placeholder="Chercher un article'+(mt.length?" ou un matériel":"")+'… puis touchez-le pour l\'ajouter" oninput="skPkF()" onfocus="skPkOpen(this)"></div>'+
         '<div class="skpf"><a class="'+(F?"":"on")+'" data-f="" onclick="skPkC(this)">Tout</a>'+cs.map(function(c){ return '<a class="'+(F===c?"on":"")+'" data-f="'+esc(c)+'" onclick="skPkC(this)">'+esc(c)+'</a>'; }).join("")+(mt.length?'<a data-f="__m" class="m'+(F==="__m"?" on":"")+'" onclick="skPkC(this)">Matériel</a>':'')+'</div>'+
-        '<div class="skpl">'+dispo.map(function(p){ var c=p.cat||"Autres"; return '<a data-n="'+esc(n2(p.nom))+'" data-c="'+esc(c)+'" style="display:'+(vu(c)?"flex":"none")+'" onclick="skPkAdd(\''+p.id+'\')"><b>'+esc(p.nom)+'</b><small>'+esc(p.cat||"")+'</small><i>+</i></a>'; }).join("")+
+        /* 03/12 (patron : « manque quantité ») — chaque article a sa QUANTITÉ dans la liste : « + » l'ajoute, puis − n + ;
+           on voit aussi combien il y en a au départ. */
+        '<div class="skpl">'+cons().map(function(p){ var c=p.cat||"Autres", ix=-1; LN.forEach(function(x,k){ if(x.p===p.id) ix=k; });
+          var so=CTX.k==="charge"?CTX.f:(CTX.k==="use"?CTX.l:""), dq=so?q(so,p.id):null, n=ix>-1?LN[ix].n:0;
+          return '<a class="'+(n>0?"has":"")+'" data-n="'+esc(n2(p.nom))+'" data-c="'+esc(c)+'" style="display:'+(vu(c)?"flex":"none")+'"><b>'+esc(p.nom)+'</b><small>'+(dq!==null?(dq>0?"dispo : "+nf(dq):'<span style="color:#C0362C">plus rien</span>'):esc(p.cat||""))+'</small>'+
+            (n>0?'<span class="sk-pm sm"><button onclick="skPkQ(\''+p.id+'\',-1)">−</button><input inputmode="decimal" value="'+nf(n)+'" onchange="skPkQ(\''+p.id+'\',0,this.value)" onfocus="this.select()"><button onclick="skPkQ(\''+p.id+'\',1)">+</button></span>'
+                :'<i class="plus" onclick="skPkQ(\''+p.id+'\',1)">+</i>')+'</a>'; }).join("")+
           mt.map(function(p){ var L0=lieu((S.mat[p.id]||{}).l), ici=(S.mat[p.id]||{}).l===CTX.c; return '<a class="m'+(mm[p.id]?" sel":"")+'" data-n="'+esc(n2(p.nom))+'" data-c="__m" style="display:'+(vu("__m")?"flex":"none")+(ici?";opacity:.5":"")+'" onclick="'+(ici?"":"skPkMat(\'"+p.id+"\')")+'"><b>'+esc(p.nom)+'</b><small>'+(ici?"déjà ici":"matériel · "+esc(L0?L0.nom:"–"))+'</small><i>'+(mm[p.id]?"✓":ici?"":"+")+'</i></a>'; }).join("")+
           (peut("gest")?'<a class="new" style="display:flex" onclick="skPkNew(\''+(F==="__m"?"m":"c")+'\')"><b>+ Créer un nouvel article ou un nouveau matériel</b><small>il n\'est pas dans la liste</small><i>›</i></a>':'')+'</div></div>'; })()+(on("scan")&&cons().some(function(p){return p.cb;})?'<input class="sk-in" style="width:100%;margin-top:6px" placeholder="Ou scannez un code-barres (douchette ou saisie), puis Entrée" onkeydown="if(event.key===\'Enter\'){skScan(this.value);}">':''):''); }
 window.skScan=function(v){ v=(v||"").trim(); if(!v) return; var P=cons().filter(function(p){ return p.cb===v; })[0]; if(!P){ toast("Code-barres inconnu : "+v); return; }
@@ -1185,6 +1194,9 @@ window.skPkF=function(){ var b=document.querySelector(".skpick"); if(!b) return;
 window.skPkC=function(el){ CTX.pkF=el.dataset.f; CTX.pkOn=1; el.parentNode.querySelectorAll("a").forEach(function(a){ a.classList.toggle("on",a===el); }); skPkF(); };
 window.skPkOpen=function(el){ CTX.pkOn=1; el.closest(".skpick").classList.add("on"); };
 window.skPkAdd=function(id){ CTX.pkOn=1; skAddLn(id); };
+window.skPkQ=function(id,d,v){ CTX.pkOn=1; var ix=-1; LN.forEach(function(x,k){ if(x.p===id) ix=k; });
+  if(ix<0){ if(d<=0&&!v) return; LN.push(CTX.mk?CTX.mk(id):{p:id,n:1}); ix=LN.length-1; if(!d) LN[ix].n=num(v); CTX.draw(); return; }
+  LN[ix].n=d?Math.max(0,Math.round(((LN[ix].n||0)+d)*100)/100):num(v); if(LN[ix].n<=0) LN.splice(ix,1); CTX.draw(); };
 window.skPkNew=function(k){ PK=k; skProd(); };
 window.skPkMat=function(id){ CTX.mm=CTX.mm||{}; if(CTX.mm[id]) delete CTX.mm[id]; else CTX.mm[id]=1; CTX.pkOn=1; CTX.draw(); };
 window.skAddLn=function(p){ if(!p) return; LN.push(CTX.mk?CTX.mk(p):{p:p,n:1}); CTX.draw(); };
