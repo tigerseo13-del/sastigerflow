@@ -974,6 +974,13 @@ td.flsh{animation:skfl 2.4s ease-out}td.flsh .sk-q{color:#1B8A46}.flr .qq.flsh,.
 .skmr .dl>div span{display:flex;align-items:center;gap:6px}.skmr .dl>div.bad{color:#C0362C;background:#FDF1EF}.skmr .dl>div.low{color:#C4500F;background:#FFF6EE}.skmr .dl a{display:inline-block;margin-top:8px;font-size:.82rem}
 .sktb{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap}.sktb .sk-f{flex:1 1 420px;margin:0}.sktb .r{display:flex;gap:8px;flex:none;margin-left:auto}
 .sktb .skb.s{padding:9px 14px;font-size:.84rem}
+/* 03/12 — même construction que la page Clients : barre du haut, cartouches, onglets, filtres, tableau */
+.skgsb{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #EEF0F4;border-radius:13px;padding:0 14px;height:44px;width:340px;max-width:38vw;color:#6B7280;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.skgsb input{border:0;outline:0;background:none;font:500 .88rem Inter,sans-serif;color:#16181D;width:100%;min-width:0}.skgsb:focus-within{border-color:#FF5A1F}
+.sktact{display:flex;gap:8px;align-items:center}.sktact .skb.w{height:44px;padding:0 16px;border-radius:12px}.sktact .btn-top-new{height:44px;white-space:nowrap}
+#sk-cts .skcts{margin-bottom:16px}
+@media(max-width:900px){.topbar{flex-wrap:wrap}.skgsb{order:5;width:100%;max-width:none;flex:1 1 100%}.sktact .skb.w{padding:0 12px}}
+@media(max-width:520px){.sktact .btn-top-new svg{display:none}}
 </style>
 </head>
 <body>
@@ -1026,12 +1033,14 @@ td.flsh{animation:skfl 2.4s ease-out}td.flsh .sk-q{color:#1B8A46}.flr .qq.flsh,.
     <div class="crumbs"><span class="pgico" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-6 9 6v11a1 1 0 01-1 1H4a1 1 0 01-1-1z"/><path d="M8 21v-7h8v7"/></svg></span><span class="cur">Stock</span></div>
     <div class="title-m"><a class="sk-mob" href="index.html">‹ Menu</a>Stock</div>
     <div class="spacer"></div>
-    <button class="btn-top-new" style="display:none" onclick="skPlus()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="width:15px;height:15px"><path d="M12 5v14M5 12h14"/></svg>Mouvement</button>
+<label class="skgsb"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg><input id="sk-ou2" type="text" autocomplete="off" placeholder="Consommable, matériel, véhicule…" aria-label="Recherche dans le stock" oninput="skOu2(this.value)"></label>
+    <span id="sk-act" class="sktact"></span>
   </div>
 <div class="sk">
-  <section class="skhead"><div class="skh1"><span class="ic"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><div class="tt"><h1>Stock</h1><div class="sub" id="sk-sub"></div></div>
-    <div class="act"><input id="sk-ou2" class="sk-in skgs" placeholder="Chercher un article, un matériel, un véhicule…" oninput="skOu2(this.value)"><span id="sk-act" style="display:contents"></span></div></div>
+  <section class="skhead" style="display:none"><div class="skh1"><span class="ic"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><div class="tt"><h1>Stock</h1><div class="sub" id="sk-sub"></div></div>
+    </div>
   <div class="kpis" id="sk-k"></div></section>
+  <div id="sk-cts"></div>
   <div class="sk-tabs" id="sk-tabs"></div>
   <div id="sk-body"></div>
   <div class="sk-h" id="sk-hist"></div>
@@ -1160,7 +1169,7 @@ function fait(av,msg){ save(); hide(); paint(); UNDO=av; toast(msg,true); }
 window.skReset=function(){ S=demo(S.metier); norm(); Q=""; CAT=""; TAB=""; save(); paint(); toast("Exemple remis"); };
 window.skVide=function(){ var av=JSON.stringify(S); S={v:2,metier:S.metier,produits:[],lieux:[{id:"d1",nom:"Dépôt",t:"d"}],q:{},cmd:{},lot:{},tour:{},mat:{},achats:[],cpt:{},hist:[]}; norm(); Q=""; CAT=""; TAB=""; save(); paint(); UNDO=av; toast("Stock vide : à vous de jouer",true); };
 window.TABV=function(){ return TAB; };
-window.skOu2=function(v){ OU=v; paint(); };
+window.skOu2=function(v){ OU=v; if(lieu(TAB)) TAB=""; paint(); };
 window.skTab=function(t){ TAB=t; OU=""; FT="c"; var g=document.getElementById("sk-ou2"); if(g) g.value=""; paint(); try{ window.scrollTo(0,0); }catch(e){} };
 window.skFt=function(t){ FT=t; paint(); };
 function show(h){ var m=document.getElementById("sk-m"), sel="input:not([type=checkbox]):not([type=file]),textarea,select", k=[].slice.call(m.querySelectorAll(sel)).indexOf(document.activeElement), ouvert=document.getElementById("sk-ov").classList.contains("on");
@@ -1210,7 +1219,10 @@ function paint(){
   document.getElementById("sk-tabs").innerHTML=tb("","Consommables",cons().length)+tb("v","Véhicules et dépôt",aCh.length||L.length,aCh.length>0)+(on("mat")?tb("m","Matériel",mats().length):"")+(on("fact")?tb("f","À facturer",nf2,1):"")+tb("h","Mouvements")+
     '<span class="sk-tr"><button onclick="skPlus()">Plus…</button></span>';
   /* 03/12 (ergonomie, patron : « fais tout ») — deux boutons qui disent ce qu'ils font, à la place de « + Mouvement » */
-  var ac=document.getElementById("sk-act"); if(ac) ac.innerHTML=(peut("cmd")?'<button class="skb w" onclick="skRecu()">Recevoir</button>':'')+(peut("move")&&C.length?'<button class="skb o" onclick="skCharge()">Charger un véhicule</button>':'');
+  var ac=document.getElementById("sk-act"); if(ac) ac.innerHTML=(peut("cmd")?'<button class="skb w" onclick="skRecu()">Recevoir</button>':'')+(peut("move")&&C.length?'<button class="btn-top-new" onclick="skCharge()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="width:15px;height:15px"><path d="M12 5v14M5 12h14"/></svg>Charger un véhicule</button>':'');
+  /* 03/12 (patron : « fais comme la page Clients : cartouches, ensuite barre de recherche… dans le même ordre ») —
+     1 la barre du haut (titre, recherche, bouton), 2 les 4 cartouches, 3 les onglets, 4 recherche + filtres, 5 le tableau */
+  var ctz=document.getElementById("sk-cts"); if(ctz) ctz.innerHTML=(!lieu(TAB)&&peut("voir")&&S.produits.length)?compteurs():"";
   var h="", P=cons().filter(vis), ms=document.getElementById("sk-met"); if(ms) ms.value=S.metier||"general";
   if(!S.produits.length || !C.length){ var ok1=S.produits.length>0, ok2=C.length>0;
     h+='<div class="sk-card" style="margin-bottom:12px"><b style="color:#1E3350">Pour commencer · 3 étapes</b><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px;font-size:.82rem">'+
@@ -1228,8 +1240,8 @@ function paint(){
     /* 02/12 : bandeaux « il lui manque » retirés (déjà sur les cartes de l'accueil) */
     var large=false, cols=L;
     if(ET!=="") P=P.filter(function(p){ return String(pire(p))===ET; });
-    if(window.innerWidth<=700){ h+=compteurs()+outils()+mobArt(P,L,C); } else
-    h+=compteurs()+outils()+'<div class="sk-tw kc ta"><table class="sk-t" style="min-width:'+(430+cols.length*92)+'px"><tr><th>CONSOMMABLE</th>'+cols.map(function(l){ return '<th class="n">'+ic(l)+esc(l.t==="c"?court(l.nom):l.nom)+'</th>'; }).join("")+(large?'<th class="n">VÉHICULES ('+C.length+')</th>':'')+'<th class="n">TOTAL</th><th>ÉTAT</th></tr>'+
+    if(window.innerWidth<=700){ h+=outils()+mobArt(P,L,C); } else
+    h+=outils()+'<div class="sk-tw kc ta"><table class="sk-t" style="min-width:'+(430+cols.length*92)+'px"><tr><th>CONSOMMABLE</th>'+cols.map(function(l){ return '<th class="n">'+ic(l)+esc(l.t==="c"?court(l.nom):l.nom)+'</th>'; }).join("")+(large?'<th class="n">VÉHICULES ('+C.length+')</th>':'')+'<th class="n">TOTAL</th><th>ÉTAT</th></tr>'+
       (P.length?P.map(function(p){ var tot=0; L.forEach(function(l){ tot+=q(l.id,p.id); }); var sc=0; C.forEach(function(c){ sc+=q(c.id,p.id); });
         var sub=[p.u||"", perTxt(p.id)].filter(Boolean).join(" · ");
         return '<tr><td class="pn" title="Voir cet article : où il est, ses mouvements" onclick="skArt(\''+p.id+'\')"><b>'+esc(p.nom)+'</b>'+(perEtat(p.id)?' <span class="sk-per">'+(perEtat(p.id)===2?"périmé":"périme bientôt")+'</span>':'')+'<small>'+esc(sub)+'</small></td>'+
@@ -1707,7 +1719,7 @@ function compteurs(){ var A=cons(), n=[0,0,0], N=[[],[],[]]; A.forEach(function(
     c("1",n[1],"Bientôt fini","o",'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',qui(N[1],"aucun"))+
     c("0",n[0],"Stock OK","g",'<path d="M20 6L9 17l-5-5"/>',"rien à faire")+
     c("",A.length,"Tous les consommables","n",IC.box,pl(S.lieux.length,"lieu").replace("lieus","lieux")+(on("prix")&&valeur().t>0?" · "+eur(valeur().t)+" HT":""))+'</div>'; }
-window.skEt=function(k){ ET=(ET===k)?"":k; paint(); };
+window.skEt=function(k){ ET=(ET===k)?"":k; if(TAB!==""){ TAB=""; OU=""; var g=document.getElementById("sk-ou2"); if(g) g.value=""; } paint(); };
 window.skFind=function(v){ Q=v; paint(); var e=document.getElementById("sk-find"); if(e){ e.focus(); try{ e.setSelectionRange(v.length,v.length); }catch(x){} } };
 window.skCat=function(i){ CAT=i<0?"":(cats()[i]||""); paint(); };
 window.skMetier=function(m){ S=demo(m); norm(); TAB=""; Q=""; CAT=""; UNDO=""; save(); paint(); toast("Exemple : "+({general:"général",nuisibles:"nuisibles",plomberie:"plomberie",assainissement:"assainissement",nettoyage:"nettoyage"})[S.metier]); };
