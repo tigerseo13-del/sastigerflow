@@ -1197,7 +1197,11 @@ body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}b
       <a class="betarow" href="stock.html">
         <span class="bn">Stock (dépôt et camions)</span>
         <button type="button" class="bvoir" title="Voir ce que fait cette fonction" onclick="event.preventDefault();event.stopPropagation();betaVoir(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>Voir</button>
-        <span class="bb">Bêta</span>
+        <!-- 07/12 (patron : « ajoute actif / inactif, et activé tu mets l'onglet Stock dans le menu ») -->
+        <span class="betasw" id="bsw-sk" role="switch" aria-checked="false" tabindex="0"
+              title="Afficher l'onglet Stock dans le menu"
+              onclick="event.preventDefault();event.stopPropagation();bswTog('sk')"
+              onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();event.stopPropagation();bswTog('sk')}"><i></i><span class="betaEtat" id="bse-sk">inactif</span></span>
       </a>
       <!-- 02/12 (patron : « note interne en version 2 ») -->
       <a class="betarow" href="calendrier.html">
@@ -3927,6 +3931,10 @@ const BSW = {
   tc: {k:"tigerflow-beta-tache-client", nom:"Tâche client", inv:true,
        on:"Tâche client activée — le bouton « Tâche » revient dans le bandeau de la fiche client",
        off:"Tâche client coupée — le bouton est retiré de la fiche, les tâches déjà créées sont gardées"},
+  /* ⚠️ INVERSÉE : absent = ÉTEINT. 07/12 (patron) : l'onglet Stock n'est dans le menu que si on l'active. */
+  sk: {k:"tigerflow-beta-stock", nom:"Stock", inv:true,
+       on:"Stock activé — l'onglet Stock est dans le menu",
+       off:"Stock coupé — l'onglet est retiré du menu, votre stock est gardé"},
   ni: {k:"tigerflow-beta-note-interne", nom:"Note interne", inv:true,
        on:"Note interne activée — la ligne grise revient sur la fiche intervention",
        off:"Note interne coupée — retirée de la fiche, vos notes sont gardées"},
@@ -3949,6 +3957,7 @@ function bswTog(id){
     else      v ? localStorage.removeItem(d.k)  : localStorage.setItem(d.k, "0");
   }catch(e){}
   bswPaint();
+  if(id === "sk" && typeof window.tfMenuStock === "function") window.tfMenuStock();
   if(id === "en" && typeof ensPaint === "function"){
     ensPaint();
     /* ☠️ 16/09 (patron : « faut que ça s'affiche quand on le coche ») : la boîte

@@ -96,3 +96,28 @@
     S.setItem("tigerflow-exemple-v1", "1"); S.setItem("tigerflow-exemple-v2", "1"); S.setItem("tigerflow-exemple-v3", "1");
   }catch(e){}
 })();
+
+
+/* ═══ MENU : onglet « Stock » (07/12, patron : « ajoute actif / inactif, et activé tu mets l'onglet Stock dans le menu ») ═══
+   Éteint par défaut. Réglages › Bêta › « Stock (dépôt et camions) » : actif → l'onglet apparaît dans le menu de
+   toutes les pages (avant « Tâches »). Rien n'est effacé quand on coupe : le stock reste dans tigerflow-stock-v7. */
+(function(){
+  function actif(){ try{ return localStorage.getItem("tigerflow-beta-stock")==="1"; }catch(e){ return false; } }
+  function poser(){
+    var on=actif();
+    Array.prototype.forEach.call(document.querySelectorAll('a[href="taches.html"]'), function(t){
+      var p=t.parentNode; if(!p||!p.querySelector('a[href="reglages.html"]')||!p.querySelector('a[href="clients.html"]')) return; /* un vrai menu, pas un lien « Voir la tâche » */
+      var deja=p.querySelector('a[href="stock.html"]');
+      if(deja&&!deja.hasAttribute("data-tfstock")) return; /* la page Stock a déjà son lien en dur */
+      if(!on){ if(deja) p.removeChild(deja); return; }
+      if(deja) return;
+      var a=document.createElement("a"); a.href="stock.html"; a.setAttribute("data-tfstock","1");
+      a.innerHTML=t.querySelector("svg")
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-6 9 6v11a1 1 0 01-1 1H4a1 1 0 01-1-1z"/><path d="M8 21v-7h8v7M8 14h8"/></svg>Stock<span style="margin-left:auto;font-size:.6rem;font-weight:800;background:rgba(255,255,255,.16);border-radius:6px;padding:2px 6px">BÊTA</span>'
+        : '<span class="i">&#128230;</span>Stock';
+      p.insertBefore(a,t);
+    });
+  }
+  window.tfMenuStock=poser;
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", poser); else poser();
+})();
