@@ -727,6 +727,8 @@ table.sk-t{width:100%;border-collapse:separate;border-spacing:0;background:#fff;
 .flt.c{background:#FFF1EA;color:#C2410C}.flt.m{background:#EEF1F6;color:#1E3350}
 .flcat{font:700 .74rem Inter,sans-serif;color:#8A90A0;margin:12px 0 0}
 .flok{background:#F1F4F9;border-radius:10px;padding:2px 12px}.flok summary{color:#1E3350!important;font-size:.85rem!important;padding:10px 0!important}.flok[open] summary u{display:none}
+.skst small{font-weight:500;color:#6B7280;font-size:.8rem;margin-left:10px}
+@media(hover:none){.flr .qq{background:#F3F5F8}}
 .flabs{margin-top:8px}.flabs summary{cursor:pointer;font:700 .8rem Inter,sans-serif;color:#6B7280;padding:8px 0}
 @media(max-width:700px){.skhead.fl .act{flex-basis:100%}.skhead.fl .act .skb.o{flex:1}.skhead.fl .tt{flex:1 1 0}.skhead.fl .skav.big{width:44px;height:44px}}
 .sk.infiche > .skhead:not(.fl) .kpis,.sk.infiche > #sk-hist{display:none}
@@ -1603,12 +1605,12 @@ function cartes(){ if(!peut("voir")){ var mien=cams()[0]; return '<div class="sk
   /* 03/12 (patron : « le dépôt, c'est pas mieux de le mettre en premier ») — le dépôt d'abord (tout part de lui), puis les véhicules */
   var L=tri(deps()).concat(tri(cams())); if(EF.v){ L=L.filter(function(l){ return clLieu(l)===EF.v; }); }
   /* 02/12 (patron : « fais A ») — LISTE : une ligne par camion (photo, état, ce qui manque, bouton), comme le registre des postes */
-  return '<div class="skls"><div class="skth"><span></span><span>Lieu</span><span>État</span><span>Ce qui manque</span><span></span></div>'+(L.length?L.map(ligneLieu).join(""):'<div class="sktr" style="cursor:default;color:#6B7280"><span></span><b style="font-weight:600">Aucun lieu dans ce cas. <a href="#" class="sk-lk" onclick="event.preventDefault();skEtT(\'v\',\'\')">Tout afficher</a></b></div>')+
+  return '<div class="skls"><div class="skth"><span></span><span>Lieu</span><span>État</span><span>À régler</span><span></span></div>'+(L.length?L.map(ligneLieu).join(""):'<div class="sktr" style="cursor:default;color:#6B7280"><span></span><b style="font-weight:600">Aucun lieu dans ce cas. <a href="#" class="sk-lk" onclick="event.preventDefault();skEtT(\'v\',\'\')">Tout afficher</a></b></div>')+
     (peut("gest")?'<div class="sktr add" onclick="skLieuNew()"><span class="skav dep" style="background:#F3F5F8">+</span><b>Ajouter un véhicule ou un dépôt</b></div>':'')+'</div>'; }
 function carteBand(l){ var C=l.t==="c", m=C?aCharger(l):aCmd(l);
   var M=mats().filter(function(p){ return (S.mat[p.id]||{}).l===l.id; }), pan=on("mat")?M.filter(function(p){ return (S.mat[p.id]||{}).e>0; }):[];
   var nc=!C?Object.keys(S.cmd).filter(function(p){ return prod(p)&&S.cmd[p].l===l.id; }).length:0;
-  var stc=S.dem[l.id]?"n":m.length?"o":pan.length?"r":vide(l)?"n":"g";
+  var stc=S.dem[l.id]?"n":m.length?"o":pan.length?"o":vide(l)?"n":"g"; /* 07/12 : une panne n'est pas une rupture → orange */
   var stt=S.dem[l.id]?"Réassort demandé":m.length?(C?m.length+" à charger":m.length+" à commander"):pan.length?(pan.length>1?pan.length+" en panne":"1 en panne"):vide(l)?"Vide":(C?"Prêt":"OK");
   var quoi=m.length?esc(m.slice(0,2).map(function(p){ return p.nom.replace(/ \d+ ?(g|L|kg)$/,"").replace(/ sécurisé$/,"").replace(/^Poste d'appâtage$/,"Postes d'appâtage"); }).join(", "))+(m.length>2?" +"+(m.length-2):""):pan.length?esc(pan.map(function(p){ return p.nom; }).join(", "))+" en panne":'<span class="mu">Rien ne manque</span>';
   var t=C?techDe(l):null, band=C?(t.ph?"linear-gradient(135deg,"+t.g+")":"linear-gradient(135deg,"+t.g+")"):"linear-gradient(135deg,#C9D4E3,#94A6BF)";
@@ -1620,12 +1622,12 @@ function carteBand(l){ var C=l.t==="c", m=C?aCharger(l):aCmd(l);
 function ligneLieu(l){ var C=l.t==="c", m=C?aCharger(l):aCmd(l);
   var M=mats().filter(function(p){ return (S.mat[p.id]||{}).l===l.id; }), pan=on("mat")?M.filter(function(p){ return (S.mat[p.id]||{}).e>0; }):[];
   var nc=!C?Object.keys(S.cmd).filter(function(p){ return prod(p)&&S.cmd[p].l===l.id; }).length:0;
-  var stc=S.dem[l.id]?"n":m.length?"o":pan.length?"r":vide(l)?"n":"g";
-  var stt=S.dem[l.id]?"Réassort demandé":m.length?(C?m.length+" à charger":m.length+" à commander"):pan.length?pl(pan.length,"matériel")+" en panne":vide(l)?"Vide":(C?"Prêt":"OK");
+  var stc=S.dem[l.id]?"n":m.length?"o":pan.length?"o":vide(l)?"n":"g"; /* 07/12 : une panne n'est pas une rupture → orange */
+  var stt=S.dem[l.id]?"Réassort demandé":m.length?(C?m.length+" à charger":m.length+" à commander"):pan.length?"À voir":vide(l)?"Vide":(C?"Prêt":"OK");
   var quoi=m.length?esc(m.slice(0,2).map(function(p){ return p.nom.replace(/ \d+ ?(g|L|kg)$/,""); }).join(", "))+(m.length>2?" +"+(m.length-2):""):pan.length?esc(pan.map(function(p){ return p.nom; }).join(", "))+" en panne":'<span class="mu">'+(vide(l)?"Camion vide : à charger":"Rien ne manque")+'</span>';
   var btn0=(vide(l)&&peut("move"))?'<button class="skb w s" onclick="event.stopPropagation();skCharge(\''+l.id+'\')">Charger</button>':"";
   var sub=C?(l.modele||"Camion")+" · "+cptTxt(l.id).toLowerCase():(nc?pl(nc,"commande")+" en route":"Dépôt");
-  var btn=m.length?(C?(peut("move")?'<button class="skb o s" onclick="event.stopPropagation();skCharge(\''+l.id+'\')">Charger</button>':''):(peut("cmd")?'<button class="skb o s" onclick="event.stopPropagation();skCommande(\''+l.id+'\')">Commander</button>':'')):(pan.length?'<button class="skb w s" onclick="event.stopPropagation();skTab(\''+l.id+'\')">Voir</button>':btn0);
+  var btn=m.length?(C?(peut("move")?'<button class="skb o s" onclick="event.stopPropagation();skCharge(\''+l.id+'\')">Charger ('+m.length+')</button>':''):(peut("cmd")?'<button class="skb o s" onclick="event.stopPropagation();skCommande(\''+l.id+'\')">Commander ('+m.length+')</button>':'')):(pan.length?'<button class="skb w s" onclick="event.stopPropagation();skTab(\''+l.id+'\')">Voir</button>':btn0);
   return '<div class="sktr e'+stc+'" onclick="skTab(\''+l.id+'\')" title="Ouvrir">'+avatar(l)+'<b>'+esc(C?court(l.nom):l.nom)+(C&&l.plaque?' <span class="plq sm"><i>F</i>'+esc(l.plaque)+'</span>':'')+'<small>'+esc(sub)+'</small></b><span class="e"><span class="stp '+stc+'">'+stt+'</span></span><span class="q">'+quoi+'</span><span class="a">'+btn+'</span></div>'; }
 /* 25/11 (patron : « c'est surchargé, on n'a pas envie de lire ») — carte RÉSUMÉ : deux chiffres,
    seulement ce qui pose problème, un bouton. La liste complète est dans la fiche (« Voir tout »). */
@@ -1661,7 +1663,7 @@ function carte(l){ var C=l.t==="c";
   if(nc.length) ligne+='<span class="mq n">'+pl(nc.length,"commande")+' en route</span>';
   if(S.dem[l.id]) ligne='<span class="mq r">Réassort demandé par le technicien</span>'+ligne;
   if(cptVieux(l.id)) ligne+='<span class="mq n">'+(S.cpt[l.id]?"Recompter (plus de 30 jours)":"Jamais compté")+'</span>';
-  var btn=m.length?(C?(peut("move")?'<button class="skb o s" onclick="event.stopPropagation();skCharge(\''+l.id+'\')">Charger</button>':''):(peut("cmd")?'<button class="skb o s" onclick="event.stopPropagation();skCommande(\''+l.id+'\')">Commander</button>':'')):'';
+  var btn=m.length?(C?(peut("move")?'<button class="skb o s" onclick="event.stopPropagation();skCharge(\''+l.id+'\')">Charger ('+m.length+')</button>':''):(peut("cmd")?'<button class="skb o s" onclick="event.stopPropagation();skCommande(\''+l.id+'\')">Commander ('+m.length+')</button>':'')):'';
   if(peut("voir")) return '<div class="sk-lc nw" onclick="skTab(\''+l.id+'\')" title="Ouvrir"><div class="nh">'+avatar(l)+'<b>'+esc(C?court(l.nom):l.nom)+(C?'<small>Camion</small>':'')+'</b><span class="stp '+stc+'">'+stt+'</span></div><div class="nl">'+ligne+'</div>'+(btn?'<div class="nb">'+btn+'</div>':'')+'</div>';
   return '<div class="sk-lc'+(C?"":" dep")+'"><div class="hd"><b class="lk" title="Ouvrir la fiche complète" onclick="skTab(\''+l.id+'\')">'+ic(l)+esc(l.nom)+'</b></div>'+
     '<div class="cp'+(cptVieux(l.id)?" old":"")+'">'+((S.brou||{})[l.id]?'<b style="color:#1E3350">Comptage en cours</b> · ':'')+(vide(l)?'<b style="color:#92400E">Vide : à remplir</b> · ':'')+cptTxt(l.id)+'</div>'+
@@ -1707,7 +1709,7 @@ function ficheLieu(l){ var C=l.t==="c", T=S.tour[l.id]||[], dep=C?(lieu(l.dep)||
   /* 03/12 (patron : « cette vue aussi j'aime pas, c'est pas sympa ») — comme la fiche client :
      la tête, 4 chiffres, des onglets, UNE liste. Camion vide = un message et un bouton. */
   var kpf=function(ico,lbl,num,cl){ return '<div class="kpi '+(cl||"k-slate")+'"><div class="kico"><svg viewBox="0 0 24 24">'+ico+'</svg></div><div class="lbl">'+lbl+'</div><div class="num">'+num+'</div></div>'; };
-  if(!V0) h=h.replace(/<\/section>$/,'<div class="kpis">'+kpf(ICB.c,"consommable"+(ici.length>1?"s":""),ici.length,manq.length?"k-red":"")+(on("mat")?kpf(ICB.m,pbM?"matériel · "+pbM+" à voir":"matériel",M.length,pbM?"k-red":""):"")+(on("prix")?kpf('<path d="M18 6.5a7 7 0 100 11M3 10h10M3 14h10"/>',C?"valeur à bord HT":"valeur HT",eur(val),"k-green"):"")+kpf('<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>',"dernier comptage",S.cpt[l.id]?fr(S.cpt[l.id]):"Jamais")+'</div></section>');
+  if(!V0) h=h.replace(/<\/section>$/,'<div class="kpis">'+(manq.length?kpf(ICB.c,(C?"à charger":"à commander")+" · "+ici.length+(C?" à bord":" au dépôt"),manq.length,"k-red"):kpf(ICB.c,"consommable"+(ici.length>1?"s":""),ici.length,""))+(on("mat")?kpf(ICB.m,pbM?"matériel · "+pbM+" à voir":"matériel",M.length,pbM?"k-red":""):"")+(on("prix")?kpf('<path d="M18 6.5a7 7 0 100 11M3 10h10M3 14h10"/>',C?"valeur à bord HT":"valeur HT",eur(val),"k-green"):"")+kpf('<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>',"dernier comptage",S.cpt[l.id]?fr(S.cpt[l.id]):"Jamais")+'</div></section>');
   if(vide(l)){ return h+'<div class="sk-card skvide"><span class="vi">'+sv("truck")+'</span><b>Ce camion est vide</b><span>Chargez-le depuis le dépôt : articles et matériel en une seule fois.</span>'+(peut("move")?'<button class="skb o" onclick="skCharge(\''+l.id+'\')">Charger ce camion</button>':'')+(peut("corr")?'<a href="#" class="sk-lk" onclick="event.preventDefault();skAddIci(\''+l.id+'\')">ou ajouter ce qu\'il contient déjà</a>':'')+'</div>'; }
   var nCam=!C?cams().filter(function(c){return c.dep===l.id;}).length:0;
   if(FT==="m"&&!on("mat")) FT="c"; if(FT==="t"&&!(C&&T.length)) FT="c"; if(FT==="k"&&!nCam) FT="c";
@@ -1717,7 +1719,7 @@ function ficheLieu(l){ var C=l.t==="c", T=S.tour[l.id]||[], dep=C?(lieu(l.dep)||
   /* 07/12 (patron : « fais le A ») — ce qui manque en haut, ce qui va bien replié sur une ligne */
   var pb=vis2.filter(function(p){ return etat(l.id,p.id)>0||(!C&&S.cmd[p.id]); }), okk=vis2.filter(function(p){ return pb.indexOf(p)<0; }), plie=okk.length>0&&(pb.length>0||okk.length>8);
   var grp=function(A){ var o=[], vu={}; A.forEach(function(p){ var c=p.cat||"Autres"; if(!vu[c]){ vu[c]=[]; o.push(c); } vu[c].push(p); }); return o.map(function(c){ return (o.length>1?'<div class="flcat">'+esc(c)+'</div>':'')+vu[c].map(ligne).join(""); }).join(""); };
-  h+=sec(manq.length?(C?"Il manque "+pl(manq.length,"article"):pl(manq.length,"article")+" à commander"):"Consommables")+'<div class="sk-card flc"><div class="flth"><span>Article</span><span>'+(C?"Dans le camion":"Au dépôt")+'</span></div>'+
+  h+=sec(manq.length?(C?"Il manque "+pl(manq.length,"article")+'<small>d\'après le minimum du camion'+(T.length?" et la tournée de demain ("+pl(T.length,"intervention")+")":"")+'</small>':pl(manq.length,"article")+" à commander"+'<small>sous le seuil du dépôt</small>'):"Consommables")+'<div class="sk-card flc"><div class="flth"><span>Article</span><span>'+(C?"Dans le camion":"Au dépôt")+'</span></div>'+
     (vis2.length?(plie?grp(pb)+'<details class="flabs flok"><summary>'+pl(okk.length,"article")+(C?" à bord":" au dépôt")+', rien ne manque · <u>Voir</u></summary>'+grp(okk)+'</details>':grp(vis2)):'<div class="sk-hint" style="padding:10px 0">Rien pour l\'instant.</div>')+
     (abs.length?'<details class="flabs"><summary>'+pl(abs.length,"autre article")+(C?' qu\'il n\'a pas':' absent'+(abs.length>1?"s":"")+' ici')+'</summary>'+abs.map(ligne).join("")+'</details>':'')+'</div>';
   if(on("mat")) h+=sec("Matériel")+'<div class="sk-card flc">'+(M.length?M.map(function(p){ return '<div class="flr fm" style="cursor:pointer" onclick="skMat(\''+p.id+'\')"><span class="mi"><svg viewBox="0 0 24 24">'+ICB.m+'</svg></span><span class="nm">'+esc(p.nom)+(matN(p.id)>1?' <b style="color:#6B7280">× '+matN(p.id)+'</b>':'')+'<small>'+String(matSub(p.id)).replace(/<[^>]+>/g," ").trim()+'</small></span>'+matTag(p.id).replace(/class="st sr"/,'class="stp r"').replace(/class="st sy"/,'class="stp o"').replace(/class="st sg"/,'class="stp g"')+'</div>'; }).join(""):'<div class="sk-hint" style="padding:8px 0">Aucun matériel ici.'+(peut("corr")?' <a href="#" class="sk-lk" onclick="event.preventDefault();skAddIci(\''+l.id+'\',\'m\')">Ajouter un matériel</a>':'')+'</div>')+'</div>';
