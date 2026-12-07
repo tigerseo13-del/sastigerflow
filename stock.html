@@ -729,6 +729,15 @@ table.sk-t{width:100%;border-collapse:separate;border-spacing:0;background:#fff;
 .flok{background:#F1F4F9;border-radius:10px;padding:2px 12px}.flok summary{color:#1E3350!important;font-size:.85rem!important;padding:10px 0!important}.flok[open] summary u{display:none}
 .skst small{font-weight:500;color:#6B7280;font-size:.8rem;margin-left:10px}
 @media(hover:none){.flr .qq{background:#F3F5F8}}
+.skcg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.skca{background:#fff;border:1px solid #E6E9EF;border-top:5px solid #1B8A46;border-radius:16px;padding:18px;display:flex;flex-direction:column;min-height:214px;cursor:pointer;transition:box-shadow .15s}
+.skca:hover{box-shadow:0 6px 18px rgba(30,51,80,.10)}.skca.eo{border-top-color:#E8930C}.skca.en{border-top-color:#1E3350}
+.skca .t{display:flex;align-items:center;gap:12px}.skca .t .n{flex:1;min-width:0}.skca .t b{display:block;font:700 1.08rem Inter,sans-serif;color:#16181D}.skca .t small{color:#6B7280;font-size:.8rem}
+.skca .s{font:800 1.55rem Inter,sans-serif;margin:16px 0 6px;color:#1B8A46}.skca.eo .s{color:#C2610A}.skca.en .s{color:#1E3350}
+.skca ul{list-style:none;margin:0 0 14px;padding:0;font-size:.88rem;color:#33435C}.skca li{padding:2px 0}.skca li.mu{color:#6B7280}
+.skca>.skb{margin-top:auto;width:100%;justify-content:center;text-align:center}
+.skca.add{border:2px dashed #C9D2DF;background:transparent;align-items:center;justify-content:center;font:700 .92rem Inter,sans-serif;color:#5B6B82}
+@media(max-width:700px){.skcg{grid-template-columns:1fr}.skca{min-height:0}}
 .flabs{margin-top:8px}.flabs summary{cursor:pointer;font:700 .8rem Inter,sans-serif;color:#6B7280;padding:8px 0}
 @media(max-width:700px){.skhead.fl .act{flex-basis:100%}.skhead.fl .act .skb.o{flex:1}.skhead.fl .tt{flex:1 1 0}.skhead.fl .skav.big{width:44px;height:44px}}
 .sk.infiche > .skhead:not(.fl) .kpis,.sk.infiche > #sk-hist{display:none}
@@ -1605,8 +1614,20 @@ function cartes(){ if(!peut("voir")){ var mien=cams()[0]; return '<div class="sk
   /* 03/12 (patron : « le dépôt, c'est pas mieux de le mettre en premier ») — le dépôt d'abord (tout part de lui), puis les véhicules */
   var L=tri(deps()).concat(tri(cams())); if(EF.v){ L=L.filter(function(l){ return clLieu(l)===EF.v; }); }
   /* 02/12 (patron : « fais A ») — LISTE : une ligne par camion (photo, état, ce qui manque, bouton), comme le registre des postes */
+  /* 07/12 (patron : « j'aime pas la vue liste, propose une vue pas liste » puis « fais le A ») — une CARTE légère par lieu :
+     l'état en gros, 3 lignes au plus, un bouton. Au-delà de 10 lieux, on garde la liste (les cartes prendraient trop de place). */
+  if(L.length&&L.length<=10) return '<div class="skcg">'+L.map(carteA).join("")+(peut("gest")?'<div class="skca add" onclick="skLieuNew()">+ Ajouter un véhicule ou un dépôt</div>':'')+'</div>';
   return '<div class="skls"><div class="skth"><span></span><span>Lieu</span><span>État</span><span>À régler</span><span></span></div>'+(L.length?L.map(ligneLieu).join(""):'<div class="sktr" style="cursor:default;color:#6B7280"><span></span><b style="font-weight:600">Aucun lieu dans ce cas. <a href="#" class="sk-lk" onclick="event.preventDefault();skEtT(\'v\',\'\')">Tout afficher</a></b></div>')+
     (peut("gest")?'<div class="sktr add" onclick="skLieuNew()"><span class="skav dep" style="background:#F3F5F8">+</span><b>Ajouter un véhicule ou un dépôt</b></div>':'')+'</div>'; }
+function carteA(l){ var C=l.t==="c", m=C?aCharger(l):aCmd(l);
+  var M=mats().filter(function(p){ return (S.mat[p.id]||{}).l===l.id; }), pan=on("mat")?M.filter(function(p){ return (S.mat[p.id]||{}).e>0; }):[];
+  var nc=!C?Object.keys(S.cmd).filter(function(p){ return prod(p)&&S.cmd[p].l===l.id; }).length:0;
+  var stc=S.dem[l.id]?"n":m.length?"o":pan.length?"o":vide(l)?"n":"g";
+  var stt=S.dem[l.id]?"Réassort demandé":m.length?(C?m.length+" à charger":m.length+" à commander"):pan.length?"À voir":vide(l)?"Vide":(C?"Prêt":"OK");
+  var li=m.length?m.slice(0,2).map(function(p){ return '<li>'+esc(p.nom.replace(/ \d+ ?(g|L|kg)$/,""))+'</li>'; }).join("")+(m.length>2?'<li class="mu">+'+(m.length-2)+' autre'+(m.length-2>1?"s":"")+'</li>':''):pan.length?pan.slice(0,3).map(function(p){ return '<li>'+esc(p.nom)+' en panne</li>'; }).join(""):'<li class="mu">'+(vide(l)?"Camion vide : à charger":"Rien ne manque")+'</li>';
+  var sub=C?(l.modele||"Camion"):(nc?pl(nc,"commande")+" en route":"Dépôt");
+  var btn=m.length?(C?(peut("move")?'<button class="skb o" onclick="event.stopPropagation();skCharge(\''+l.id+'\')">Charger ('+m.length+')</button>':''):(peut("cmd")?'<button class="skb o" onclick="event.stopPropagation();skCommande(\''+l.id+'\')">Commander ('+m.length+')</button>':'')):((vide(l)&&C&&peut("move"))?'<button class="skb w" onclick="event.stopPropagation();skCharge(\''+l.id+'\')">Charger</button>':'');
+  return '<div class="skca e'+stc+'" onclick="skTab(\''+l.id+'\')" title="Ouvrir"><div class="t">'+avatar(l)+'<div class="n"><b>'+esc(C?court(l.nom):l.nom)+'</b><small>'+esc(sub)+'</small></div>'+(C&&l.plaque?'<span class="plq sm"><i>F</i>'+esc(l.plaque)+'</span>':'')+'</div><div class="s">'+stt+'</div><ul>'+li+'</ul>'+(btn||'<button class="skb w">Ouvrir</button>')+'</div>'; }
 function carteBand(l){ var C=l.t==="c", m=C?aCharger(l):aCmd(l);
   var M=mats().filter(function(p){ return (S.mat[p.id]||{}).l===l.id; }), pan=on("mat")?M.filter(function(p){ return (S.mat[p.id]||{}).e>0; }):[];
   var nc=!C?Object.keys(S.cmd).filter(function(p){ return prod(p)&&S.cmd[p].l===l.id; }).length:0;
