@@ -653,7 +653,7 @@ table.sk-t{width:100%;border-collapse:separate;border-spacing:0;background:#fff;
 .skpq input{border:0;outline:0;flex:1;padding:10px 0;font:600 .88rem Inter,sans-serif;background:none}
 .skpf{display:none;flex-wrap:wrap;gap:6px;margin-top:8px}.skpick.on .skpf{display:flex}
 .skpf a{border:1.5px solid #E3E5EA;background:#fff;border-radius:999px;padding:5px 11px;font:700 .76rem Inter,sans-serif;color:#3D434E;cursor:pointer}
-.skpf a.on{background:#FF5A1F;border-color:#FF5A1F;color:#fff}.skpf a.m{border-color:#C7D2E2;color:#1E3350}.skpf a.m.on{background:#1E3350;border-color:#1E3350;color:#fff}
+.skpf a.on{background:#1E3350;border-color:#1E3350;color:#fff}.skpf a.m{border-color:#C7D2E2;color:#1E3350}.skpf a.m.on{background:#1E3350;border-color:#1E3350;color:#fff}
 .skpl{display:none;max-height:230px;overflow:auto;margin-top:8px}.skpick.on .skpl{display:block}
 .skpl a{display:flex;align-items:center;gap:8px;padding:9px 6px;border-bottom:1px solid #F0F1F4;cursor:pointer}.skpl a:hover{background:#fff}
 .skpl a b{font:700 .86rem Inter,sans-serif;color:#16181D}.skpl a small{font:600 .72rem Inter,sans-serif;color:#8A90A0;margin-left:auto}.skpl a i{font-style:normal;font-weight:800;color:#FF5A1F;width:20px;text-align:center}.skpl a.m i{color:#1E3350}
@@ -741,6 +741,9 @@ table.sk-t{width:100%;border-collapse:separate;border-spacing:0;background:#fff;
 .sk-tabs.pl .sk-tr .skgear{padding:8px 10px;color:#6B7280!important}
 .skchp{display:flex;flex-wrap:wrap;gap:7px}.skchp button{border:1.5px solid #D9DEE6;background:#fff;border-radius:99px;padding:7px 13px;font:600 .82rem Inter,sans-serif;color:#4B5563;cursor:pointer}.skchp button:hover{border-color:#1E3350}.skchp button.on{background:#1E3350;border-color:#1E3350;color:#fff}
 .skr2{display:flex;gap:12px;align-items:flex-start}.skr2.ctr{align-items:center}.sk-in.skq{width:84px;min-width:0;text-align:center;flex:none}
+.skpick.ch{margin-top:8px}.skpick.ch .skpl{max-height:340px}.skpl a b em{display:block;font:500 .72rem Inter,sans-serif;color:#6B7280;margin-top:2px}.skpl a b em.w{color:#B45309}
+.skpl a.has{background:#FFF7F2}.skpick.ch .skpl a small{white-space:nowrap;padding-left:10px}
+.skpl{max-height:280px}.skpnew{display:none;margin-top:10px;font-size:.8rem}.skpick.on .skpnew{display:inline-block}
 .flabs{margin-top:8px}.flabs summary{cursor:pointer;font:700 .8rem Inter,sans-serif;color:#6B7280;padding:8px 0}
 @media(max-width:700px){.skhead.fl .act{flex-basis:100%}.skhead.fl .act .skb.o{flex:1}.skhead.fl .tt{flex:1 1 0}.skhead.fl .skav.big{width:44px;height:44px}}
 .sk.infiche > .skhead:not(.fl) .kpis,.sk.infiche > #sk-hist{display:none}
@@ -1350,27 +1353,31 @@ function ligne(x,i){ var p=prod(x.p); if(!p) return ""; var sub=typeof x.sub==="
     '<span class="sk-pm"><button onclick="skQ('+i+',-1)">−</button><input inputmode="decimal" value="'+nf(x.n)+'" onchange="skQs('+i+',this.value)" onfocus="this.select()"><button onclick="skQ('+i+',1)">+</button></span></div>'+
     (CTX.lot&&x.open?'<div class="sk-lot on"><input placeholder="N° de lot" value="'+esc(x.lot||"")+'" onchange="skLv('+i+',\'lot\',this.value)"><input type="month" title="Péremption" value="'+esc(x.per||"")+'" onchange="skLv('+i+',\'per\',this.value)"></div>':''); }
 function lignes(vide){ var dispo=cons().filter(function(p){ return !LN.some(function(x){return x.p===p.id;}); });
-  return (LN.length?LN.map(ligne).join(""):'<div class="sk-li" style="color:#5B677A"><span class="nm">'+(vide||"Ajoute un produit ci-dessous.")+'</span></div>')+
+  /* 07/12 (patron : « améliore ça ») — chargement : l'article n'apparaît plus deux fois (en haut ET dans la liste).
+     UNE liste : ce qui est pré-rempli en premier, la quantité et ce qu'il restera sur la même ligne. */
+  var CH=CTX.k==="charge";
+  return (CH?"":LN.length?LN.map(ligne).join(""):'<div class="sk-li" style="color:#5B677A"><span class="nm">'+(vide||"Ajoute un produit ci-dessous.")+'</span></div>')+
     /* 02/12 (patron : « on met pas une barre de recherche ou un filtre consommable / matériel ») —
        recherche + familles en pastilles + « Matériel » ; on touche un article, il s'ajoute. */
-    (CTX.add!==false&&dispo.length?(function(){ var cs=[]; dispo.forEach(function(p){ var c=p.cat||"Autres"; if(cs.indexOf(c)<0) cs.push(c); });
+    (CTX.add!==false&&(dispo.length||CH)?(function(){ var cs=[]; (CH?cons():dispo).forEach(function(p){ var c=p.cat||"Autres"; if(cs.indexOf(c)<0) cs.push(c); });
       var mt=on("mat")&&CTX.k==="charge"?mats():[];
       /* 03/12 (patron : « comment j'ajoute des articles ») — la liste est OUVERTE d'office quand rien n'est encore choisi,
          elle reste ouverte après chaque ajout, et un matériel touché est simplement coché « ira dans … ». */
-      var F=CTX.pkF||"", ouv=CTX.pkOn||!LN.length, mm=CTX.mm||{}, dest=lieu(CTX.c);
+      var F=CTX.pkF||"", ouv=CH||CTX.pkOn||!LN.length, mm=CTX.mm||{}, dest=lieu(CTX.c), pre=CTX.pre||[];
+      var ordre=CH?cons().map(function(p,i){ return [p,i]; }).sort(function(a,b){ return ((pre.indexOf(a[0].id)<0?1:0)-(pre.indexOf(b[0].id)<0?1:0))||(a[1]-b[1]); }).map(function(x){ return x[0]; }):dispo; /* 07/12 : hors chargement, la liste ne propose que ce qui n'est pas déjà choisi */
       var vu=function(c){ return F?c===F:c!=="__m"; };
-      return (mt.length?Object.keys(mm).filter(prod).map(function(id){ return '<div class="sk-li mm"><span class="nm">'+esc(prod(id).nom)+'<small>matériel · ira dans '+esc(dest?dest.nom:"")+'</small></span><a href="#" class="sk-lk" onclick="event.preventDefault();skPkMat(\''+id+'\')">Retirer</a></div>'; }).join(""):"")+
-        '<div class="skpick'+(ouv?" on":"")+'"><div class="skpq"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input placeholder="Chercher un article'+(mt.length?" ou un matériel":"")+'… puis touchez-le pour l\'ajouter" oninput="skPkF()" onfocus="skPkOpen(this)"></div>'+
-        '<div class="skpf"><a class="'+(F?"":"on")+'" data-f="" onclick="skPkC(this)">Tout</a>'+cs.map(function(c){ return '<a class="'+(F===c?"on":"")+'" data-f="'+esc(c)+'" onclick="skPkC(this)">'+esc(c)+'</a>'; }).join("")+(mt.length?'<a data-f="__m" class="m'+(F==="__m"?" on":"")+'" onclick="skPkC(this)">Matériel</a>':'')+'</div>'+
+      return (mt.length&&!CH?Object.keys(mm).filter(prod).map(function(id){ return '<div class="sk-li mm"><span class="nm">'+esc(prod(id).nom)+'<small>matériel · ira dans '+esc(dest?dest.nom:"")+'</small></span><a href="#" class="sk-lk" onclick="event.preventDefault();skPkMat(\''+id+'\')">Retirer</a></div>'; }).join(""):"")+
+        '<div class="skpick'+(ouv?" on":"")+(CH?" ch":"")+'"><div class="skpq"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input placeholder="'+(!CH&&LN.length?"Ajouter un autre article…":"Chercher un article"+(mt.length?" ou un matériel":"")+"…"+(CH?"":" puis touchez « + »"))+'" oninput="skPkF()" onfocus="skPkOpen(this)"></div>'+
+        '<div class="skpf"'+((cs.length+(mt.length?1:0))<2?' style="display:none"':'')+'><a class="'+(F?"":"on")+'" data-f="" onclick="skPkC(this)">Tout</a>'+cs.map(function(c){ return '<a class="'+(F===c?"on":"")+'" data-f="'+esc(c)+'" onclick="skPkC(this)">'+esc(c)+'</a>'; }).join("")+(mt.length?'<a data-f="__m" class="m'+(F==="__m"?" on":"")+'" onclick="skPkC(this)">Matériel</a>':'')+'</div>'+
         /* 03/12 (patron : « manque quantité ») — chaque article a sa QUANTITÉ dans la liste : « + » l'ajoute, puis − n + ;
            on voit aussi combien il y en a au départ. */
-        '<div class="skpl">'+cons().map(function(p){ var c=p.cat||"Autres", ix=-1; LN.forEach(function(x,k){ if(x.p===p.id) ix=k; });
+        '<div class="skpl">'+ordre.map(function(p){ var c=p.cat||"Autres", ix=-1; LN.forEach(function(x,k){ if(x.p===p.id) ix=k; });
           var so=CTX.k==="charge"?CTX.f:(CTX.k==="use"?CTX.l:""), dq=so?q(so,p.id):null, n=ix>-1?LN[ix].n:0;
-          return '<a class="'+(n>0?"has":"")+'" data-n="'+esc(n2(p.nom))+'" data-c="'+esc(c)+'" style="display:'+(vu(c)?"flex":"none")+'"><b>'+esc(p.nom)+'</b><small>'+(dq!==null?(dq>0?"dispo : "+nf(dq):'<span style="color:#C0362C">plus rien</span>'):esc(p.cat||""))+'</small>'+
+          return '<a class="'+(n>0?"has":"")+'" data-n="'+esc(n2(p.nom))+'" data-c="'+esc(c)+'" style="display:'+(vu(c)?"flex":"none")+'"><b>'+esc(p.nom)+(CH&&n>0&&typeof LN[ix].sub==="function"?'<em'+(LN[ix].warn&&LN[ix].warn()?' class="w"':'')+'>'+esc(LN[ix].sub())+'</em>':'')+'</b><small>'+(dq!==null?(dq>0?"dispo : "+nf(dq):'<span style="color:#C0362C">plus rien</span>'):esc(p.cat||""))+'</small>'+
             (n>0?'<span class="sk-pm sm"><button onclick="skPkQ(\''+p.id+'\',-1)">−</button><input inputmode="decimal" value="'+nf(n)+'" onchange="skPkQ(\''+p.id+'\',0,this.value)" onfocus="this.select()"><button onclick="skPkQ(\''+p.id+'\',1)">+</button></span>'
                 :'<i class="plus" onclick="skPkQ(\''+p.id+'\',1)">+</i>')+'</a>'; }).join("")+
           mt.map(function(p){ var L0=lieu((S.mat[p.id]||{}).l), ici=(S.mat[p.id]||{}).l===CTX.c; return '<a class="m'+(mm[p.id]?" sel":"")+'" data-n="'+esc(n2(p.nom))+'" data-c="__m" style="display:'+(vu("__m")?"flex":"none")+(ici?";opacity:.5":"")+'" onclick="'+(ici?"":"skPkMat(\'"+p.id+"\')")+'"><b>'+esc(p.nom)+'</b><small>'+(ici?"déjà ici":"matériel · "+esc(L0?L0.nom:"–"))+'</small><i>'+(mm[p.id]?"✓":ici?"":"+")+'</i></a>'; }).join("")+
-          (peut("gest")?'<a class="new" style="display:flex" onclick="skPkNew(\''+(F==="__m"?"m":"c")+'\')"><b>+ Créer un nouvel article ou un nouveau matériel</b><small>il n\'est pas dans la liste</small><i>›</i></a>':'')+'</div></div>'; })()+(on("scan")&&cons().some(function(p){return p.cb;})?'<input class="sk-in" style="width:100%;margin-top:6px" placeholder="Ou scannez un code-barres (douchette ou saisie), puis Entrée" onkeydown="if(event.key===\'Enter\'){skScan(this.value);}">':''):''); }
+          '</div>'+(peut("gest")?'<a href="#" class="sk-lk skpnew" onclick="event.preventDefault();skPkNew(\''+(F==="__m"?"m":"c")+'\')">+ Créer un article qui n\'est pas dans la liste</a>':'')+'</div>'; })()+(on("scan")&&cons().some(function(p){return p.cb;})?'<input class="sk-in" style="width:100%;margin-top:6px" placeholder="Ou scannez un code-barres (douchette ou saisie), puis Entrée" onkeydown="if(event.key===\'Enter\'){skScan(this.value);}">':''):''); }
 window.skScan=function(v){ v=(v||"").trim(); if(!v) return; var P=cons().filter(function(p){ return p.cb===v; })[0]; if(!P){ toast("Code-barres inconnu : "+v); return; }
   var i=-1; LN.forEach(function(x,k){ if(x.p===P.id) i=k; }); if(i>-1) LN[i].n=Math.round((LN[i].n+1)*100)/100; else LN.push(CTX.mk?CTX.mk(P.id):{p:P.id,n:1}); CTX.draw(); toast("✓ "+P.nom); };
 window.skQ=function(i,d){ LN[i].n=Math.max(0,Math.round(((LN[i].n||0)+d)*100)/100); brou(i); CTX.draw(); };
@@ -1382,9 +1389,11 @@ window.skPkF=function(){ var b=document.querySelector(".skpick"); if(!b) return;
 window.skPkC=function(el){ CTX.pkF=el.dataset.f; CTX.pkOn=1; el.parentNode.querySelectorAll("a").forEach(function(a){ a.classList.toggle("on",a===el); }); skPkF(); };
 window.skPkOpen=function(el){ CTX.pkOn=1; el.closest(".skpick").classList.add("on"); };
 window.skPkAdd=function(id){ CTX.pkOn=1; skAddLn(id); };
-window.skPkQ=function(id,d,v){ CTX.pkOn=1; var ix=-1; LN.forEach(function(x,k){ if(x.p===id) ix=k; });
+window.skPkQ=function(id,d,v){ var l0=document.querySelector(".skpl"), i0=document.querySelector(".skpq input"), sc0=l0?l0.scrollTop:0, t0=i0?i0.value:""; skPkQ0(id,d,v);
+  var l1=document.querySelector(".skpl"), i1=document.querySelector(".skpq input"); if(i1&&t0){ i1.value=t0; skPkF(); } if(l1) l1.scrollTop=sc0; };
+function skPkQ0(id,d,v){ CTX.pkOn=1; var ix=-1; LN.forEach(function(x,k){ if(x.p===id) ix=k; });
   if(ix<0){ if(d<=0&&!v) return; LN.push(CTX.mk?CTX.mk(id):{p:id,n:1}); ix=LN.length-1; if(!d) LN[ix].n=num(v); CTX.draw(); return; }
-  LN[ix].n=d?Math.max(0,Math.round(((LN[ix].n||0)+d)*100)/100):num(v); if(LN[ix].n<=0) LN.splice(ix,1); CTX.draw(); };
+  LN[ix].n=d?Math.max(0,Math.round(((LN[ix].n||0)+d)*100)/100):num(v); if(LN[ix].n<=0) LN.splice(ix,1); CTX.draw(); }
 window.skPkNew=function(k){ PK=k; skProd(); };
 window.skPkMat=function(id){ CTX.mm=CTX.mm||{}; if(CTX.mm[id]) delete CTX.mm[id]; else CTX.mm[id]=1; CTX.pkOn=1; CTX.draw(); };
 window.skAddLn=function(p){ if(!p) return; LN.push(CTX.mk?CTX.mk(p):{p:p,n:1}); CTX.draw(); };
@@ -1411,7 +1420,7 @@ window.skMenu=function(){ CTX={}; LN=[];
 /* ---- Reçu ---- */
 window.skRecu=function(){ var dd=deps(); CTX={k:"recu",lot:true,dep:(TAB&&lieu(TAB)&&lieu(TAB).t==="d")?TAB:dd[0].id};
   LN=Object.keys(S.cmd).filter(prod).map(function(p){ return {p:p,n:S.cmd[p].n||1,sub:"commandé le "+fr(S.cmd[p].d)+" · attendu : "+(S.cmd[p].n||1)}; });
-  CTX.draw=function(){ show(hd("box","Commande reçue")+(deps().length>1?lab("Rangé dans")+selLieu("sk-rd",CTX.dep,function(l){return l.t==="d";},"skDep"):"")+lab("Ce qui est arrivé")+(LN.length&&Object.keys(S.cmd).length?'<div class="sk-info">Pré-rempli avec la commande en attente. Corrigez si la livraison est incomplète : le reste restera en attente.</div>':"")+lignes("Aucune commande en attente. Ajoutez ce qui est arrivé.")+blHTML()+pied("skRecuOk","Valider la réception")); };
+  CTX.draw=function(){ var nR=LN.filter(function(x){ return x.n>0; }).length; show(hd("box","Recevoir une commande")+(deps().length>1?lab("Rangé dans")+selLieu("sk-rd",CTX.dep,function(l){return l.t==="d";},"skDep"):"")+lab("Ce qui est arrivé")+(LN.length&&Object.keys(S.cmd).length?'<div class="sk-info">Pré-rempli avec la commande en attente. Corrigez si la livraison est incomplète : le reste restera en attente.</div>':"")+lignes("Aucune commande en attente. Touchez « + » sur ce qui est arrivé.")+blHTML()+pied("skRecuOk","Valider la réception"+(nR?" ("+nR+")":""))); };
   CTX.draw(); };
 window.skDep=function(v){ CTX.dep=v; };
 window.skCommandeDep=function(){ var d=deps()[0]; if(d) skCommande(d.id); };
@@ -1469,17 +1478,18 @@ window.skCharge=function(id){ if(S.lieux.length<2){ toast("Ajoutez d'abord un v�
   CTX.mk=function(p){ return mkCh(p,1); };
   CTX.draw=function(){ var cc=lieu(CTX.c), dep=src(), T=S.tour[CTX.c]||[], std=dep.t==="d"&&cc.t==="c";
     var nmL=function(l){ return esc(l.t==="c"?court(l.nom):l.nom); };
-    show(hd("truck","Chargé ou déplacé")+((CTX.cmp&&!CTX.exp)?'<div class="skdv"><b>'+avatar(dep)+nmL(dep)+'<i>→</i>'+avatar(cc)+nmL(cc)+'</b><a href="#" class="sk-lk" onclick="event.preventDefault();skChExp()">changer</a></div>'
+    var nSel=LN.filter(function(x){ return x.n>0; }).length+Object.keys(CTX.mm||{}).length;
+    show(hd("truck",std?"Charger "+nmL(cc):"Déplacer du stock")+((CTX.cmp&&!CTX.exp)?'<div class="skdv"><b>'+avatar(dep)+nmL(dep)+'<i>→</i>'+avatar(cc)+nmL(cc)+'</b><a href="#" class="sk-lk" onclick="event.preventDefault();skChExp()">changer</a></div>'
       :lab("De")+selLieu("sk-cf",CTX.f,null,"skFrom")+lab("Vers")+selLieu("sk-cc",CTX.c,function(l){return l.id!==CTX.f;},"skCam")+lab("Ce qui a été déplacé"))+
       (FILEN?'<div class="sk-stp" style="margin:0 0 8px"><span style="margin:0">Véhicule '+(FILEN-FILE.length)+' sur '+FILEN+'</span> <a href="#" class="sk-lk" style="margin-left:10px" onclick="event.preventDefault();skPasse()">Passer ce véhicule</a></div>':'')+
       '<div class="sk-info">'+(std?(LN.length?"Pré-rempli avec ce qui manque à ce véhicule.":"Ce véhicule a déjà tout ce qu'il lui faut.")+(T.length?" "+pl(T.length,"intervention")+" prévue"+(T.length>1?"s":"")+" demain.":""):(dep.t==="c"&&cc.t==="d"?"Retour au dépôt.":"D'un véhicule à l'autre.")+" Indiquez les quantités.")+'</div>'+
-      lignes("Ajoutez les articles déplacés.")+pied("skChargeOk",std?"Valider le chargement":"Valider le déplacement")); };
+      lignes("Ajoutez les articles déplacés.")+pied("skChargeOk",(std?"Valider le chargement":"Valider le déplacement")+(nSel?" ("+nSel+")":""))); };
   CTX.draw(); };
 function mkCh(p,n){ return {p:p,n:n,sub:function(){ var cc=lieu(CTX.c), dep=src(), b=cc.t==="c"?bes(CTX.c,p):0; /* 03/12 (vu chez InterFast, patron : « fais tout ») — on dit ce qu'il RESTERA au départ et ce que l'arrivée AURA */
     var r=Math.round((q(dep.id,p)-this.n)*100)/100, a=Math.round((q(CTX.c,p)+this.n)*100)/100, nd=dep.t==="c"?court(dep.nom):dep.nom, nc=cc.t==="c"?court(cc.nom):cc.nom;
     if(r<0) return nd+" n'en a que "+nf(q(dep.id,p));
     return "Il restera "+nf(r)+(/^d[ée]p[oô]t/i.test(nd)?" au "+nd.charAt(0).toLowerCase()+nd.slice(1):" à "+nd)+(r===0&&dep.t==="d"?" : pensez à commander":"")+" · "+nc+" en aura "+nf(a)+(b?" (il lui en faut "+nf(b)+")":""); }, warn:function(){ var d=src(); return this.n>q(d.id,p)||(d.t==="d"&&this.n>=q(d.id,p)); }}; }
-function chargeLn(){ var cc=lieu(CTX.c), dep=src(); LN=(dep.t==="d"&&cc.t==="c")?aCharger(cc).map(function(p){ return mkCh(p.id, Math.round(Math.min(bes(cc.id,p.id)-q(cc.id,p.id), q(dep.id,p.id))*100)/100); }):[]; }
+function chargeLn(){ var cc=lieu(CTX.c), dep=src(); LN=(dep.t==="d"&&cc.t==="c")?aCharger(cc).map(function(p){ return mkCh(p.id, Math.round(Math.min(bes(cc.id,p.id)-q(cc.id,p.id), q(dep.id,p.id))*100)/100); }):[]; CTX.pre=LN.map(function(x){ return x.p; }); }
 window.skChExp=function(){ CTX.exp=1; CTX.draw(); };
 window.skCam=function(v){ CTX.c=v; chargeLn(); CTX.draw(); };
 window.skFrom=function(v){ CTX.f=v; if(CTX.c===v) CTX.c=autre(v); chargeLn(); CTX.draw(); };
