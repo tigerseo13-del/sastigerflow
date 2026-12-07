@@ -1069,7 +1069,7 @@ function userMenu(e){ if(e) e.stopPropagation(); var u=document.getElementById("
 function logout(){ location.href="connexion.html"; }
 document.addEventListener("click", function(){ var u=document.getElementById("side-user"); if(u) u.classList.remove("open"); });
 (function(){
-var K="tigerflow-stock-v7", S, TAB="", UNDO="", LN=[], CTX={}, DEL="", Q="", CAT="", PK="c", FT="c", ET="", VUE="g", NEUF=false, EXP={}, EXPV={}, OU="", FILE=[], FILEN=0;
+var K="tigerflow-stock-v7", S, TAB="v", UNDO="", LN=[], CTX={}, DEL="", Q="", CAT="", PK="c", FT="c", ET="", VUE="g", NEUF=false, EXP={}, EXPV={}, OU="", FILE=[], FILEN=0;
 function esc(x){ return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function today(n){ var d=new Date(); d.setDate(d.getDate()+(n||0)); return d.toISOString().slice(0,10); }
 function fr(iso){ var p=String(iso||"").split("-"); return p.length===3 ? p[2]+"/"+p[1] : ""; }
@@ -1177,11 +1177,11 @@ function log(t,u){ S.hist.unshift({d:today(),t:t,u:u||qui()}); S.hist=S.hist.sli
 function toast(t,undo){ var e=document.getElementById("sk-toast"); e.textContent=t; clearTimeout(toast.t);
   if(undo){ e.insertAdjacentHTML("beforeend",' &nbsp;<a href="#" style="color:#FFB79C;font-weight:800" onclick="event.preventDefault();skUndo()">Annuler</a>'); e.style.pointerEvents="auto"; } else e.style.pointerEvents="none";
   if(undo) histPaint(); e.classList.add("on"); toast.t=setTimeout(function(){ e.classList.remove("on"); e.style.pointerEvents="none"; }, undo?7000:2600); }
-window.skUndo=function(){ if(!UNDO) return; try{ S=JSON.parse(UNDO); }catch(e){ return; } save(); if(TAB&&"*fmvh".indexOf(TAB)<0&&!lieu(TAB)) TAB=""; paint(); toast("Annulé"); };
+window.skUndo=function(){ if(!UNDO) return; try{ S=JSON.parse(UNDO); }catch(e){ return; } save(); if(TAB&&"*fmvh".indexOf(TAB)<0&&!lieu(TAB)) TAB="v"; paint(); toast("Annulé"); };
 function resu(a){ return a.slice(0,2).join(" · ")+(a.length>2?" · + "+(a.length-2)+" autre"+(a.length>3?"s":""):""); }
 function fait(av,msg){ save(); hide(); paint(); UNDO=av; toast(msg,true); }
-window.skReset=function(){ S=demo(S.metier); norm(); Q=""; CAT=""; TAB=""; save(); paint(); toast("Exemple remis"); };
-window.skVide=function(){ var av=JSON.stringify(S); S={v:2,metier:S.metier,produits:[],lieux:[{id:"d1",nom:"Dépôt",t:"d"}],q:{},cmd:{},lot:{},tour:{},mat:{},achats:[],cpt:{},hist:[]}; norm(); Q=""; CAT=""; TAB=""; save(); paint(); UNDO=av; toast("Stock vide : à vous de jouer",true); };
+window.skReset=function(){ S=demo(S.metier); norm(); Q=""; CAT=""; TAB="v"; save(); paint(); toast("Exemple remis"); };
+window.skVide=function(){ var av=JSON.stringify(S); S={v:2,metier:S.metier,produits:[],lieux:[{id:"d1",nom:"Dépôt",t:"d"}],q:{},cmd:{},lot:{},tour:{},mat:{},achats:[],cpt:{},hist:[]}; norm(); Q=""; CAT=""; TAB="v"; save(); paint(); UNDO=av; toast("Stock vide : à vous de jouer",true); };
 /* ============ SCAN (03/12, patron : « vérifie leur scan à eux et fais pour nous un truc propre ») ============
    Chez Stann : un bouton Scanner (caméra) qui retrouve l'article. Chez InterFast : des QR à coller, scan sur mobile seulement, fiche avec Réceptionner / Sortir / Déplacer.
    Chez nous : 1 code par chose (le code-barres du fabricant s'il existe, sinon une étiquette TigerFlow),
@@ -1283,12 +1283,12 @@ function paint(){
      Les 4 cases de la tête disaient presque la même chose : retirées (véhicules à charger = pastille de l'onglet, commandes et inventaires = « Plus… »). */
   document.getElementById("sk-k").innerHTML=""; document.getElementById("sk-k").style.display="none";
   var L=D.concat(C);
-  var nf2=S.afact.filter(function(a){return !a.f;}).length; if((!peut("voir")&&TAB)||(TAB==="f"&&!on("fact"))) TAB=""; if(!on("droits")) VUE="g";
-  if(TAB==="*") TAB=""; if(!peut("voir")) TAB="v";
+  var nf2=S.afact.filter(function(a){return !a.f;}).length; if((!peut("voir")&&TAB)||(TAB==="f"&&!on("fact"))) TAB="v"; if(!on("droits")) VUE="g";
+  if(TAB==="*") TAB="v"; if(!peut("voir")) TAB="v";
   var tb=function(k,t,n,r){ return '<button class="'+(TAB===k?"on":"")+'" onclick="skTab(\''+k+'\')">'+t+(n?' <span class="tn'+(r?" r":"")+'">'+n+'</span>':'')+'</button>'; };
   document.getElementById("sk-tabs").className="sk-tabs pl";
   document.getElementById("sk-tabs").style.display=(lieu(TAB)||!peut("voir"))?"none":"";
-  document.getElementById("sk-tabs").innerHTML=tb("","Consommables",cons().length)+tb("v","Véhicules et dépôt",aCh.length||L.length,aCh.length>0)+(on("mat")?tb("m","Matériel",mats().length):"")+(on("fact")?tb("f","À facturer",nf2,1):"")+tb("h","Mouvements")+
+  document.getElementById("sk-tabs").innerHTML=tb("v","Véhicules et dépôt",aCh.length||L.length,aCh.length>0)+tb("","Consommables",cons().length)+(on("mat")?tb("m","Matériel",mats().length):"")+(on("fact")?tb("f","À facturer",nf2,1):"")+(TAB==="h"?tb("h","Mouvements"):"")+
     '<span class="sk-tr"><button onclick="skPlus()">Plus…</button></span>';
   /* 03/12 (ergonomie, patron : « fais tout ») — deux boutons qui disent ce qu'ils font, à la place de « + Mouvement » */
   var ac=document.getElementById("sk-act"); if(ac) ac.innerHTML=(peut("cmd")?'<button class="skb w" onclick="skRecu()">Recevoir</button>':'')+(peut("move")&&C.length?'<button class="btn-top-new" onclick="skCharge()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="width:15px;height:15px"><path d="M12 5v14M5 12h14"/></svg>Charger un véhicule</button>':'');
@@ -1320,7 +1320,7 @@ function paint(){
           cols.map(function(l){ var e=etat(l.id,p.id); return '<td class="n'+(e===2?" bad":e===1?" low":"")+(CHG[l.id+"|"+p.id]?" flsh":"")+'"><span class="sk-q" title="Corriger ce chiffre" onclick="skCell(\''+l.id+'\',\''+p.id+'\')">'+nf(q(l.id,p.id))+'</span></td>'; }).join("")+(large?'<td class="n"><b>'+nf(sc)+'</b></td>':'')+
           '<td class="n"><b>'+nf(tot)+'</b></td><td style="white-space:nowrap">'+(tagProd(p)||(function(){ var mq=C.filter(function(c){ return etat(c.id,p.id)>0; }); return mq.length?'<span class="stp o">manque à '+esc(mq.slice(0,2).map(function(c){ return court(c.nom); }).join(", "))+(mq.length>2?" +"+(mq.length-2):"")+'</span>':'<span class="stp g">OK</span>'; })())+'</td></tr>'; }).join(""):'<tr><td colspan="9" style="color:#5B677A">'+(cons().length?"Aucun article ne correspond.":"Aucun consommable pour l\'instant.")+'</td></tr>')+'</table></div>';
   }else{
-    var l=lieu(TAB); if(!l){ TAB=""; return paint(); }
+    var l=lieu(TAB); if(!l){ TAB="v"; return paint(); }
     h+=ficheLieu(l);
   }
   document.getElementById("sk-body").innerHTML=h;
@@ -1546,7 +1546,7 @@ window.skLieuNew=function(){ CTX={}; TL="c"; var dd=deps();
     '<div class="sk-mb"><span></span><span style="display:flex;gap:8px"><button class="skb w" onclick="skClose()">Annuler</button><button class="skb o" onclick="skAddLieu()">Ajouter</button></span></div>'); document.getElementById("sk-nl").focus(); };
 window.skAddLieu=function(){ var i=document.getElementById("sk-nl"), n=(i.value||"").trim(); if(!n){ toast("Donnez un nom au lieu"); i.focus(); return; }
   if(S.lieux.some(function(l){return l.nom.toLowerCase()===n.toLowerCase();})){ toast("Ce lieu existe déjà"); return; }
-  var o={id:(TL==="d"?"d":"c")+Date.now(),nom:n,t:TL}; if(TL==="c"){ var s=document.getElementById("sk-nd"); o.dep=s?s.value:deps()[0].id; } S.lieux.push(o); log(n+" ajouté"); save(); hide(); TAB=""; paint(); toast("✓ "+n+" ajouté · « + Ajouter ici » pour y mettre du matériel"); };
+  var o={id:(TL==="d"?"d":"c")+Date.now(),nom:n,t:TL}; if(TL==="c"){ var s=document.getElementById("sk-nd"); o.dep=s?s.value:deps()[0].id; } S.lieux.push(o); log(n+" ajouté"); save(); hide(); TAB="v"; paint(); toast("✓ "+n+" ajouté · « + Ajouter ici » pour y mettre du matériel"); };
 window.skLieuEdit=function(id){ var l=lieu(id); if(!l) return; CTX={}; var peut=!(l.t==="d"&&deps().length<2);
   show(hd(l.t==="d"?"home":"truck",l.t==="d"?"Modifier le dépôt":"Modifier le véhicule",false)+lab("Nom")+'<input id="sk-nl" class="sk-in" style="width:100%" value="'+esc(l.nom)+'" onkeydown="if(event.key===\'Enter\')skLieuOk(\''+id+'\')">'+
     (l.t==="c"?'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div>'+lab("Immatriculation")+'<input id="sk-np" class="sk-in" style="width:100%;text-transform:uppercase" placeholder="AB-123-CD" value="'+esc(l.plaque||"")+'"></div><div>'+lab("Modèle")+'<input id="sk-nm" class="sk-in" style="width:100%" placeholder="Peugeot Partner" value="'+esc(l.modele||"")+'"></div></div>':'')+
@@ -1566,7 +1566,7 @@ window.skLieuDel=function(id){ var l=lieu(id); if(!l) return; if(DEL!==id){ DEL=
   var av=JSON.stringify(S), autre=null; if(l.t==="d"){ autre=deps().filter(function(d){return d.id!==id;})[0]; if(!autre){ toast("Il faut garder au moins un dépôt"); return; }
     S.lieux.forEach(function(x){ if(x.t==="c"&&x.dep===id) x.dep=autre.id; }); Object.keys(S.cmd).forEach(function(z){ if(S.cmd[z].l===id) S.cmd[z].l=autre.id; }); }
   var rep=(autre||lieu(l.dep)||deps().filter(function(d){return d.id!==id;})[0]||{}).id; Object.keys(S.mat).forEach(function(z){ if(S.mat[z].l===id) S.mat[z].l=rep; });
-  S.lieux=S.lieux.filter(function(x){return x.id!==id;}); delete S.q[id]; delete S.tour[id]; if(TAB===id) TAB=""; log(l.nom+" supprimé"); fait(av,l.nom+" supprimé"+(autre?" · ses véhicules passent à "+autre.nom:"")); };
+  S.lieux=S.lieux.filter(function(x){return x.id!==id;}); delete S.q[id]; delete S.tour[id]; if(TAB===id) TAB="v"; log(l.nom+" supprimé"); fait(av,l.nom+" supprimé"+(autre?" · ses véhicules passent à "+autre.nom:"")); };
 window.skPK=function(k){ PK=k; var a=document.getElementById("sk-kc"), b=document.getElementById("sk-km"); if(a) a.className=k==="c"?"on":""; if(b) b.className=k==="m"?"on":""; document.getElementById("sk-bc").style.display=k==="c"?"":"none"; document.getElementById("sk-bm").style.display=k==="m"?"":"none"; var t=document.getElementById("sk-pt"), np=document.getElementById("sk-np"); if(t) t.textContent=k==="m"?"Ajouter un matériel":"Ajouter un consommable"; if(np) np.placeholder=k==="m"?"Nom du matériel":"Nom du consommable"; };
 var CTX0cb="";
 window.skProd=function(id){ CTX={}; var P=id?prod(id):null; PK=P?(P.k==="m"?"m":"c"):PK; var M=P&&S.mat[id];
@@ -1809,7 +1809,7 @@ window.skEtT=function(t,k){ EF[t]=(EF[t]===k)?"":k; paint(); };
 window.skEt=function(k){ ET=(ET===k)?"":k; if(TAB!==""){ TAB=""; OU=""; var g=document.getElementById("sk-ou2"); if(g) g.value=""; } paint(); };
 window.skFind=function(v){ Q=v; paint(); var e=document.getElementById("sk-find"); if(e){ e.focus(); try{ e.setSelectionRange(v.length,v.length); }catch(x){} } };
 window.skCat=function(i){ CAT=i<0?"":(cats()[i]||""); paint(); };
-window.skMetier=function(m){ S=demo(m); norm(); TAB=""; Q=""; CAT=""; UNDO=""; save(); paint(); toast("Exemple : "+({general:"général",nuisibles:"nuisibles",plomberie:"plomberie",assainissement:"assainissement",nettoyage:"nettoyage"})[S.metier]); };
+window.skMetier=function(m){ S=demo(m); norm(); TAB="v"; Q=""; CAT=""; UNDO=""; save(); paint(); toast("Exemple : "+({general:"général",nuisibles:"nuisibles",plomberie:"plomberie",assainissement:"assainissement",nettoyage:"nettoyage"})[S.metier]); };
 /* ============ MATÉRIEL (pas de quantité : où il est, s'il marche) ============ */
 var ME=["OK","En panne","Introuvable"];
 /* contrôle périodique : 0 = rien à signaler · 1 = dans moins de 30 jours · 2 = dépassé */
@@ -1869,9 +1869,11 @@ function pv(pa){ return Math.round((+pa||0)*(1+(S.marge||0)/100)*100)/100; }
 function fourn(){ var o=[]; S.produits.forEach(function(p){ if(p.fo&&o.indexOf(p.fo)<0) o.push(p.fo); }); return o; }
 function valeur(){ var d=0,c=0; S.lieux.forEach(function(l){ cons().forEach(function(p){ var v=q(l.id,p.id)*(p.pa||0); if(l.t==="d") d+=v; else c+=v; }); }); return {d:d,c:c,t:d+c}; }
 window.skTabV=function(){ skTab("v"); };
-window.skVue=function(v){ VUE=v; TAB=""; hide(); paint(); toast(v==="g"?"Vue gérant":"Vue "+(v==="b"?"bureau":"technicien")); };
+window.skVue=function(v){ VUE=v; TAB="v"; hide(); paint(); toast(v==="g"?"Vue gérant":"Vue "+(v==="b"?"bureau":"technicien")); };
 ["skRecu:cmd","skCommande:cmd","skCmdEdit:cmd","skCmdList:cmd","skCharge:move","skPrint:move","skUse:decl","skAchat:decl","skMatList:decl","skCount:corr","skCell:corr","skAddIci:corr","skProd:gest","skLieuNew:gest","skLieuEdit:gest"].forEach(function(z){ var a=z.split(":"), f=window[a[0]]; window[a[0]]=function(){ if(!peut(a[1])){ toast("Votre rôle ne permet pas cette action"); return; } return f.apply(this,arguments); }; });
 /* ---- Plus… ---- */
+/* 07/12 (patron : « c'est compliqué, commence par véhicules et dépôt ») — Mouvements passe dans Plus… */
+window.skMouv=function(){ hide(); skTab("h"); };
 window.skPlus=function(){ CTX={}; var I=IC;
   function ch(ic,t,s2,fn,bd){ return '<div class="sk-tl" role="button" tabindex="0" onclick="'+fn+'()"><span class="ic"><svg viewBox="0 0 24 24">'+I[ic]+'</svg></span>'+(bd?'<span class="bd">'+bd+'</span>':'')+'<b>'+t+'</b><small>'+s2+'</small></div>'; }
   show('<div class="sk-mh"><h3 style="font-size:1.2rem">Plus</h3><button class="sk-x" aria-label="Fermer" onclick="skClose()">×</button></div><div class="sk-tg">'+
@@ -1879,6 +1881,7 @@ window.skPlus=function(){ CTX={}; var I=IC;
     (peut("corr")?ch("count","Recompter un lieu","Inventaire d'un camion ou du dépôt","skCount"):"")+
     (on("mat")&&mats().length?ch("truck","Matériel déplacé ou en panne","Changer un matériel de lieu, signaler une panne","skMatList",(function(){ var n=mats().filter(function(p){ return (S.mat[p.id]||{}).e>0; }).length; return n?String(n):""; })()):"")+
     ch("count","Inventaires","Chaque comptage daté, avec ses écarts","skInv",(S.inv||[]).length?String(S.inv.length):"")+
+    ch("count","Mouvements","Tout ce qui est entré, sorti ou déplacé, dans l'ordre","skMouv",S.hist.length?String(S.hist.length):"")+
     ch("print","Étiquettes à coller","Un QR par produit, matériel et véhicule : à scanner au dépôt ou dans le camion","skEtiq")+
     (on("trace")?ch("box","Traçabilité des lots","Quel lot a été utilisé chez quel client","skTrace",S.trace.length?String(S.trace.length):""):"")+
     (cams().some(function(c){ return aCharger(c).length; })?ch("print","Feuille de chargement","À imprimer pour le dépôt : ce qu'il faut mettre dans chaque camion","skPrint"):"")+
@@ -1910,7 +1913,7 @@ window.skStOk=function(){ var m=CTX.m||"general", D=demo(m), av=JSON.stringify(S
   D.produits.forEach(function(p){ if(CTX.sel[p.id]===false) return; if(p.k==="m"){ if(!o.opt.mat) return; o.produits.push({id:p.id,nom:p.nom,cat:p.cat,k:"m"}); o.mat[p.id]={l:"d1",e:0}; } else { var c=JSON.parse(JSON.stringify(p)); c.min=0; o.produits.push(c); } });
   (CTX.x||"").split(/\r?\n/).map(function(x){return x.trim();}).filter(Boolean).forEach(function(x,i){ var c=x.split(/\t|;/).map(function(z){return z.trim();}); if(!c[0]||o.produits.some(function(p){return p.nom.toLowerCase()===c[0].toLowerCase();})) return;
     var P={id:"p"+Date.now()+"_"+i,nom:c[0],u:c[1]||"",cat:"",seuil:0,min:0}; if(c[3]) P.pa=num(c[3]); o.produits.push(P); if(c[2]) o.q.d1[P.id]=num(c[2]); });
-  S=o; norm(); VUE="g"; TAB=""; Q=""; CAT=""; log("Stock créé : "+pl(o.produits.length,"article")+", "+pl(o.lieux.length-1,"véhicule")); save(); hide(); paint(); UNDO=av;
+  S=o; norm(); VUE="g"; TAB="v"; Q=""; CAT=""; log("Stock créé : "+pl(o.produits.length,"article")+", "+pl(o.lieux.length-1,"véhicule")); save(); hide(); paint(); UNDO=av;
   if(cons().length){ skCount("d1"); toast("Votre stock est créé. Comptez votre dépôt pour commencer.",true); } else toast("Votre stock est créé. Ajoutez vos articles avec « + Ajouter ici ».",true); };
 /* ---- Ce que j'utilise : options par métier ---- */
 window.skOpt=function(){ CTX={k:"opt"};
