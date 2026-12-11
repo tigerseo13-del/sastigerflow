@@ -2764,6 +2764,24 @@ try{
 }catch(e){}
 const dvActifs = () => DEVAT.filter(x => x && x.etat === "attente");
 const dvDe = c => dvActifs().find(x => x.client === c);
+/* 11/12 — devis mis en attente à la main depuis le menu Actions : lié à l'intervention (iid) */
+const dvMan = v => dvActifs().find(x => x.iid === v.id) || null;
+function devisAttente(id){
+  const v = INTERVS.find(x => x.id === id); if(!v || v.cancelled || dvMan(v)) return;
+  const r = new Date(TODAYD); r.setDate(r.getDate() + 3);
+  const m = parseFloat(String(v.montant || "").replace(",", ".")) || 0;
+  const x = {ref: "DEV-" + iso(TODAYD).slice(0, 4) + "-A" + v.id, client: v.client, tel: (typeof telOf === "function" ? telOf(v) : ""),
+    montant: m, envoye: iso(TODAYD), relance: iso(r), tent: 0, note: "mis en attente depuis l'agenda", etat: "attente", iid: v.id};
+  DEVAT.push(x); dvSave(); DMENU = false; render(); renderDetail();
+  toast("⏳ Devis en attente · " + v.client + " · à relancer le " + iso(r).split("-").reverse().join("/"),
+    () => { DEVAT = DEVAT.filter(y => y !== x); dvSave(); render(); renderDetail(); toast("Retiré"); });
+}
+function devisAttenteFin(id, st){
+  const v = INTERVS.find(x => x.id === id); const x = v && dvMan(v); if(!x) return;
+  const av = x.etat; x.etat = st; dvSave(); DMENU = false; render(); renderDetail();
+  toast(st === "gagne" ? "✓ Devis signé · " + v.client : (st === "perdu" ? "Devis refusé · " + v.client : "Attente retirée · " + v.client),
+    () => { x.etat = av; dvSave(); render(); renderDetail(); toast("Annulé"); });
+}
 /* 28/09 — réglage V2 « Statut devis en attente / à relancer » (Réglages ›
    Fonctions bêta), ÉTEINT par défaut : sans lui, la carte garde la coche et
    « Devis en attente » / « À relancer · montant ». */
@@ -3166,18 +3184,22 @@ const techs = techsOrdonnes().filter(t=>VIS.has(t.id));   /* ordre du patron */
       let badge = "", dvwCls = "";
       if(v.cancelled){
         badge = `<span class="lbadge cancd">Annulée</span>`;
-      } else if(v.done){
+      } else if(v.done || (typeof dvMan === "function" && dvMan(v))){
+        /* 11/12 (patron : « dans Actions, ajoute Devis en attente, et sur l'agenda ça met le sablier ») —
+           posé à la main depuis le menu, le sablier s'affiche toujours, réglage bêta ou pas. */
+        const _man = (typeof dvMan === "function") ? dvMan(v) : null;
+        if(_man && !v.done) dvwCls = " done";
         /* 31/07 : une visite devis terminée dont le client réfléchit le DIT —
            📋 en attente, puis 🔔 à relancer (avec le montant) passé la date. */
-        const _dv = (v.mode === "devis" && typeof dvDe === "function") ? dvDe(v.client) : null;
+        const _dv = _man || ((v.mode === "devis" && typeof dvDe === "function") ? dvDe(v.client) : null);
         if(_dv){
           /* 28/09 (patron : « le sablier, c'est pas mal — mets ça en bêta ») :
              avec le réglage V2 « Statut devis en attente / à relancer », la
              coche verte laisse place à un sablier ambre (rouge passé la date
              de relance) et le badge compte les jours depuis l'envoi. */
-          if(dvwOn()){
+          if(dvwOn() || _man){
             const _j = dvJours(_dv);
-            dvwCls = dvLate(_dv) ? " dvw dvlate2" : " dvw";
+            dvwCls = (dvwCls || "") + (dvLate(_dv) ? " dvw dvlate2" : " dvw");
             badge = dvLate(_dv)
               ? `<span class="lbadge dvlate">🔔 Devis J+${_j} · à relancer</span>`
               : `<span class="lbadge dvwait">⏳ Devis envoyé · J+${_j}</span>`;
@@ -3742,6 +3764,8 @@ function renderDetail(){
     back: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 016 6v1"/>',
     stop: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
     x:    '<path d="M18 6L6 18M6 6l12 12"/>',
+    hour: '<path d="M6 3h12M6 21h12"/><path d="M7 3v3c0 3 5 4.5 5 6s-5 3-5 6v3M17 3v3c0 3-5 4.5-5 6s5 3 5 6v3"/>',
+    ok:   '<path d="M20 6L9 17l-5-5"/>',
     phoneoff: '<path d="M10.7 6.4c.2.8.5 1.6.8 2.4a2 2 0 01-.5 2.1l-1.2 1.2"/><path d="M14.1 17.6a19 19 0 01-4.2-3.5M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-11.3-5.1M4.5 8.6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7"/><path d="M2 2l20 20"/>',
     copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 01-1-1V4a1 1 0 011-1h10a1 1 0 011 1v1"/>',
     trash: '<path d="M3 6h18"/><path d="M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/>'
@@ -3839,6 +3863,11 @@ function renderDetail(){
     menuItems = mi(`editInt(${v.id})`, "edit", "Modifier");
   }
   if(!v.cancelled){
+    /* 11/12 (patron) — « Devis en attente » : le client réfléchit → sablier sur l'agenda */
+    const _dm = dvMan(v);
+    menuItems += _dm
+      ? mi(`devisAttenteFin(${v.id},'gagne')`, "ok", "Devis signé") + mi(`devisAttenteFin(${v.id},'perdu')`, "x", "Devis refusé") + mi(`devisAttenteFin(${v.id},'retire')`, "back", "Retirer « devis en attente »")
+      : mi(`devisAttente(${v.id})`, "hour", "Devis en attente");
     if(!v.done) menuItems += mi(`standbyInt(${v.id})`, "phoneoff", "Client injoignable — à reprogrammer")
       + mi(`cancelInt(${v.id})`, "x", "Le client annule");
   }
