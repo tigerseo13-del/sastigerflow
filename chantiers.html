@@ -1162,6 +1162,17 @@ button.kpi:hover{transform:translateY(-1px);box-shadow:0 8px 20px -12px rgba(23,
 .emp{display:block;margin-top:5px;font-weight:700;font-size:.8rem;color:#D9430C;cursor:pointer;background:none;border:0;padding:2px 0;font-family:inherit;text-align:left}.emp.ok{color:#047857}.emp.v{color:var(--muted);font-weight:600}.emp:hover{text-decoration:underline}.st-non{background:#FEECEB;color:#B3261E}.empt td{height:50px}
 .eli{display:grid;grid-template-columns:minmax(0,1fr) 78px 86px 122px 32px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #F0F1F4}.eli .fld{padding:10px;min-width:0;width:100%}.eli .xx{display:grid;place-items:center;height:36px}.elt{font-size:.74rem;font-weight:700;color:var(--muted);padding:0 0 4px}
 @media(max-width:760px){.eli{grid-template-columns:minmax(0,1fr) 64px 32px}.elt{display:none}.eli [data-f=nom]{grid-column:1/3}.eli .xx{grid-column:3;grid-row:1}.eli [data-f=q]{grid-column:2;grid-row:2}.eli [data-f=u]{display:none}.eli [data-f=src]{grid-column:1;grid-row:2}.pers{flex-wrap:wrap}.pers .telb{order:3;flex:1 1 100%;justify-content:center}}
+/* facturer l'avancement (facture de situation) */
+.avt{text-align:center;padding:16px 0 0}.avt b{display:block;font:800 3rem/1 'Sora',sans-serif;letter-spacing:-2px;color:var(--marine);font-variant-numeric:tabular-nums}.avt span{display:block;color:var(--muted);font-weight:600;font-size:.86rem;margin-top:8px}
+.avr{-webkit-appearance:none;appearance:none;display:block;width:100%;height:12px;border-radius:99px;margin:22px 0 18px;cursor:pointer;background:linear-gradient(90deg,var(--orange) var(--p),#E8ECF2 var(--p))}
+.avr::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:4px solid var(--orange);box-shadow:0 2px 8px rgba(20,30,60,.2)}.avr::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:4px solid var(--orange)}
+.avq{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.avq button{border:1px solid var(--line);border-radius:10px;padding:10px 0;font-weight:700;font-size:.86rem;color:var(--ink-2);background:#fff}.avq button.on{background:var(--marine);color:#fff;border-color:var(--marine)}
+.avl{display:flex;gap:14px;padding:11px 0;font-size:.89rem;color:var(--ink-2)}.avl+.avl{border-top:1px solid var(--line)}.avl b{margin-left:auto;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.avn{display:flex;align-items:center;gap:14px;background:#F1F5FB;border-radius:12px;padding:14px 18px;margin-top:6px;font-weight:700}.avn b{margin-left:auto;font-size:1.42rem;font-weight:800;color:var(--marine);white-space:nowrap;font-variant-numeric:tabular-nums}
+.avd{display:flex;justify-content:center;gap:8px 26px;flex-wrap:wrap;margin-top:14px}.avd button{font-size:.83rem;font-weight:600;color:var(--orange-deep);padding:6px 0}.avd button+button{color:var(--muted)}
+.avx{margin-top:14px;border-top:1px solid var(--line)}.avx label{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:.87rem;font-weight:600}.avx small{display:block;font-weight:500;color:var(--muted);margin-top:2px}.avx .pc{margin-left:auto;display:flex;align-items:center;gap:6px;flex:none}.avx .fld{width:70px;text-align:right}
+.avw{margin-top:14px;font-size:.84rem;line-height:1.5;color:var(--ink-2);background:#F6F7F9;border-radius:10px;padding:10px 14px}.avw a{font-weight:700;color:var(--orange-deep)}
+.afp{padding:4px 20px 18px}.afp .t{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.88rem;font-weight:600;color:var(--ink-2);margin-bottom:10px}.afp .t span{margin-left:auto}.afp .b{display:flex;gap:3px;height:12px;border-radius:99px;overflow:hidden;background:#E8ECF2}.afp .k{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:11px;font-size:.81rem;color:var(--muted);font-weight:600}.afp .k i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px}
 /* onglet Finances */
 .pst .raddp{color:var(--muted);font-weight:600}
 .fri{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 0 4px;list-style:none}.fri li{position:relative;text-align:center;padding:0 6px}.fri li:not(:last-child):after{content:"";position:absolute;top:23px;left:calc(50% + 34px);right:calc(-50% + 34px);height:2px;background:var(--line)}
@@ -1514,12 +1525,26 @@ document.addEventListener("click", function(e){
   /* une carte repliée : titre, résumé en gris, contenu au clic */
   function rep(k, t, r, h){ return '<section class="card plein rep" id="c-' + k + '">' + pli(k, '<span class="rt1">' + t + '</span><small>' + r + '</small>', h) + '</section>'; }
   /* devis, travaux en plus et factures dans UN tableau */
+  /* « Avancement n° 1, travaux faits à 75 % : titre du devis » : le titre du devis est déjà juste au-dessus */
+  function brut(r){ return CH.A(CH.J("tigerflow-inbox-factures", [])).find(function(f){ return f && f.ref === r; }) || {}; }
+  function court(d){ return brut(d.ref).situation ? String(d.titre).split(" : ")[0] : d.titre; }
+  function rang(f){ var x = brut(f.ref); return x.acompte ? 0 : x.situation ? x.situation.n : 99; }
+  /* ce qui est facturé sur le devis signé : une barre, un reste ; un brouillon est hachuré et ne compte pas */
+  function barreFac(){
+    if(!B.signe) return "";
+    var sig = B.devis.filter(function(d){ return d.st === "gagne"; }).map(function(d){ return d.ref; }), CO = ["#1E3350","#6F87AD","#3F5C8A","#9FB1CC"], n = 0;
+    var L = B.fac.filter(function(f){ return f.ttc > 0 && sig.indexOf(f.depuis) > -1 && (f.compte || brut(f.ref).situation && f.st === "brouillon"); }).sort(function(a, b){ return (b.compte ? 1 : 0) - (a.compte ? 1 : 0) || (a.date < b.date ? -1 : a.date > b.date ? 1 : rang(a) - rang(b)); }).map(function(f){
+      var x = brut(f.ref), nom = x.acompte ? "Acompte" : x.situation && x.situation.n ? (x.situation.pc >= 100 ? "Solde" : "Avancement n° " + x.situation.n) : "Facture";
+      return {f:f, nom:nom + (f.compte ? "" : ", brouillon"), c:f.compte ? CO[n++ % 4] : "repeating-linear-gradient(135deg,#9FB1CC 0 3px,#E8ECF2 3px 7px)"}; });
+    if(!L.length) return "";
+    return '<div class="afp"><div class="t"><b>' + (B.reste ? Math.min(99, Math.round(B.facture / B.signe * 100)) + " % du devis est facturé" : "Tout le devis est facturé") + '</b>' + (B.reste ? '<span>Reste ' + eur(B.reste) + '</span>' : "") + '</div><div class="b">' + L.map(function(x){ return '<i style="width:' + Math.min(100, x.f.ttc / B.signe * 100) + '%;background:' + x.c + '"></i>'; }).join("") + '</div><div class="k">' + L.map(function(x){ return '<span><i style="background:' + x.c + '"></i>' + e(x.nom) + ' · ' + eur(x.f.ttc) + '</span>'; }).join("") + '</div></div>';
+  }
   function oDocs(){
     var P = CH.A(C.plus), L = B.devis.map(function(d){ return {d:d, pg:"devis-detail.html", x:P.find(function(y){ return y.ref === d.ref; })}; }).concat(B.fac.map(function(d){ return {d:d, pg:"facture-detail.html"}; }));
     var tete = '<button class="btn2 pt" data-a="newdevis">+ Devis</button><button class="btn2 pt" data-a="facture">+ Facture</button>';
-    return bx("o", "doc", "Devis et factures", L.length ? '<table class="ltbl docs"><thead><tr><th>Objet</th><th class="hm">Date</th><th class="hm">Réf.</th><th>Statut</th><th class="r">Montant TTC</th><th></th></tr></thead><tbody>' + L.map(function(o){
+    return bx("o", "doc", "Devis et factures", (L.length ? barreFac() : "") + (L.length ? '<table class="ltbl docs"><thead><tr><th>Objet</th><th class="hm">Date</th><th class="hm">Réf.</th><th>Statut</th><th class="r">Montant TTC</th><th></th></tr></thead><tbody>' + L.map(function(o){
       var d = o.d, s = d.compte && d.paye >= d.ttc ? "payee" : d.st, dt = d.date ? d.date.split("-").reverse().join("/") : "—";
-      return '<tr' + (o.x ? ' id="c-plus"' : "") + '><td><a href="' + o.pg + '?ref=' + encodeURIComponent(d.ref) + '"><b>' + e(d.titre || (o.pg === "facture-detail.html" ? "Facture" : "Devis") + (s === "brouillon" ? " à compléter" : "")) + '</b></a>' + (o.x ? '<small>Signé sur place par ' + e(o.x.nom) + '</small>' : "") + '<small class="mo">' + dt + ' · ' + e(d.ref) + '</small></td><td class="hm">' + dt + '</td><td class="ref hm">' + e(d.ref) + '</td><td><span class="st st-' + (/gagne|payee/.test(s) ? "ok" : /brouillon|annulee|perdu|proforma/.test(s) ? "chiffrer" : /retard|expire/.test(s) ? "expire" : /envoyee|attente|partielle/.test(s) ? "att" : "prevu") + '">' + e(s === "gagne" ? "Signé" : SD[s] || s) + '</span></td><td class="r ltot">' + eur(d.ttc) + '</td><td class="r">' + (o.x ? '<button class="xx" data-a="xplus" data-id="' + o.x.id + '" aria-label="Retirer : ' + e(o.x.t) + '">✕</button>' : "") + '</td></tr>'; }).join("") + '</tbody></table>' + (B.du > 0 ? '<p class="du">Reste à encaisser : <b>' + eur(B.du) + '</b></p>' : "") : '<p class="vide">Aucun devis lié à ce chantier.</p>', tete, 1, "c-docs");
+      return '<tr' + (o.x ? ' id="c-plus"' : "") + '><td><a href="' + o.pg + '?ref=' + encodeURIComponent(d.ref) + '"><b>' + e(court(d) || (o.pg === "facture-detail.html" ? "Facture" : "Devis") + (s === "brouillon" ? " à compléter" : "")) + '</b></a>' + (o.x ? '<small>Signé sur place par ' + e(o.x.nom) + '</small>' : "") + '<small class="mo">' + dt + ' · ' + e(d.ref) + '</small></td><td class="hm">' + dt + '</td><td class="ref hm">' + e(d.ref) + '</td><td><span class="st st-' + (/gagne|payee/.test(s) ? "ok" : /brouillon|annulee|perdu|proforma/.test(s) ? "chiffrer" : /retard|expire/.test(s) ? "expire" : /envoyee|attente|partielle/.test(s) ? "att" : "prevu") + '">' + e(s === "gagne" ? "Signé" : SD[s] || s) + '</span></td><td class="r ltot">' + eur(d.ttc) + '</td><td class="r">' + (o.x ? '<button class="xx" data-a="xplus" data-id="' + o.x.id + '" aria-label="Retirer : ' + e(o.x.t) + '">✕</button>' : "") + '</td></tr>'; }).join("") + '</tbody></table>' + (B.du > 0 ? '<p class="du">Reste à encaisser : <b>' + eur(B.du) + '</b></p>' : "") : '<p class="vide">Aucun devis lié à ce chantier.</p>'), tete, 1, "c-docs");
   }
   /* ═══ RENTABILITÉ : le devis HT découpé en coûts et bénéfice, prévu puis réel, sur la même échelle ═══ */
   function rent(){
@@ -1576,6 +1601,84 @@ document.addEventListener("click", function(e){
       fiche(); if(non.length) ouvre("Pas ajouté", '<ul class="pvl">' + non.map(function(t){ return '<li>' + e(t) + '</li>'; }).join("") + '</ul>'); });
   }
   function unFic(id){ return CH.A(C.fichiers).find(function(x){ return x.id === id; }); }
+  /* ═══ FACTURER L'AVANCEMENT : un %, ce qui est déjà facturé est retiré, on facture la différence ═══
+     Déduction de l'acompte et TVA : à valider par le comptable. */
+  function parTaux(L, cle){ var T = {}; L.forEach(function(l){ var t = l.tva == null ? 20 : +l.tva; T[t] = (T[t] || 0) + (cle ? cle(l) : (+l.qte || 0) * (+l.pu || 0)); }); return T; }
+  function ttcDe(T){ return Object.keys(T).reduce(function(s, t){ return s + T[t] * (1 + t / 100); }, 0); }
+  function avance(quel){
+    var DV = B.devis.filter(function(d){ return d.st === "gagne" && d.reste > 0; }), d = DV.find(function(x){ return x.ref === quel; }) || DV[0]; if(!d) return ACT.newfac();
+    var src = CH.A(CH.J("tigerflow-inbox-devis", [])).find(function(x){ return x && x.ref === d.ref; }) || {}, LD = CH.A(src.lignes);
+    /* prestations, frais et remise deviennent des lignes : chacune avance à son % */
+    var L = LD.map(function(l){ return {n:l.designation || "Prestation", desc:l.desc || "", q:+l.qte || 0, pu:+l.pu || 0, tva:l.tva == null ? 20 : +l.tva, emo:l.emo, img:l.img}; });
+    var tp = parTaux(LD), brutHT = Object.keys(tp).reduce(function(t, k){ return t + tp[k]; }, 0), rem = Math.min(+src.remise || 0, brutHT);
+    CH.A(src.frais).forEach(function(f){ L.push({n:f.n || "Frais", desc:"", q:1, pu:+f.m || 0, tva:f.tva == null ? 20 : +f.tva, emo:"🚐", img:f.img}); });
+    if(rem) Object.keys(tp).forEach(function(t){ if(tp[t]) L.push({n:"Remise commerciale", desc:"", q:1, pu:-Math.round(rem * tp[t] / brutHT * 1e4) / 1e4, tva:+t, emo:"🏷️", rem:1}); });
+    if(!L.length || !(d.ttc > 0)) return ACT.facturer();
+    var FA = B.fac.filter(function(f){ return f.depuis === d.ref; }).map(function(f){ return {f:f, x:brut(f.ref)}; });
+    var deja = FA.filter(function(o){ return o.f.compte && o.f.ttc > 0; }).sort(function(a, b){ return a.f.date < b.f.date ? -1 : a.f.date > b.f.date ? 1 : rang(a.f) - rang(b.f); }), bro = FA.filter(function(o){ return !o.f.compte && o.f.st !== "annulee"; }), mien = bro.find(function(o){ return o.x.situation; }), autre = bro.find(function(o){ return !o.x.situation; });
+    var sit = deja.filter(function(o){ return o.x.situation; }), der = sit.reduce(function(m, o){ return !m || o.x.situation.n > m.n ? o.x.situation : m; }, null), num1 = der ? der.n + 1 : 1;
+    /* on ne redescend pas sous ce qui est déjà facturé, ligne par ligne */
+    L.forEach(function(l, i){ l.min = der && der.l ? +der.l[i] || 0 : 0; });
+    var tot = L.reduce(function(t, l){ return t + l.q * l.pu; }, 0), dejaT = CH.r2(deja.reduce(function(t, o){ return t + o.f.ttc; }, 0));
+    var moy = function(){ return tot ? L.reduce(function(t, l){ return t + l.q * l.pu * l.pc / 100; }, 0) / tot * 100 : 0; };
+    var aRem = function(){ var P = L.filter(function(l){ return !l.rem; }); L.forEach(function(l){ if(!l.rem) return; var a = 0, b = 0; P.forEach(function(x){ if(x.tva === l.tva){ a += x.q * x.pu * x.pc; b += x.q * x.pu; } }); l.pc = b ? a / b : 100; }); };
+    var regle = function(v){ L.forEach(function(l){ l.pc = Math.max(l.min, v); }); aRem(); };
+    var travaux = function(){ return CH.r2(L.every(function(l){ return l.pc >= 100; }) ? d.ttc : ttcDe(parTaux(L, function(l){ return l.q * l.pu * l.pc / 100; }))); };
+    var net = function(){ return CH.r2(travaux() - dejaT); };
+    var hT = 0, hF = 0; C.passages.forEach(function(p){ var h = +p.dur || 1; hT += h; if(p.fait) hF += h; });
+    var dep = mien && mien.x.situation.l && mien.x.situation.l.length === L.length ? null : B.travaux ? 100 : hT ? Math.round(hF / hT * 20) * 5 : 50;
+    if(dep == null) L.forEach(function(l, i){ l.pc = Math.max(l.min, +mien.x.situation.l[i] || 0); }); else { regle(dep); if(!der) [25, 50, 75, 100].some(function(v){ if(net() > 0) return true; if(v > dep) regle(v); return false; }); }
+    var pct = function(v){ return String(Math.round(v * 10) / 10).replace(".", ","); }, nomDe = function(o){ return o.x.acompte ? "acompte" + (o.x.acompte.pc ? " " + pct(o.x.acompte.pc) + " %" : "") : o.x.situation && o.x.situation.n ? "avancement n° " + o.x.situation.n : "facture " + o.f.ref; };
+    var aide = B.travaux ? "Tous les passages sont faits" : C.passages.length ? (B.faits ? B.faits + " passage" + (B.faits > 1 ? "s" : "") + " sur " + B.total + (B.faits > 1 ? " sont faits" : " est fait") : "Aucun passage fait pour l’instant") : "";
+    ouvre("Facturer l’avancement", (DV.length > 1 ? '<div style="margin-top:16px">' + ch("av-dv", "Devis", '<select class="fld" id="av-dv">' + DV.map(function(x){ return '<option value="' + e(x.ref) + '"' + (x === d ? " selected" : "") + '>' + e(x.titre || x.ref) + ' · reste ' + eur(x.reste) + '</option>'; }).join("") + '</select>') + '</div>' : "")
+      + '<div class="avt"><b id="av-pc"></b><span>des travaux sont faits</span></div><input type="range" class="avr" id="av-r" min="0" max="100" step="1" aria-label="Part des travaux faits, en %">'
+      + '<div class="avq">' + [25, 50, 75, 100].map(function(v){ return '<button type="button" data-pc="' + v + '">' + v + ' %</button>'; }).join("") + '</div>'
+      + '<div class="avx" id="av-x" hidden>' + L.map(function(l, i){ return l.rem ? "" : '<label><span>' + e(l.n) + '<small>' + eur(l.q * l.pu) + ' HT au devis' + (l.min ? ', déjà ' + pct(l.min) + ' %' : "") + '</small></span><span class="pc"><input class="fld" inputmode="decimal" data-i="' + i + '" aria-label="Fait, en % : ' + e(l.n) + '">%</span></label>'; }).join("") + '</div>'
+      + '<div style="margin-top:14px"><div class="avl"><span id="av-l"></span><b id="av-t"></b></div>' + deja.map(function(o){ return '<div class="avl"><span>Déjà facturé : ' + e(nomDe(o)) + '</span><b>− ' + eur(o.f.ttc) + '</b></div>'; }).join("") + '</div>'
+      + '<div class="avn"><span>À facturer maintenant<small style="display:block;font-weight:500;color:var(--muted);font-size:.8rem">TTC</small></span><b id="av-n"></b></div><div class="err" id="av-r-e" role="alert" hidden></div>'
+      + '<div class="avd"><button type="button" id="av-lg" aria-expanded="false" aria-controls="av-x">Régler ligne par ligne</button>' + (deja.length ? "" : '<button type="button" id="av-ac">Demander un acompte à la place</button>') + '</div>'
+      + (mien ? '<div class="avw">Un brouillon existe déjà pour cet avancement : il sera mis à jour. <a href="facture.html?draft=' + encodeURIComponent(mien.f.ref) + '">L’ouvrir</a></div>' : "") + (autre ? '<div class="avw">Une facture en brouillon existe aussi pour ce devis (' + eur(autre.f.ttc) + '). Elle n’est pas déduite. <a href="facture.html?draft=' + encodeURIComponent(autre.f.ref) + '">L’ouvrir</a></div>' : ""),
+      "Créer la facture", function(){
+        if(net() <= 0) return erreur("av-r", "Tout est déjà facturé à ce pourcentage. Montez le curseur.");
+        ecrire();
+      });
+    var peint = function(champ){
+      var m = moy(), n = net(); $("av-pc").textContent = pct(m) + " %"; $("av-r").value = Math.round(m); $("av-r").style.setProperty("--p", m + "%");
+      [].forEach.call(D.querySelectorAll(".avq button"), function(b){ var o = Math.abs(m - b.dataset.pc) < .05; b.className = o ? "on" : ""; b.setAttribute("aria-pressed", o); });
+      [].forEach.call(D.querySelectorAll(".avx .fld"), function(x){ if(x !== champ) x.value = pct(L[x.dataset.i].pc); });
+      $("av-l").textContent = "Travaux faits, " + pct(m) + " % du devis"; $("av-t").textContent = eur(travaux()); $("av-n").textContent = eur(Math.max(0, n)); $("av-r-e").hidden = true; $("av-r").removeAttribute("aria-invalid");
+    };
+    $("av-r").oninput = function(){ regle(+this.value); peint(); };
+    [].forEach.call(D.querySelectorAll(".avq button"), function(b){ b.onclick = function(){ regle(+b.dataset.pc); peint(); }; });
+    [].forEach.call(D.querySelectorAll(".avx .fld"), function(x){
+      x.oninput = function(){ var l = L[x.dataset.i], v = parseFloat(x.value.replace(",", ".")); l.pc = Math.min(100, Math.max(l.min, v || 0)); aRem(); peint(x); }; x.onblur = function(){ peint(); }; x.onfocus = function(){ x.select(); };
+      x.onkeydown = function(ev){ if(ev.key === "Enter"){ ev.preventDefault(); x.blur(); } }; });
+    $("av-lg").onclick = function(){ var h = $("av-x").hidden; $("av-x").hidden = !h; this.setAttribute("aria-expanded", h); this.textContent = h ? "Masquer les lignes" : "Régler ligne par ligne"; };
+    if($("av-ac")) $("av-ac").onclick = function(){ ACT.facturer(d.ref); };
+    if($("av-dv")) $("av-dv").onchange = function(){ avance(this.value); };
+    if(aide) D.querySelector(".avt span").textContent = "des travaux sont faits · " + aide.charAt(0).toLowerCase() + aide.slice(1);
+    peint();
+
+    function ecrire(){
+      var m = moy(), fin = L.every(function(l){ return l.pc >= 100; }), seul = fin && !deja.length, ref = mien ? mien.f.ref : "", tous = CH.A(CH.J("tigerflow-inbox-factures", []));
+      while(!ref || !mien && tous.some(function(f){ return f && f.ref === ref; })) ref = "FAC-" + new Date().getFullYear() + "-" + (10000 + Math.floor(Math.random() * 89999));
+      var LF = L.filter(function(l){ return l.pc > 0 && l.q && l.pu; }).map(function(l){ return {designation:l.n, desc:l.desc, qte:Math.round(l.q * l.pc * 100) / 10000, pu:l.pu, tva:l.tva, emo:l.emo || "🧾", img:l.img || "", sit:seul ? undefined : {pc:Math.round(l.pc * 10) / 10, ht:CH.r2(l.q * l.pu)}}; });
+      /* ce qui est déjà facturé : une ligne en moins par facture et par taux de TVA */
+      deja.forEach(function(o){
+        var T = parTaux(CH.A(o.x.lignes)), h = Object.keys(T).reduce(function(t, k){ return t + T[k]; }, 0), kr = h > 0 ? (h - Math.min(+o.x.remise || 0, h)) / h : 1;
+        Object.keys(T).forEach(function(t){ T[t] *= kr; }); CH.A(o.x.frais).forEach(function(f){ var t = f.tva == null ? 20 : +f.tva; T[t] = (T[t] || 0) + (+f.m || 0); });
+        if(!(ttcDe(T) > 0)) T = parTaux(LD);
+        var ks = o.f.ttc / ttcDe(T), K = Object.keys(T).filter(function(t){ return Math.abs(T[t]) > .004; }), n = nomDe(o);
+        K.forEach(function(t){ LF.push({designation:"Déjà facturé : " + n + (n.indexOf(o.f.ref) < 0 ? " (" + o.f.ref + ")" : "") + (K.length > 1 ? ", TVA " + pct(+t) + " %" : ""), desc:"", qte:1, pu:-Math.round(T[t] * ks * 1e4) / 1e4, tva:+t, emo:"↩️", img:"", ded:1}); });
+      });
+      var j = new Date(), v = new Date(); v.setDate(v.getDate() + 30);
+      var f = {ref:ref, inter:"", pro:false, client:src.client || C.client, payeur:src.payeur, site:src.site, bc:src.bc, ct:"", titre:(seul ? "" : fin ? "Solde, travaux terminés : " : "Avancement n° " + num1 + ", travaux faits à " + pct(m) + "\u00a0% : ") + (src.titre || C.nom), montant:net(), statut:"brouillon", date:CH.iso(j), valid:CH.iso(v), lignes:LF, frais:[], remise:0, depuis:d.ref, deduit:dejaT, chantier:C.ref,
+        situation:{n:num1, pc:fin ? 100 : Math.round(m * 10) / 10, l:L.map(function(l){ return l.pc; }), seul:seul || undefined}};
+      if(!CH.W("tigerflow-inbox-factures", [f].concat(tous.filter(function(x){ return !x || x.ref !== ref; })))) return erreur("av-r", "La facture n’a pas pu être enregistrée : le stockage du navigateur est plein.");
+      if(!mien) CH.noter(C, "Facture préparée : " + (seul ? "totalité du devis" : fin ? "solde" : "avancement n° " + num1 + ", " + pct(m) + " %") + ", " + eur(f.montant)); CH.garder(C);
+      location.href = "facture.html?draft=" + encodeURIComponent(ref);
+    }
+  }
   function ouvre(t, h, ok, f, pan){
     D.className = "dlg " + (pan ? "pan" : "petit");
     D.innerHTML = '<form method="dialog" novalidate><div class="ntbar"><h2 id="dlgt">' + t + '</h2><button type="button" class="dclose" data-a="ferme" aria-label="Fermer">✕</button></div>' + h + (ok ? '<div class="dmain"><button type="button" class="dbig" data-a="ferme">Annuler</button><button class="dbig go">' + ok + '</button></div>' : "") + '</form>';
@@ -1775,15 +1878,15 @@ document.addEventListener("click", function(e){
     xphoto:function(v, id){ C.photos = C.photos.filter(function(x){ return x.id !== id; }); sauve("Photo supprimée"); fiche(); },
     sansdevis:function(){ C.sansDevis = true; CH.noter(C, "Chantier sans devis"); sauve("Chantier sans devis"); fiche(); },
     lie:function(v){ C.docs.push(v); CH.noter(C, "Devis " + v + " lié"); ferme(); sauve("Devis lié au chantier"); fiche(); },
-    achats:function(){ OUV.depenses = !OUV.depenses; fiche(); }, reglages:reglages, rapport:function(v, id){ rapport(id); }, rapcr:function(v, id){ rapcr(id); }, facture:function(){ B.nSig && B.reste > 0 ? ACT.facturer() : ACT.newfac(); },
+    achats:function(){ OUV.depenses = !OUV.depenses; fiche(); }, reglages:reglages, rapport:function(v, id){ rapport(id); }, rapcr:function(v, id){ rapcr(id); }, facture:function(){ B.nSig && B.reste > 0 ? avance() : ACT.newfac(); },
     newfac:function(){ try{ sessionStorage.removeItem("tigerflow-facture-ref"); }catch(x){} location.href = "facture.html?" + (C.client ? "c=" + encodeURIComponent(C.client) + "&" : "") + "chantier=" + encodeURIComponent(C.ref); },
     /* la fiche du devis ouvre tout de suite sa fenêtre « Transformer en facture » (acompte ou solde) */
-    facturer:function(){ location.href = "devis-detail.html?ref=" + encodeURIComponent((B.devis.find(function(x){ return x.reste > 0; }) || B.devis.find(function(x){ return x.st === "gagne"; })).ref) + "&facturer=1"; },
+    facturer:function(r){ location.href = "devis-detail.html?ref=" + encodeURIComponent((B.devis.find(function(x){ return x.ref === r; }) || B.devis.find(function(x){ return x.reste > 0; }) || B.devis.find(function(x){ return x.st === "gagne"; })).ref) + "&facturer=1"; },
     rouvrir:function(){ ouvre("Rouvrir le chantier ?", '<p style="line-height:1.55;font-size:.88rem">Le PV signé par ' + e(C.pv.nom) + ' sera effacé. Il faudra le faire signer de nouveau.</p>', "Rouvrir", function(){ C.pv = null; CH.noter(C, "Chantier rouvert"); ferme(); sauve("Chantier rouvert"); fiche(); }); },
     suppr:function(){ ouvre("Supprimer ce chantier ?", '<p style="line-height:1.55;font-size:.88rem">« ' + e(C.nom) + ' » sera effacé, avec ses photos et ses dépenses. Ses passages à venir seront retirés du calendrier. Les devis et les factures sont gardés.</p>', "Supprimer", function(){ CH.oter(C.ref); location.href = "chantiers.html"; }); },
     copie:function(){ var i = $("f-li"); i.select(); var ok = function(){ toast("Lien copié"); ferme(); }; if(navigator.clipboard) navigator.clipboard.writeText(i.value).then(ok, function(){ document.execCommand("copy"); ok(); }); else { document.execCommand("copy"); ok(); } },
     imprime:function(){ window.print(); },
-    suite:function(){ var a = B.act; ({fait:function(){ fait(a.id); }, devis:versDevis, voirdevis:function(){ versDoc("devis-detail.html", a.ref); }, voirfac:function(){ versDoc("facture-detail.html", a.ref); }, ajout:function(){ passage(); }, plan:function(){ passage(a.id); }, attend:function(){ onglet("passages"); }, pv:pv, entretien:entretien, reserve:function(){ onglet("pv"); }, facturer:ACT.facturer}[a.k])(); }
+    suite:function(){ var a = B.act; ({fait:function(){ fait(a.id); }, devis:versDevis, voirdevis:function(){ versDoc("devis-detail.html", a.ref); }, voirfac:function(){ versDoc("facture-detail.html", a.ref); }, ajout:function(){ passage(); }, plan:function(){ passage(a.id); }, attend:function(){ onglet("passages"); }, pv:pv, entretien:entretien, reserve:function(){ onglet("pv"); }, facturer:ACT.facture}[a.k])(); }
   };
   document.addEventListener("click", function(ev){
     var b = ev.target.closest("[data-a]"), m = $("fmenu"); if(m && !(b && b.dataset.a === "menu")) m.classList.remove("open"); m = $("cmenu"); if(m && !(b && b.dataset.a === "creer")) m.classList.remove("open"); if(!(b && b.dataset.a === "mf")) fermeMf(); if(b){ ACT[b.dataset.a](b.dataset.v, b.dataset.id, b); return; }

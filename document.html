@@ -57,6 +57,7 @@ body{margin:0;background:#E9EBF0;font-family:Inter,system-ui,sans-serif;color:va
 .band>div{flex:1;padding:0 18px;border-left:1px solid var(--line);min-width:0}
 .band>div:first-child{border-left:0}
 .band .lab{text-transform:uppercase;letter-spacing:.04em;font-size:9.5px}
+.ttl h1.si{font-size:23px;line-height:1.2}
 .obj{display:flex;align-items:center;gap:14px;background:var(--orsoft);border-radius:10px;margin-top:18px;padding:13px 16px}
 .obj i{flex:none;width:34px;height:34px;border-radius:8px;background:var(--or);display:grid;place-items:center}
 .obj i svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -82,7 +83,7 @@ tr.rem small{display:block;color:var(--green);font-weight:500;opacity:.85;font-s
 .rib .r{display:flex;gap:8px}.rib .r span{color:var(--mut);min-width:62px}.rib .r b{font-weight:600;color:var(--ink);word-break:break-all}
 .mention{margin:0 0 8px}
 .tot .l{display:flex;justify-content:space-between;padding:6px 2px;font-size:12px;color:var(--ink2)}
-.tot .l b{font-weight:600;color:var(--ink)}
+.tot .l b{font-weight:600;color:var(--ink);white-space:nowrap}.tot .l{gap:12px}.tot .l small{display:block;color:var(--mut);font-size:10.5px}
 .tot .l.g{color:var(--green)}.tot .l.g b{color:var(--green)}
 .tot .l.f{border-top:1px solid var(--line);margin-top:4px;padding-top:10px;font-weight:700;color:var(--ink);text-transform:uppercase;font-size:12px}
 .tot .ttc{display:flex;justify-content:space-between;align-items:center;background:var(--orsoft);border-radius:8px;padding:11px 12px;margin-top:8px;font-weight:700;text-transform:uppercase;font-size:12.5px;color:#C2410C}
@@ -200,6 +201,17 @@ tr.rem small{display:block;color:var(--green);font-weight:500;opacity:.85;font-s
     if(betaPay && duPay > 0 && ["brouillon", "proforma", "payee", "annulee"].indexOf(stF) < 0) lienPay = new URL("paiement-facture.html?ref=" + encodeURIComponent(rec.ref), location.href).href;
   }
 
+  /* ── 22/12 : facture de situation. Les travaux faits (devis, %, montant), puis ce qui est déjà
+     facturé, puis le net à payer. Déduction et TVA : à faire valider par le comptable. ── */
+  var SI = estFac && rec.situation && !rec.situation.seul ? rec.situation : null, sitDed = [], sitHT = 0, sitTx = {};
+  if(SI){
+    lignes.forEach(function(l){ var tx = (l.tva == null ? 20 : +l.tva), m = (+l.qte || 0) * (+l.pu || 0);
+      if(l.ded){ var n = String(l.designation).replace(/, TVA [\d,]+ %$/, ""), z = sitDed.find(function(q){ return q.n === n; }); if(!z) sitDed.push(z = {n:n, t:0, v:0}); z.t -= m * (1 + tx / 100); z.v -= m * tx / 100; }
+      else { sitHT += m; sitTx[tx] = (sitTx[tx] || 0) + m; } });
+    if(Math.abs((+rec.montant || 0) - ttc) < .03) ttc = +rec.montant;   /* même arrondi que la facture */
+    mot = SI.pc >= 100 ? "Facture de solde" : "Facture de situation n° " + SI.n;
+  }
+
   /* ── les dates ── */
   var nj = 30;
   try{ if(rec.date && rec.valid){ var x = Math.round((new Date(rec.valid) - new Date(rec.date)) / 86400000); if(x > 0 || (estFac && x === 0)) nj = x; } }catch(e){}
@@ -212,6 +224,8 @@ tr.rem small{display:block;color:var(--green);font-weight:500;opacity:.85;font-s
   var corps = "";
   if(frais.length) corps += '<tr class="sec"><td colspan="5"><span>1.</span> Prestations</td></tr>';
   corps += lignes.map(function(l){
+    if(SI && l.ded) return "";
+    if(SI) return '<tr><td><div class="des">' + ico(l) + '<span><b>' + esc(l.designation || "Prestation") + '</b>' + (l.desc ? '<small>' + esc(l.desc) + '</small>' : "") + '</span></div></td><td>' + (l.sit ? eur(l.sit.ht) : "") + '</td><td><b>' + (l.sit && l.sit.ht ? String(Math.round((+l.qte || 0) * (+l.pu || 0) / l.sit.ht * 1000) / 10).replace(".", ",") + " %" : "") + '</b></td><td>' + String(l.tva == null ? 20 : +l.tva).replace(".", ",") + ' %</td><td>' + eur((+l.qte || 0) * (+l.pu || 0)) + '</td></tr>';
     var tx = (l.tva == null ? 20 : +l.tva), m = (+l.qte || 0) * (+l.pu || 0);
     return '<tr><td><div class="des">' + ico(l) + '<span><b>' + esc(l.designation || "Prestation") + '</b>' + (l.desc ? '<small>' + esc(l.desc) + '</small>' : "") + '</span></div></td>'
       + '<td>' + String(+l.qte || 0).replace(".", ",") + '</td><td>' + eur(l.pu) + '</td><td>' + String(tx).replace(".", ",") + ' %</td><td>' + eur(m) + '</td></tr>';
@@ -244,7 +258,7 @@ tr.rem small{display:block;color:var(--green);font-weight:500;opacity:.85;font-s
 
   var h = '<div class="page">'
     + '<div class="top"><div class="logo">' + (logo ? '<img src="' + esc(logo) + '" alt="' + esc(SOC.nom) + '">' : '<img src="logo-agence.png" alt="' + esc(SOC.nom) + '" onerror="this.outerHTML=\'<span class=ln>' + esc(SOC.nom).replace(/'/g, "") + '</span>\'">') + '</div>'
-    + '<div class="ttl"><h1>' + mot + '</h1><div class="meta">'
+    + '<div class="ttl"><h1' + (SI ? ' class="si"' : "") + '>' + mot + '</h1><div class="meta">'
     + '<div><div class="lab">N° ' + (estFac ? "de facture" : "de devis") + '</div><div class="val">' + esc(rec.numero || rec.ref) + '</div></div>'
     + '<div><div class="lab">Date d\'émission</div><div class="val">' + dfr(rec.date) + '</div></div>'
     + (date2 ? '<div><div class="lab">' + (estFac ? "Date d'échéance" : "Valable jusqu'au") + '</div><div class="val">' + dfr(date2) + '</div></div>' : "")
@@ -254,7 +268,7 @@ tr.rem small{display:block;color:var(--green);font-weight:500;opacity:.85;font-s
     + [P.adresse, ville(P), P.tel, P.mail, P.siret ? "SIRET " + P.siret : ""].filter(Boolean).map(esc).join("<br>") + '</div></div>'
     + (bandeau.length ? '<div class="band">' + bandeau.map(function(b){ return '<div><div class="lab">' + b[0] + '</div><div class="val">' + esc(b[1]) + '</div></div>'; }).join("") + '</div>' : "")
     + (rec.titre ? '<div class="obj"><i><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></i><b>' + esc(rec.titre) + '</b></div>' : "")
-    + '<table><thead><tr><th>Désignation</th><th>Qté</th><th>P.U. HT</th><th>TVA</th><th>Total HT</th></tr></thead><tbody>' + corps + '</tbody></table>'
+    + '<table><thead><tr>' + (SI ? '<th>Travaux</th><th>Devis HT</th><th>Fait</th><th>TVA</th><th>Montant HT</th>' : '<th>Désignation</th><th>Qté</th><th>P.U. HT</th><th>TVA</th><th>Total HT</th>') + '</tr></thead><tbody>' + corps + '</tbody></table>'
     + '<div class="bas"><div class="gauche">'
     + '<div class="rib"><h3>Coordonnées bancaires</h3>' + ribL.map(function(r){ return '<div class="r"><span>' + r[0] + '</span><b>' + esc(r[1]) + '</b></div>'; }).join("") + '</div>'
     + (estFac ? '<p class="mention">' + (nj ? 'Paiement à ' + nj + ' jours, avant le ' + dfr(date2) : 'Paiement à réception de la facture') + '.</p>' : '<p class="mention">Devis valable ' + nj + ' jours. Paiement à réception de facture.</p>')
@@ -263,9 +277,14 @@ tr.rem small{display:block;color:var(--green);font-weight:500;opacity:.85;font-s
     + ((htF || rem) ? '<div class="l"><span>Prestations HT</span><b>' + eur(htP) + '</b></div>' : "")
     + (htF ? '<div class="l"><span>Frais HT</span><b>' + eur(htF) + '</b></div>' : "")
     + (rem ? '<div class="l g"><span>Remise commerciale</span><b>− ' + eur(rem) + '</b></div>' : "")
-    + '<div class="l f"><span>Total HT</span><b>' + eur(totHT) + '</b></div>'
-    + tvaRows
-    + '<div class="ttc"><span>Total TTC</span><b>' + eur(ttc) + '</b></div>'
+    + (SI ? '<div class="l"><span>Travaux faits HT</span><b>' + eur(sitHT) + '</b></div>'
+        + Object.keys(sitTx).map(Number).sort(function(a, b){ return b - a; }).map(function(tx){ return '<div class="l"><span>TVA (' + String(tx).replace(".", ",") + ' %)</span><b>' + eur(sitTx[tx] * tx / 100) + '</b></div>'; }).join("")
+        + '<div class="l f"><span>Travaux faits TTC</span><b>' + eur(ttc + sitDed.reduce(function(t, z){ return t + Math.round(z.t * 100) / 100; }, 0)) + '</b></div>'
+        + sitDed.map(function(z){ return '<div class="l"><span>' + esc(z.n.replace(/ \((FAC[^)]*)\)$/, "")) + '<small>' + esc((/\((FAC[^)]*)\)$/.exec(z.n) || ["", ""])[1]).replace(/^(.+)$/, "$1, ") + 'dont TVA ' + eur(z.v) + '</small></span><b>− ' + eur(z.t) + '</b></div>'; }).join("")
+        + '<div class="ttc"><span>Net à payer TTC</span><b>' + eur(ttc) + '</b></div><div class="l"><span>Dont HT</span><b>' + eur(totHT) + '</b></div><div class="l"><span>Dont TVA</span><b>' + eur(totTVA) + '</b></div>'
+      : '<div class="l f"><span>Total HT</span><b>' + eur(totHT) + '</b></div>'
+        + tvaRows
+        + '<div class="ttc"><span>Total TTC</span><b>' + eur(ttc) + '</b></div>')
     + (estFac && (paye || avoirs) ? '<div class="l"><span>Déjà réglé</span><b>− ' + eur(paye + avoirs) + '</b></div>'
         + '<div class="reste' + (reste === 0 ? " ok" : "") + '"><span>' + (reste === 0 ? "Facture réglée ✓" : "Reste à payer") + '</span><b>' + eur(reste) + '</b></div>' : "")
     + (lienPay ? '<a class="payer" href="' + esc(lienPay) + '">Payer ' + eur(duPay) + ' par carte<small>Paiement en ligne sécurisé</small></a>' : "")
