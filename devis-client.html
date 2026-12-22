@@ -1026,7 +1026,7 @@ function pdfImprimer(nom){
     if(rec.date && rec.valid){
       var d1 = new Date(rec.date), d2 = new Date(rec.valid);
       var nj = Math.round((d2 - d1) / 86400000);
-      if(nj > 0) put("dur", nj + " jours");
+      if(nj > 0) put("dur", nj + " jours"); else if(nj === 0 && estFacture) put("dur", "à réception");
     }
   }catch(e){}
 })();
@@ -1435,7 +1435,11 @@ async function pdf(){
   var ref = ""; try{ ref = new URLSearchParams(location.search).get("ref") || ""; }catch(e){}
   var on = true; try{ on = localStorage.getItem("tigerflow-beta-paiement-acompte") !== "0"; }catch(e){}
   if(!on || /^FAC/i.test(ref)) return;
+  /* déjà signé et réglé : on ne fait pas signer ni payer deux fois */
+  var L = function(k){ try{ return JSON.parse(localStorage.getItem(k)) || {}; }catch(e){ return {}; } };
+  var suite = function(){ location.href = "paiement-acompte.html" + (ref ? "?ref=" + encodeURIComponent(ref) : ""); };
   function ouvrir(){
+    if(ref && L("tigerflow-acomptes")[ref]) return suite();
     var v = document.createElement("div");
     v.style.cssText = "position:fixed;inset:0;z-index:999;background:rgba(23,25,29,.6);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Inter,system-ui,sans-serif";
     v.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="fmT" style="background:#fff;color:#1E3350;border-radius:20px;padding:28px;width:460px;max-width:100%;box-sizing:border-box"><b id="fmT" style="font-size:22px;display:block">Signez votre devis</b><p style="margin:6px 0 18px;font-size:15px;line-height:1.45;color:#4A5B72">Signature électronique Firma, simulée dans la maquette.</p><div style="border:2px dashed #8FA1B8;border-radius:14px;height:130px;display:flex;align-items:center;justify-content:center"><svg width="250" height="90" viewBox="0 0 270 95" fill="none" stroke="#1E3350" stroke-width="3.2" stroke-linecap="round"><path d="M52 22C30 8 8 36 16 58s34 14 42-4c4-10 14-42 8-44S52 62 66 64s18-24 26-22-10 22 2 22 14-20 18-22-4 22 6 22 12-22 18-20-6 20 6 20 18-16 26-16 6 14 20 12 36-12 62-16"/></svg></div><button type="button" data-ok style="width:100%;min-height:56px;margin-top:18px;border:0;border-radius:14px;background:#D9550B;color:#fff;font:700 18px Inter,system-ui,sans-serif;cursor:pointer">Signer et continuer</button><button type="button" data-non style="width:100%;min-height:44px;margin-top:6px;border:0;background:none;color:#4A5B72;font:600 15px Inter,system-ui,sans-serif;cursor:pointer">Annuler</button></div>';
@@ -1444,7 +1448,11 @@ async function pdf(){
     document.addEventListener("keydown", k);
     v.addEventListener("click", function(e){
       if(e.target === v || e.target.closest("[data-non]")) return ferme();
-      if(e.target.closest("[data-ok]")) location.href = "paiement-acompte.html" + (ref ? "?ref=" + encodeURIComponent(ref) : "");
+      if(e.target.closest("[data-ok]")){
+        /* signé = devis gagné au bureau */
+        if(ref && document.getElementById("btn-signer")) try{ var s = L("tigerflow-devis-statuts"); s[ref] = "gagne"; localStorage.setItem("tigerflow-devis-statuts", JSON.stringify(s)); var q = L("tigerflow-devis-dates"); q[ref] = q[ref] || {}; q[ref].gagne = q[ref].gagne || new Date().toISOString().slice(0,10); localStorage.setItem("tigerflow-devis-dates", JSON.stringify(q)); }catch(x){}
+        suite();
+      }
     });
     document.body.appendChild(v); v.querySelector("[data-ok]").focus();
   }

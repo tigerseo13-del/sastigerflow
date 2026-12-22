@@ -47,6 +47,8 @@ h2{font-size:24px;letter-spacing:-.4px;margin-bottom:20px}
 .dl{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;border:2px solid #CBD5E2;border-radius:14px;min-height:54px;font-weight:600;margin-top:20px;color:inherit;text-decoration:none}.dl:hover{border-color:#1E3350}
 .rond{width:84px;height:84px;border-radius:50%;background:#DDF2E3;color:#17803D;display:grid;place-items:center;margin-bottom:20px}.rond.att{background:#E6EDF6;color:#1E3350}
 .fin h2{font-size:30px;margin-bottom:8px}.fin p{font-size:18px;color:#4A5B72}.fin .now{margin:24px 0;padding:16px 22px}
+.fin ol{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:14px}.fin li{display:flex;gap:14px;align-items:center;font-size:18px}.fin li i{flex:none;width:34px;height:34px;border-radius:50%;background:#1E3350;color:#fff;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:16px}.fin h3{font-size:20px;margin-bottom:14px}
+.cop{background:#E6EDF6;border-radius:8px;padding:6px 12px;font-size:14px;font-weight:700;margin-left:10px}.cop:hover{background:#D5E0EE}.fin .l{flex-wrap:wrap}.fin .l b{white-space:normal;margin-left:auto;text-align:right}
 .lien{font-weight:600;text-decoration:underline;text-underline-offset:4px;padding:8px 0}
 .ft{max-width:1200px;margin:auto;padding:0 24px 36px;color:#5F6F85;font-size:15px}
 @media(max-width:1000px){.g{grid-template-columns:minmax(0,1fr)}}
@@ -118,6 +120,18 @@ em{font-style:normal}
          prenom:S.type === "part" ? "Claire" : "", pour:S.type === "part" ? "Claire Martin" : "Copropriété 12 rue des Lilas", syndic:S.type === "part" ? "" : "Cabinet Morel", chez:""};
   }
   S.moyen = S.type === "pro" ? "vir" : "cb";
+  /* 22/12 : la règle vient du devis, sinon de la fiche du payeur ; et un devis déjà réglé ne se paie pas deux fois */
+  if(rec){
+    S.regle = rec.paiement || ((J("tigerflow-paiement-client", {}) || {})[nomPay] || {}).regle || "choix";
+    var deja = (J("tigerflow-acomptes", {}) || {})[ref];
+    if(deja){ S.fini = deja.moyen; S.part = deja.part; }
+  }
+  function garde(){
+    if(!rec) return;
+    var m = J("tigerflow-acomptes", {}) || {};
+    if(S.fini) m[ref] = {moyen:S.fini, part:S.part, m:S.fini === "cb" || S.fini === "vir" ? montant()/100 : 0, date:new Date().toISOString().slice(0,10)}; else delete m[ref];
+    try{ localStorage.setItem("tigerflow-acomptes", JSON.stringify(m)); }catch(e){}
+  }
   function montant(){ return S.part === 100 ? D.ttc : Math.round(D.ttc*S.part/100); }
 
   function peindre(){
@@ -150,13 +164,21 @@ em{font-style:normal}
   }
   function ecranFin(f, m, reste){
     var B = J("tigerflow-banque", {}) || {}, li = function(a,b){ return '<div class="l"><span>'+a+'</span><b>'+b+'</b></div>'; }, t, p, d;
-    if(f === "cb"){ t = reste ? "Votre acompte est payé" : "Votre devis est payé"; p = "Nous vous appelons pour fixer la date de l’intervention."; d = li("Payé par carte", eur(m)) + li("Reste à régler", eur(reste)); }
-    if(f === "vir"){ t = "Faites votre virement"; p = "Votre paiement sera confirmé dès que l’argent arrive."; d = li("Montant", eur(m)) + li("IBAN", esc(B.iban || "Affiché ici par Stripe")) + li("Référence", esc(D.ref)); }
-    if(f === "place"){ t = "Vous paierez sur place"; p = "Vous réglerez le technicien à la fin de l’intervention."; d = li("À régler sur place", eur(D.ttc)); }
-    if(f === "tard"){ t = "Rien à payer aujourd’hui"; p = "Vous recevrez la facture par e-mail après l’intervention."; d = li("Par virement, après l’intervention", eur(D.ttc)); }
+    if(f === "cb"){ t = reste ? "Votre acompte est payé" : "Votre devis est payé"; p = "Merci, tout est en ordre."; d = li("Payé par carte", eur(m)) + li("Reste à régler", eur(reste)); }
+    if(f === "vir"){ t = "Faites votre virement"; p = "Votre paiement sera confirmé dès que l’argent arrive."; d = li("Montant", eur(m)) + li("IBAN", B.iban ? esc(B.iban)+cop(B.iban) : "Affiché ici par Stripe") + li("Référence", esc(D.ref)+cop(D.ref)); }
+    if(f === "place"){ t = "Vous paierez sur place"; p = "Rien à payer aujourd’hui."; d = li("À régler sur place", eur(D.ttc)); }
+    if(f === "tard"){ t = "Rien à payer aujourd’hui"; p = "C’est noté, vous paierez après l’intervention."; d = li("Par virement, après l’intervention", eur(D.ttc)); }
+    var date = "Nous vous appelons pour fixer la date.", et = {
+      cb:[reste ? "Votre reçu et votre facture d’acompte arrivent par e-mail." : "Votre reçu et votre facture arrivent par e-mail.", date, reste ? "Vous réglez le reste après l’intervention." : "Le technicien intervient, il n’y a plus rien à payer."],
+      vir:["Faites le virement avec la référence ci-dessus.", "Vous recevez un e-mail dès qu’il arrive.", date],
+      place:[date, "Le technicien intervient.", "Vous le réglez sur place."],
+      tard:[date, "Le technicien intervient.", "Vous recevez la facture par e-mail."]}[f];
+    d += '</div><h3>Et maintenant ?</h3><ol>' + et.map(function(x, i){ return '<li><i>'+(i+1)+'</i>'+x+'</li>'; }).join("") + '</ol><div>';
     return '<div class="fin"><div class="rond'+(f === "vir" ? " att" : "")+'"><svg width="46" height="46" style="stroke-width:'+(f === "vir" ? 2 : 3)+'"><use href="#i-'+(f === "vir" ? "bq" : "ok")+'"/></svg></div><h2 tabindex="-1">'+t+'</h2><p>'+p+'</p><div class="now">'+d+'</div>'+(f !== "cb" && S.regle !== "sans" ? '<button type="button" class="lien" data-retour>Changer mon choix</button>' : '')+'</div>';
   }
+  function cop(v){ return '<button type="button" class="cop" data-cop="'+esc(v)+'">Copier</button>'; }
   document.addEventListener("click", function(e){
+    var c = e.target.closest("[data-cop]"); if(c){ try{ navigator.clipboard.writeText(c.dataset.cop).then(function(){ c.textContent = "Copié ✓"; }, function(){}); }catch(x){} return; }
     var b = e.target.closest("button"); if(!b) return; var d = b.dataset, g = b.parentNode.id;
     if(g === "e-type"){ S.type = d.v; S.moyen = d.v === "pro" ? "vir" : "cb"; S.fini = ""; }
     else if(g === "e-regle"){ S.regle = d.v; S.fini = ""; }
@@ -166,8 +188,9 @@ em{font-style:normal}
     else if("retour" in d) S.fini = "";
     else if("payer" in d){
       if(S.moyen === "vir") S.fini = "vir";
-      else { b.disabled = true; b.textContent = "Ouverture du paiement sécurisé…"; setTimeout(function(){ if(!b.isConnected) return; S.fini = "cb"; peindre(); window.scrollTo({top:0,behavior:"smooth"}); }, 900); return; }
+      else { b.disabled = true; b.textContent = "Ouverture du paiement sécurisé…"; setTimeout(function(){ if(!b.isConnected) return; S.fini = "cb"; garde(); peindre(); window.scrollTo({top:0,behavior:"smooth"}); }, 900); return; }
     } else return;
+    if(d.autre || "retour" in d || "payer" in d) garde();
     var sel = d.part ? '[data-part="'+d.part+'"]' : d.moyen ? '[data-moyen="'+d.moyen+'"]' : "";
     peindre(); if(sel){ var n = document.querySelector(sel); if(n) n.focus({preventScroll:true}); } else if(S.fini) window.scrollTo({top:0,behavior:"smooth"});
   });

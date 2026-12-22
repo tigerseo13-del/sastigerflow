@@ -808,7 +808,7 @@ body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}b
       </div>
       <div class="objrow" id="g-vpayeur" style="display:none">
         <label class="vlab" for="v-payeur">Facturer à</label>
-        <select class="vfld" id="v-payeur"></select>
+        <select class="vfld" id="v-payeur" onchange="paDelai();calc()"></select>
       </div>
       <div class="objrow">
         <label class="vlab" for="v-objet">Objet de la facture</label>
@@ -819,6 +819,7 @@ body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}b
         <div><label class="vlab" for="v-contrat">N° de contrat</label><input class="vfld" id="v-contrat" placeholder="CTR-2026-… (facultatif)"></div>
         <div><label class="vlab" for="v-valid">Échéance de paiement</label>
           <select class="vfld" id="v-valid" onchange="calc()">
+            <option value="0">À réception</option>
             <option value="15">15 jours</option>
             <option value="30" selected>30 jours</option>
             <option value="45">45 jours</option>
@@ -891,7 +892,7 @@ body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}b
       </div></div>
     </div>
 
-    <div class="legalnote">⚖️ Les mentions légales (SIRET, Certibiocide, échéance <span id="lf-valid">30</span> j, pénalités de retard, indemnité 40 €…) figurent automatiquement sur la facture reçue par le client.</div>
+    <div class="legalnote">⚖️ Les mentions légales (SIRET, Certibiocide, échéance <span id="lf-valid">30 j</span>, pénalités de retard, indemnité 40 €…) figurent automatiquement sur la facture reçue par le client.</div>
 
     <!-- ===== 4+5. notes & pièces jointes côte à côte : les annexes du devis ===== -->
     <div class="duo">
@@ -1102,7 +1103,16 @@ function pickCli(){
     }
   }catch(e){}
   lieuPeindre();
+  paDelai();
   calc();
+}
+/* 22/12 (patron) : le délai réglé une fois par client, sur le devis, arrive tout seul ici */
+function paDelai(){
+  try{
+    if(localStorage.getItem("tigerflow-beta-paiement-acompte") === "0") return;
+    var m = (JSON.parse(localStorage.getItem("tigerflow-paiement-client")) || {})[(g("v-payeur") || {value:""}).value || g("v-client").value];
+    g("v-valid").value = String(m && m.delai != null ? m.delai : 30);
+  }catch(e){}
 }
 function setStat2(k, el){
   STAT2 = k;
@@ -1326,7 +1336,8 @@ function calc(){
   const nReel = LIGNES.filter(l => (l.designation || "").trim() || +l.pu > 0).length;
   g("v-nl").textContent = nReel + " prestation" + (nReel > 1 ? "s" : "") + " · " + eur(ttc);
   const vd = (g("v-valid") || {value:"30"}).value;
-  if(g("lf-valid")) g("lf-valid").textContent = vd;
+  if(g("lf-valid")) g("lf-valid").textContent = +vd ? vd + " j" : "à réception";
+  document.querySelectorAll(".duo textarea").forEach(function(t){ t.value = t.value.replace(/^Facture payable (sous \d+ jours|à réception)/, "Facture payable " + (+vd ? "sous " + vd + " jours" : "à réception")); });
   g("v-ht").textContent = eur(htBrut);   /* la remise se lit sur SA ligne, pas deux fois */
   g("v-fr").textContent = fr ? eur(fr) + " HT" : "—";
   g("v-tva").textContent = eur(tva);
@@ -1353,7 +1364,7 @@ function sendV2(){
 "Veuillez trouver ci-joint votre facture" + (tot ? " d'un montant de " + tot + " TTC" : "") + ".\n" +
 ((document.getElementById("v-bc") || {value:""}).value.trim() ? "Référence bon de commande : " + document.getElementById("v-bc").value.trim() + "\n" : "") +
 ((document.getElementById("v-contrat") || {value:""}).value.trim() ? "Contrat rattaché : " + document.getElementById("v-contrat").value.trim() + "\n" : "") + "\n" +
-"Elle est payable sous " + ((document.getElementById("v-valid") || {value:"30"}).value) + " jours, par virement (RIB joint) ou en ligne via le lien inclus. Merci de rappeler la référence dans le libellé.\n\n" +
+"Elle est payable " + (+g("v-valid").value ? "sous " + g("v-valid").value + " jours" : "à réception") + ", par virement (RIB joint) ou en ligne via le lien inclus. Merci de rappeler la référence dans le libellé.\n\n" +
 "Bien cordialement,\nL'équipe TigerFlow 3D";
   document.getElementById("sendveil").classList.add("open");
   setTimeout(() => { const f = document.getElementById("s-to"); if(f){ f.focus(); f.select(); } }, 120);
@@ -2047,7 +2058,7 @@ function pushDevisInbox(){
     if(!cli) return;                                    /* rien à lister sans client */
     const ttcTxt = (document.getElementById("v-ttc") || {textContent:""}).textContent;
     const montant = parseFloat(ttcTxt.replace(/[^\d,\.]/g, "").replace(/\s/g, "").replace(",", ".")) || 0;
-    const vd = parseInt((document.getElementById("v-valid") || {value:"30"}).value) || 30;
+    const vd = +(document.getElementById("v-valid") || {value:"30"}).value;   /* 0 = à réception */
     const d = new Date(); const iso = x => x.toISOString().slice(0, 10);
     const dv = new Date(); dv.setDate(dv.getDate() + vd);
     const rec = {ref:DREF, inter:FINT, pro:false, client:cli, ct:"", titre:(document.getElementById("v-objet") || {value:""}).value,
@@ -2193,7 +2204,7 @@ function savedOpen(){
     '<div class="srow"><span>Objet</span><b>' + ((g("v-objet") || {value:""}).value || "—") + '</b></div>' +
     (bc ? '<div class="srow"><span>Bon de commande</span><b>' + bc + '</b></div>' : '') +
     (ct ? '<div class="srow"><span>Contrat</span><b>' + ct + '</b></div>' : '') +
-    '<div class="srow"><span>Échéance</span><b>' + ech + ' jours</b></div>' +
+    '<div class="srow"><span>Échéance</span><b>' + (+ech ? ech + ' jours' : 'À réception') + '</b></div>' +
     '<div class="srow sttc"><span>Total TTC</span><b>' + tot + '</b></div>';
   g("savedveil").classList.add("open");
 }
@@ -2263,7 +2274,7 @@ document.body.classList.toggle("proforma-on", CURSTAT === "brouillon");   /* ét
       if(typeof pickCli === "function") pickCli();
       /* 30/08 : la reprise restaure aussi le payeur et le site — sans ça, un
          ré-enregistrement PERDAIT le « Facturer à » en silence. */
-      { const sp9 = document.getElementById("v-payeur"); if(sp9) sp9.value = rec.payeur || ""; }
+      { const sp9 = document.getElementById("v-payeur"); if(sp9) sp9.value = rec.payeur || ""; paDelai(); }
       if(rec.site){ const ss9 = document.getElementById("v-site"); if(ss9) ss9.value = rec.site; }
     }
     const ob = document.getElementById("v-objet"); if(ob && rec.titre){ ob.value = rec.titre; try{ OBJEDIT = true; }catch(e){} }   /* objet du brouillon prioritaire sur l'objet auto */

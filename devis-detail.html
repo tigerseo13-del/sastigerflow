@@ -1809,6 +1809,10 @@ function details(){
   const hc = g('h-client');
   if(hc){ hc.textContent = REC.client || "—"; hc.href = "client.html?c=" + encodeURIComponent(REC.client || ""); }
   if(hc && REC.payeur && !document.getElementById("h-payeur")) hc.insertAdjacentHTML("afterend", '<span id="h-payeur" style="font-size:.72rem;font-weight:800;color:#B4470F;background:#FDEEE3;border:1px solid #F6D3BC;border-radius:7px;padding:2px 8px;margin-left:8px;white-space:nowrap;vertical-align:middle">Facturé à : ' + String(REC.payeur).replace(/&/g, "&amp;").replace(/</g, "&lt;") + '</span>');
+  /* 22/12 : ce que le client a choisi après avoir signé (paiement-acompte.html) */
+  try{ const pa = (JSON.parse(localStorage.getItem("tigerflow-acomptes")) || {})[REF], ob = g("h-obj");
+    if(pa && ob && !document.getElementById("h-acompte")) ob.insertAdjacentHTML("afterend", '<span id="h-acompte" style="display:block;width:fit-content;margin-top:6px;font-size:.76rem;font-weight:800;border-radius:7px;padding:3px 9px;' + (pa.moyen === "cb" ? "color:#12652F;background:#DDF2E3" : "color:#1E3350;background:#E6EDF6") + '">'
+      + ({cb:(pa.part === 100 ? "Tout payé" : "Acompte reçu") + " · " + eur(pa.m) + " ✓", vir:"Virement attendu · " + eur(pa.m), place:"Paiera sur place", tard:"Paiera après l'intervention"}[pa.moyen] || "") + '</span>'); }catch(e){}
   let env = null;
   try{ env = envGet(REF); }catch(e){}
   const st = effStatut(), sc = STL[st] || STL.attente;

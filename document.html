@@ -190,7 +190,7 @@ tr.rem small{display:block;color:var(--green);font-weight:500;opacity:.85;font-s
 
   /* ── les dates ── */
   var nj = 30;
-  try{ if(rec.date && rec.valid){ var x = Math.round((new Date(rec.valid) - new Date(rec.date)) / 86400000); if(x > 0) nj = x; } }catch(e){}
+  try{ if(rec.date && rec.valid){ var x = Math.round((new Date(rec.valid) - new Date(rec.date)) / 86400000); if(x > 0 || (estFac && x === 0)) nj = x; } }catch(e){}
   /* pas de date de fin enregistrée → date d'émission + 30 jours (comme l'appli) */
   var date2 = rec.valid || "";
   if(!date2 && rec.date){ try{ var d0 = new Date(rec.date + "T12:00:00"); d0.setDate(d0.getDate() + nj); date2 = d0.toISOString().slice(0, 10); }catch(e){} }
@@ -219,7 +219,7 @@ tr.rem small{display:block;color:var(--green);font-weight:500;opacity:.85;font-s
   if(estFac){
     if(rec.depuis) bandeau.push(["Devis d'origine", rec.depuis]);
     if(lieu) bandeau.push(["Lieu d'intervention", lieu]);
-    bandeau.push(["Délai de paiement", nj + " jours"]);
+    bandeau.push(["Délai de paiement", nj ? nj + " jours" : "À réception"]);
     if(rec.bc) bandeau.push(["Bon de commande", rec.bc]);
   } else {
     if(lieu) bandeau.push(["Lieu d'intervention", lieu]);
@@ -245,7 +245,7 @@ tr.rem small{display:block;color:var(--green);font-weight:500;opacity:.85;font-s
     + '<table><thead><tr><th>Désignation</th><th>Qté</th><th>P.U. HT</th><th>TVA</th><th>Total HT</th></tr></thead><tbody>' + corps + '</tbody></table>'
     + '<div class="bas"><div class="gauche">'
     + '<div class="rib"><h3>Coordonnées bancaires</h3>' + ribL.map(function(r){ return '<div class="r"><span>' + r[0] + '</span><b>' + esc(r[1]) + '</b></div>'; }).join("") + '</div>'
-    + (estFac ? '<p class="mention">Paiement à ' + nj + ' jours, avant le ' + dfr(date2) + '.</p>' : '<p class="mention">Devis valable ' + nj + ' jours. Paiement à réception de facture.</p>')
+    + (estFac ? '<p class="mention">' + (nj ? 'Paiement à ' + nj + ' jours, avant le ' + dfr(date2) : 'Paiement à réception de la facture') + '.</p>' : '<p class="mention">Devis valable ' + nj + ' jours. Paiement à réception de facture.</p>')
     + (pro ? '<p class="mention">Pas d\'escompte pour règlement anticipé. En cas de retard de paiement, pénalité égale à 3 fois le taux d\'intérêt légal (article L441-10 du Code de commerce) et indemnité forfaitaire de 40 € pour frais de recouvrement.</p>' : "")
     + '</div><div class="tot">'
     + ((htF || rem) ? '<div class="l"><span>Prestations HT</span><b>' + eur(htP) + '</b></div>' : "")

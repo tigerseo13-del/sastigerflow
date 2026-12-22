@@ -791,6 +791,7 @@ body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}b
     </div>
 
     <!-- ===== 1. client + statut ===== -->
+    <script>document.addEventListener("DOMContentLoaded", function(){ paPeint(); });</script>
     <div class="vcard">
       <div class="vh">Informations client</div>
       <label class="vlab" for="v-client">Client *</label>
@@ -821,7 +822,7 @@ body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}b
       </div>
       <div class="objrow" id="g-vpayeur" style="display:none">
         <label class="vlab" for="v-payeur">Facturer à</label>
-        <select class="vfld" id="v-payeur"></select>
+        <select class="vfld" id="v-payeur" onchange="paLit()"></select>
       </div>
       <div class="objrow">
         <label class="vlab" for="v-objet">Objet du devis</label>
@@ -830,6 +831,20 @@ body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}b
       <select id="v-valid" onchange="calc()" style="display:none" aria-hidden="true">
         <option value="30" selected>30 jours</option>
       </select>
+    </div>
+
+    <!-- 22/12 (patron) : « tu règles le délai toi-même au bureau, une fois par client » (bêta V2
+         Paiement acompte CB). Le client ne voit jamais le délai en signant, seulement sur sa facture. -->
+    <style>.pag{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.pag button{text-align:left;border:1.5px solid var(--line);border-radius:12px;padding:13px 15px;background:#fff}.pag b{display:block;font-size:.9rem}.pag small{display:block;color:var(--muted);font-size:.76rem;margin-top:3px;line-height:1.35}.pag .on{border-color:#1E3350;background:#F2F6FB;box-shadow:0 0 0 1px #1E3350}.pad{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px}.pad b{font-size:.88rem}.pad small{display:block;color:var(--muted);font-size:.76rem}.pads{display:flex;flex-wrap:wrap;gap:4px;background:#EDF1F6;border-radius:11px;padding:4px}.pads button{padding:9px 13px;border-radius:8px;font-size:.82rem;font-weight:700}.pads .on{background:#1E3350;color:#fff}@media(max-width:760px){.pag{grid-template-columns:1fr}}</style>
+    <div class="vcard" id="pa-card" hidden>
+      <div class="vh">Paiement après signature <small>gardé pour ce client</small></div>
+      <div class="pag" id="pa-regle">
+        <button type="button" data-v="choix" onclick="paMet('regle','choix')"><b>Le client choisit</b><small>30 %, 50 %, totalité, ou payer plus tard</small></button>
+        <button type="button" data-v="oblig" onclick="paMet('regle','oblig')"><b>Acompte obligatoire</b><small>« Payer plus tard » n'apparaît pas</small></button>
+        <button type="button" data-v="sans" onclick="paMet('regle','sans')"><b>Sans acompte</b><small>Il signe, et paie après l'intervention</small></button>
+      </div>
+      <div class="pad"><div><b>Délai sur la facture</b><small>Le client ne le voit pas en signant.</small></div>
+        <div class="pads" id="pa-delai"><button type="button" data-v="0" onclick="paMet('delai',0)">À réception</button><button type="button" data-v="30" onclick="paMet('delai',30)">30 jours</button><button type="button" data-v="45" onclick="paMet('delai',45)">45 jours</button><button type="button" data-v="60" onclick="paMet('delai',60)">60 jours</button></div></div>
     </div>
 
     <!-- ===== 2. lignes ===== -->
@@ -1129,7 +1144,28 @@ function pickCli(){
     }
   }catch(e){}
   lieuPeindre();
+  paLit();
   calc();
+}
+/* 22/12 : le réglage appartient à celui qui PAIE (le payeur, sinon le client) */
+var PA = {regle:"choix", delai:30}, PATOUCH = false;
+function paOn(){ try{ return localStorage.getItem("tigerflow-beta-paiement-acompte") !== "0"; }catch(e){ return false; } }
+function paQui(){ return (g("v-payeur") || {value:""}).value || g("v-client").value; }
+function paMap(){ try{ return JSON.parse(localStorage.getItem("tigerflow-paiement-client")) || {}; }catch(e){ return {}; } }
+function paPeint(){
+  g("pa-card").hidden = !paOn();
+  [["pa-regle", PA.regle], ["pa-delai", PA.delai]].forEach(function(z){ g(z[0]).querySelectorAll("button").forEach(function(b){
+    var o = b.dataset.v === String(z[1]); b.classList.toggle("on", o); b.setAttribute("aria-pressed", o); }); });
+}
+function paLit(rec){
+  var m = paMap()[paQui()] || {};
+  PA = {regle: (rec && rec.paiement) || m.regle || "choix", delai: m.delai == null ? 30 : m.delai}; PATOUCH = false; paPeint();
+}
+function paMet(k, v){ PA[k] = v; PATOUCH = true; paPeint(); }
+function paGarde(){
+  if(!paOn() || !PATOUCH || !paQui()) return;
+  var m = paMap(); m[paQui()] = {regle:PA.regle, delai:PA.delai};
+  try{ localStorage.setItem("tigerflow-paiement-client", JSON.stringify(m)); }catch(e){}
 }
 function setStat2(k, el){
   STAT2 = k;
@@ -2202,7 +2238,9 @@ function pushDevisInbox(){
       site: (document.getElementById("v-site") || {value:""}).value || undefined,
       /* 29/08 : le payeur voyage avec le document — le client verra
          « Facturé à : <payeur> » et « Intervention chez : <client> ». */
+      paiement: paOn() ? PA.regle : undefined,
       payeur: (document.getElementById("v-payeur") || {value:""}).value || undefined};
+    paGarde();
     const box = JSON.parse(localStorage.getItem("tigerflow-inbox-devis") || "[]").filter(x => x.ref !== DREF);
     box.unshift(rec);
     localStorage.setItem("tigerflow-inbox-devis", JSON.stringify(box.slice(0, 30)));
@@ -2401,7 +2439,7 @@ else ensSuivreClient();
       if(typeof pickCli === "function") pickCli();
       /* 30/08 : la reprise restaure aussi le payeur et le site — sans ça, un
          ré-enregistrement PERDAIT le « Facturer à » en silence. */
-      { const sp9 = document.getElementById("v-payeur"); if(sp9) sp9.value = rec.payeur || ""; }
+      { const sp9 = document.getElementById("v-payeur"); if(sp9) sp9.value = rec.payeur || ""; paLit(rec); }
       if(rec.site){ const ss9 = document.getElementById("v-site"); if(ss9) ss9.value = rec.site; }
       /* 02/09 : et son ENSEIGNE — sinon rouvrir un devis émis sous un nom
          commercial le renvoyait au nom de la société sans prévenir. */
