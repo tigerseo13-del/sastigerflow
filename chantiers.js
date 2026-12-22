@@ -92,6 +92,10 @@ var CH = (function(){
     return {devis:dv, fac:fa};
   }
 
+  /* frais généraux en % ; 10 = exemple tant que rien n'est réglé */
+  function frais(v){ if(v != null) W("tigerflow-chantiers-frais", v); var f = J("tigerflow-chantiers-frais", 10); return typeof f === "number" && f >= 0 ? f : 10; }
+  /* réserves du PV ; les anciens PV n'avaient qu'un texte libre */
+  function reserves(p){ return !p ? [] : p.reserves ? A(p.reserves) : p.res ? [{id:"r1", t:p.res, ok:true}] : []; }
   function bilan(c){
     var D = docs(c), som = function(L, k){ return r2(L.reduce(function(t, x){ return t + (+x[k] || 0); }, 0)); };
     var sig = D.devis.filter(function(d){ return d.st === "gagne"; }), fac = D.fac.filter(function(f){ return f.compte; });
@@ -102,11 +106,15 @@ var CH = (function(){
     b.hReel = r2(c.passages.reduce(function(t, p){ return t + (p.fait ? +p.reel || 0 : 0); }, 0));
     b.depPrev = som(A(c.dep), "prevu"); b.depReel = som(A(c.dep), "reel");
     b.coutPrev = r2(b.depPrev + b.hPrev * c.taux); b.coutReel = r2(b.depReel + b.hReel * c.taux);
-    b.marge = r2(b.signeHT - b.coutPrev); b.margeReel = r2(b.signeHT - b.coutReel);
+    /* rentabilité : main-d'œuvre + achats + frais généraux (un % du devis HT, le même partout) */
+    b.frais = r2(b.signeHT * frais() / 100);
+    b.prev = {mo:r2(b.hPrev * c.taux), ach:b.depPrev, fg:b.frais}; b.rl = {mo:r2(b.hReel * c.taux), ach:b.depReel, fg:b.frais};
+    [b.prev, b.rl].forEach(function(x){ x.total = r2(x.mo + x.ach + x.fg); });
+    b.marge = r2(b.signeHT - b.prev.total); b.margeReel = r2(b.signeHT - b.rl.total);
     b.faits = c.passages.filter(function(p){ return p.fait; }).length; b.total = c.passages.length;
     b.prets = A(c.prep).filter(function(p){ return p.ok; }).length;
     b.accord = c.sansDevis || b.nSig > 0; b.travaux = b.total > 0 && b.faits === b.total;
-    b.fini = !!c.pv;
+    b.aRep = reserves(c.pv).filter(function(r){ return !r.ok; }).length; b.fini = !!c.pv && !b.aRep;
     b.solde = b.fini && b.reste === 0 && b.du === 0;
     b.st = b.fini ? "termine" : (b.faits || c.passages.some(function(p){ return p.date; })) ? "cours" : b.accord ? "planifier" : "chiffrer";
     b.act = action(c, b); return b;
@@ -124,6 +132,7 @@ var CH = (function(){
     if(!b.total) return {k:"ajout", t:"Ajoutez le premier passage", s:"Un passage est une venue sur place. Il se met aussi dans le calendrier.", b:"Ajouter un passage"};
     if(sans) return {k:"plan", id:sans.id, t:"Planifiez : " + sans.nom, s:dureeTxt(sans.dur) + " prévues. Le passage se met aussi dans le calendrier.", b:"Choisir la date"};
     if(dat[0]) return {k:"attend", t:"Prochain passage le " + dfr(dat[0].date), s:dat[0].nom + (dat[0].techs.length ? ", avec " + dat[0].techs.join(" et ") : ", sans technicien pour l’instant"), b:"Voir les passages"};
+    if(b.aRep) return {k:"reserve", t:b.aRep > 1 ? "Reprenez les " + b.aRep + " réserves" : "Reprenez la réserve", s:c.pv.delai ? "À faire avant le " + dfr(c.pv.delai, 1) + "." : "Notées par le client sur le PV.", b:b.aRep > 1 ? "Voir les réserves" : "Voir la réserve"};
     if(!b.fini) return {k:"pv", t:"Faites signer la fin de chantier", s:"Tous les passages sont faits. Le client signe le PV de réception.", b:"Faire signer le PV"};
     if(b.reste > 0) return {k:"facturer", t:"Il reste " + eur(b.reste) + " à facturer", s:"Le chantier est terminé et signé.", b:"Facturer depuis le devis"};
     if(b.du > 0){ var f = b.fac.find(function(x){ return x.compte && x.ttc > x.paye; }); return {k:"voirfac", ref:f.ref, t:"Il reste " + eur(b.du) + " à encaisser", s:"Facture " + f.ref + ".", b:"Voir la facture"}; }
@@ -172,12 +181,12 @@ var CH = (function(){
        prep:MODELES.filet.prep.map(function(t){ return C(t); }), passages:MODELES.filet.pass.map(function(p){ return P(p[0], p[1]); }), dep:MODELES.filet.dep.map(function(t){ return E(t, 0); }), photos:[], pv:null, histo:H([[jour(-2),"09h12","Chantier créé"]])},
       {ref:"CH-" + an + "-001", nom:"Nettoyage des combles", modele:"fientes", client:"Groupe Immo SA", adresse:"3 avenue Foch, 75016 Paris", note:"", cree:jour(-52), taux:TAUX, sansDevis:false, docs:["DEV-2026-70013"],
        prep:MODELES.fientes.prep.map(function(t){ return C(t, 1); }), passages:[P("Ramassage et évacuation",6,jour(-34),8,["Fredo"],1,7),P("Désinfection",3,jour(-32),9,["Fredo"],1,3)],
-       dep:[E("Désinfectant",60,55),E("Sacs et évacuation des déchets",120,148)], photos:[], pv:{nom:"M. Renard", d:jour(-32), res:"", sig:""}, histo:H([[jour(-32),"12h10","PV de réception signé par M. Renard"],[jour(-32),"11h55","Passage fait : Désinfection"],[jour(-52),"10h00","Chantier créé"]])}];
+       dep:[E("Désinfectant",60,55),E("Sacs et évacuation des déchets",120,148)], photos:[], pv:{nom:"M. Renard", qual:"Gérant", d:jour(-32), h:"12h10", tech:"Fredo", ctrl:["Travaux conformes au devis","Chantier laissé propre","Clés et badges rendus"], reserves:[], sig:""}, histo:H([[jour(-32),"12h10","PV de réception signé par M. Renard"],[jour(-32),"11h55","Passage fait : Désinfection"],[jour(-52),"10h00","Chantier créé"]])}];
     ex = ex.filter(function(c){ return !base.some(function(b){ return b.ref === c.ref; }); });
     W(K, base.concat(ex)); ex.forEach(function(c){ c.passages.forEach(function(p){ if(p.date && !p.fait) poser(c, p); }); garder(c); });
     localStorage.setItem("tigerflow-chantiers-exemple", "1");
   }
   try{ exemple(); }catch(e){}
-  return {J:J, W:W, A:A, iso:iso, uid:uid, r2:r2, MODELES:MODELES, ST:ST, tous:tous, lire:lire, garder:garder, noter:noter, creer:creer, poser:poser, retirer:retirer, relire:relire, conflit:conflit, docs:docs, bilan:bilan, eur:eur, dfr:dfr, heure:heure, dureeTxt:dureeTxt, esc:esc,
+  return {J:J, W:W, A:A, iso:iso, uid:uid, r2:r2, MODELES:MODELES, ST:ST, tous:tous, lire:lire, garder:garder, noter:noter, creer:creer, poser:poser, retirer:retirer, relire:relire, conflit:conflit, docs:docs, bilan:bilan, frais:frais, reserves:reserves, eur:eur, dfr:dfr, heure:heure, dureeTxt:dureeTxt, esc:esc,
     oter:function(ref){ var c = lire(ref); if(!c) return; c.passages.forEach(function(p){ if(!p.fait) retirer(p); }); W(K, tous().filter(function(x){ return x.ref !== ref; })); }};
 })();
