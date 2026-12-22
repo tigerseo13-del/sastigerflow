@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Votre devis est signé</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="logo-tigre.png">
+<!-- 22/12 (patron) : BÊTA V2 « Paiement acompte CB ». Le client signe (Firma), puis
+     arrive ICI : acompte 30 %, 50 % ou totalité. Par carte ou par virement.
+     Particulier : ou payer sur place. Pro / syndic : ou par virement après l'intervention (délai réglé au bureau, jamais affiché ici).
+     Interrupteur : Réglages › Fonctions bêta (clé tigerflow-beta-paiement-acompte).
+     ?ref=DEV-… : le vrai devis. Sans ref : l'exemple, avec la barre d'essai.
+     Aucun paiement réel : Stripe et Firma seront branchés par Saigon. -->
+<style>
+@font-face{font-family:'Inter';font-weight:400;font-display:swap;src:url('inter-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-weight:600;font-display:swap;src:url('inter-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-weight:700;font-display:swap;src:url('inter-latin-700-normal.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-weight:800;font-display:swap;src:url('inter-latin-800-normal.woff2') format('woff2')}
+:root{color-scheme:light only}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{font-family:Inter,system-ui,sans-serif;color:#1E3350;background:#F1F4F8;font-size:17px;line-height:1.45}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;text-align:left}
+button:focus-visible,a:focus-visible{outline:3px solid #7FA6DC;outline-offset:3px}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.essai{background:#17191D;color:#D5D9E1;font-size:14px}.essai>div{max-width:1200px;margin:auto;padding:10px 24px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.essai a{color:#fff;font-weight:700;text-decoration:none}.essai .sg2{display:flex;gap:4px;background:#2A2E36;border-radius:10px;padding:4px}.essai .sg2 button{padding:6px 12px;border-radius:7px;font-weight:600}.essai .sg2 button.on{background:#fff;color:#17191D}
+.essai .etat{margin-left:auto;font-weight:700}.essai .etat.ok{color:#6EE7A0}.essai .etat.non{color:#FFB199}
+.top{background:#fff;border-bottom:1px solid #E1E7EF}.top>div{max-width:1200px;margin:auto;min-height:88px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 24px}
+.soc{display:flex;gap:14px;align-items:center;font-size:20px;font-weight:700}.soc img{height:56px;max-width:170px;object-fit:contain}
+.tel{display:flex;gap:9px;align-items:center;font-weight:600;color:inherit;text-decoration:none;white-space:nowrap}
+.wrap{max-width:1200px;margin:auto;padding:42px 24px 34px}
+.ok1{display:inline-flex;gap:10px;align-items:center;color:#12652F;background:#DDF2E3;border-radius:40px;padding:8px 18px 8px 12px;font-weight:700;font-size:16px}
+h1{font-size:41px;line-height:1.14;letter-spacing:-1.1px;font-weight:800;margin:18px 0 8px;text-wrap:balance}.lead{font-size:20px;color:#4A5B72;margin-bottom:32px}
+.g{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:30px}.card{background:#fff;border-radius:22px;padding:34px;box-shadow:0 1px 2px #1e33501f,0 10px 30px #1e335012}
+h2{font-size:24px;letter-spacing:-.4px;margin-bottom:20px}
+.op{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.o{border:2px solid #D5DEE8;border-radius:18px;padding:20px 18px;position:relative;background:#fff}.o:hover{border-color:#8FA1B8}
+.o.on{border-color:#1E3350;background:#F2F6FB;box-shadow:0 0 0 1px #1E3350}
+.o .n{display:block;font-size:17px;font-weight:600;padding-right:30px}.o .p{display:block;font-size:27px;font-weight:800;letter-spacing:-.8px;margin:12px 0 2px;white-space:nowrap}.o .s{display:block;font-size:15px;color:#5F6F85}
+.rd{position:absolute;right:14px;top:19px;width:26px;height:26px;border-radius:50%;border:2px solid #B4C1D0;display:grid;place-items:center;color:#fff}.rd svg{display:none}.on .rd{background:#1E3350;border-color:#1E3350}.on .rd svg{display:block}
+.mp{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#EDF1F6;border-radius:14px;padding:6px;margin-top:20px}.mp button{min-height:50px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600}.mp .on{background:#fff;box-shadow:0 1px 4px #1e335030}
+.btn{width:100%;background:#D9550B;color:#fff;border-radius:16px;min-height:72px;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:12px;margin-top:22px;padding:10px 16px}.btn:hover{background:#C24A07}.btn:disabled{opacity:.75;cursor:default}
+.sec{display:flex;gap:8px;align-items:center;justify-content:center;font-size:15px;color:#5F6F85;margin-top:14px}
+.or{display:flex;align-items:center;gap:16px;color:#5F6F85;margin:24px 0;font-size:16px}.or:before,.or:after{content:"";height:1px;flex:1;background:#DDE4ED}
+.pl{width:100%;border:2px solid #1E3350;border-radius:16px;padding:18px 22px;display:flex;align-items:center;gap:16px}.pl:hover{background:#F2F6FB}.pl b{font-size:19px;display:block}.pl small{font-size:16px;color:#4A5B72}.pl>svg:last-child{margin-left:auto}
+.l{display:flex;justify-content:space-between;gap:14px;padding:7px 0}.l b{white-space:nowrap}.hr{height:1px;background:#E1E7EF;margin:12px 0}
+.now{background:#F2F6FB;border-radius:14px;padding:12px 18px;margin-top:14px}
+.for{border-top:1px solid #E1E7EF;margin-top:20px;padding-top:16px;font-size:15px;color:#5F6F85}.for b{display:block;color:#1E3350;font-size:17px}
+.dl{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;border:2px solid #CBD5E2;border-radius:14px;min-height:54px;font-weight:600;margin-top:20px;color:inherit;text-decoration:none}.dl:hover{border-color:#1E3350}
+.rond{width:84px;height:84px;border-radius:50%;background:#DDF2E3;color:#17803D;display:grid;place-items:center;margin-bottom:20px}.rond.att{background:#E6EDF6;color:#1E3350}
+.fin h2{font-size:30px;margin-bottom:8px}.fin p{font-size:18px;color:#4A5B72}.fin .now{margin:24px 0;padding:16px 22px}
+.lien{font-weight:600;text-decoration:underline;text-underline-offset:4px;padding:8px 0}
+.ft{max-width:1200px;margin:auto;padding:0 24px 36px;color:#5F6F85;font-size:15px}
+@media(max-width:1000px){.g{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.top>div{min-height:72px;padding:10px 16px}.soc{font-size:17px}.soc img{height:42px;max-width:110px}.tel em{display:none}.wrap{padding:24px 16px}h1{font-size:30px;letter-spacing:-.7px}.lead{font-size:17px;margin-bottom:22px}.g{gap:18px}.card{padding:20px;border-radius:18px}
+.op{grid-template-columns:minmax(0,1fr);gap:10px}.o{padding:14px 16px 14px 56px;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px}.o .n{padding:0}.o .p{font-size:22px;margin:0;grid-column:2;grid-row:1/3}.o .s{grid-row:2}.rd{left:16px;right:auto;top:50%;transform:translateY(-50%)}
+.btn{min-height:64px;font-size:19px}.pl{padding:16px}.ft{padding:0 16px 28px}.essai>div{padding:10px 16px}.essai .etat{margin-left:0}}
+em{font-style:normal}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.500"/></symbol><symbol id="i-cb" viewBox="0 0 24 24"><rect x="2.500" y="5" width="19" height="14" rx="2.500"/><path d="M2.500 10h19M6.500 15h4"/></symbol>
+<symbol id="i-bq" viewBox="0 0 24 24"><path d="M3 10l9-6 9 6zM5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/></symbol><symbol id="i-cad" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
+<symbol id="i-tec" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2.500"/><path d="M4 10h16M8 3v4M16 3v4"/></symbol>
+<symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol><symbol id="i-tel" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A15 15 0 013 6a2 2 0 012-2z"/></symbol><symbol id="i-fl" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+</defs></svg>
+
+<div class="essai" id="essai" hidden><div>
+  <a href="reglages.html#beta">‹ Fonctions bêta</a>
+  <div class="sg2" id="e-type" role="group" aria-label="Type de client"><button data-v="part">Particulier</button><button data-v="pro">Pro ou syndic</button></div>
+  <div class="sg2" id="e-regle" role="group" aria-label="Règle de paiement"><button data-v="choix">Le client choisit</button><button data-v="oblig">Acompte obligatoire</button><button data-v="sans">Sans acompte</button></div>
+  <span class="etat" id="e-etat"></span>
+</div></div>
+<header class="top"><div><div class="soc"><img id="logo" alt="" hidden><span id="soc"></span></div><a class="tel" id="tel"><svg width="20" height="20"><use href="#i-tel"/></svg><em>Une question ?</em> <span></span></a></div></header>
+<main class="wrap">
+  <div class="ok1"><svg width="20" height="20" style="stroke-width:3"><use href="#i-ok"/></svg>Devis signé</div>
+  <h1 id="h1"></h1><p class="lead" id="lead"></p>
+  <div class="g"><section class="card" id="gauche" aria-live="polite"></section>
+  <aside class="card"><h2 style="margin-bottom:4px">Votre devis</h2><p style="color:#5F6F85;margin-bottom:14px" id="ref"></p><div id="lignes"></div><div class="hr"></div><div class="l" style="font-size:21px"><b>Total TTC</b><b id="ttc"></b></div><div class="now" id="recap"></div><div class="for" id="pour" hidden></div>
+  <a class="dl" id="dl"><svg width="21" height="21"><use href="#i-dl"/></svg>Mon devis signé</a></aside></div>
+</main>
+<footer class="ft">Maquette : aucun paiement réel n’est effectué.</footer>
+<script>
+(function(){
+  var $ = function(i){ return document.getElementById(i); };
+  var J = function(k, d){ try{ var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; }catch(e){ return d; } };
+  var esc = function(v){ return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;"); };
+  var eur = function(c){ return (c/100).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2}).replace(/\u202f/g,"\u00a0") + "\u00a0€"; };
+  var ic = function(n, t){ return '<svg width="'+t+'" height="'+t+'"><use href="#i-'+n+'"/></svg>'; };
+  var arr = function(x){ return Array.isArray(x) ? x : []; };
+  var q = new URLSearchParams(location.search), ref = q.get("ref") || "";
+  var ON = true; try{ ON = localStorage.getItem("tigerflow-beta-paiement-acompte") !== "0"; }catch(e){}
+
+  /* la société : celle des Réglages */
+  var info = (J("tigerflow-reglages", {}) || {}).info || {}, R = function(k, d){ return String(info["f-reglage-"+k] || "").trim() || d; };
+  var nom = R(1, "Agence Antinuisible"), tel = R(3, "01 89 72 43 96"), logo = ""; try{ logo = localStorage.getItem("tigerflow-logo") || ""; }catch(e){}
+  $("soc").textContent = nom; $("tel").querySelector("span").textContent = tel; $("tel").href = "tel:" + tel.replace(/[^\d+]/g,"");
+  var im = $("logo"); im.onload = function(){ im.hidden = false; $("soc").hidden = true; }; im.alt = nom; im.src = logo || "logo-agence.png";
+
+  /* le devis : le vrai si ?ref=, sinon l'exemple */
+  var rec = ref ? arr(J("tigerflow-inbox-devis", [])).find(function(x){ return x && x.ref === ref; }) : null;
+  var S = {type:"part", regle:"choix", part:30, moyen:"cb", fini:""}, D;
+  if(ref && !rec){
+    document.querySelector(".ok1").hidden = true; document.querySelector(".g").hidden = true;
+    $("h1").textContent = "Devis introuvable"; $("lead").textContent = "Vérifiez le lien reçu par e-mail, ou appelez-nous."; return;
+  }
+  if(rec){
+    var cls = arr(J("tigerflow-inbox-clients", [])).concat(arr(J("tigerflow-clients-cache", []))), nomPay = rec.payeur || rec.client || "";
+    var cl = cls.find(function(x){ return x && x.nom === nomPay; }) || {};
+    S.type = !cl.type || cl.type === "particulier" ? "part" : "pro";
+    var ht = 0, tva = 0, fht = 0, ftva = 0, lg = [];
+    arr(rec.lignes).forEach(function(l){ var m = (+l.qte||0)*(+l.pu||0); ht += m; tva += m*(+l.tva||10)/100; lg.push([l.designation || "Prestation", Math.round(m*100)]); });
+    arr(rec.frais).forEach(function(f){ var m = +f.m||0; fht += m; ftva += m*(+f.tva||10)/100; lg.push([f.n || "Frais", Math.round(m*100)]); });
+    var rem = +rec.remise||0, k = ht > 0 && rem ? (ht-rem)/ht : 1; if(rem) lg.push(["Remise", -Math.round(rem*100)]);
+    var tot = Math.round((+rec.montant || (ht-rem+tva*k+fht+ftva))*100), tv = Math.round((tva*k+ftva)*100);
+    if(lg.length) lg.push(["TVA", tv]);
+    D = {ref:ref, lignes:lg, ttc:tot, pour:nomPay, chez:rec.payeur && rec.client !== rec.payeur ? rec.client : "", prenom:""};
+  }
+  function exemple(){
+    D = {ref:"DEV-2026-0142", ttc:86280, lignes:[["Inspection et diagnostic",11900],["Traitement, 2 passages",48000],["Protection des accès",12000],["TVA 20 %",14380]],
+         prenom:S.type === "part" ? "Claire" : "", pour:S.type === "part" ? "Claire Martin" : "Copropriété 12 rue des Lilas", syndic:S.type === "part" ? "" : "Cabinet Morel", chez:""};
+  }
+  S.moyen = S.type === "pro" ? "vir" : "cb";
+  function montant(){ return S.part === 100 ? D.ttc : Math.round(D.ttc*S.part/100); }
+
+  function peindre(){
+    if(!rec) exemple();
+    var pro = S.type === "pro", m = montant(), reste = D.ttc - m, sans = S.regle === "sans", fini = S.fini || (sans ? (pro ? "tard" : "place") : "");
+    $("h1").textContent = "Merci" + (D.prenom ? " " + D.prenom : "") + ", votre devis est signé";
+    $("lead").textContent = fini ? "Votre demande est bien enregistrée." : "Dernière étape : choisissez comment vous voulez payer.";
+    $("ref").textContent = D.ref; $("ttc").textContent = eur(D.ttc);
+    $("lignes").innerHTML = D.lignes.map(function(l){ return '<div class="l"><span>'+esc(l[0])+'</span><b>'+(l[1]<0?"− ":"")+eur(Math.abs(l[1]))+'</b></div>'; }).join("");
+    var auj = fini === "place" || fini === "tard" ? 0 : m;
+    $("recap").innerHTML = '<div class="l"><span>'+(fini === "vir" ? "Par virement" : "Aujourd’hui")+'</span><b>'+eur(auj)+'</b></div><div class="l"><span>Après l’intervention</span><b>'+eur(D.ttc-auj)+'</b></div>';
+    $("pour").hidden = !pro; $("pour").innerHTML = pro ? 'Facture au nom de<b>'+esc(D.pour)+'</b>'+(D.syndic ? 'Syndic : '+esc(D.syndic) : D.chez ? 'Lieu : '+esc(D.chez) : '') : '';
+    $("dl").href = "devis-client.html" + (rec ? "?ref=" + encodeURIComponent(ref) : "");
+    $("gauche").innerHTML = fini ? ecranFin(fini, m, reste) : ecranChoix(pro, m, reste);
+    if(!rec){
+      $("essai").hidden = false;
+      [["e-type","type"],["e-regle","regle"]].forEach(function(z){ $(z[0]).querySelectorAll("button").forEach(function(b){ var o = b.dataset.v === S[z[1]]; b.classList.toggle("on", o); b.setAttribute("aria-pressed", o); }); });
+      $("e-etat").textContent = ON ? "Fonction activée" : "Fonction coupée dans Réglages"; $("e-etat").className = "etat " + (ON ? "ok" : "non");
+    }
+  }
+  function ecranChoix(pro, m){
+    var h = '<h2>Combien réglez-vous aujourd’hui ?</h2><div class="op">' + [[30,"Acompte 30 %"],[50,"Acompte 50 %"],[100,"Totalité"]].map(function(o){
+      var v = o[0] === 100 ? D.ttc : Math.round(D.ttc*o[0]/100), on = S.part === o[0];
+      return '<button type="button" class="o'+(on?" on":"")+'" data-part="'+o[0]+'" aria-pressed="'+on+'"><span class="rd"><svg width="16" height="16" style="stroke-width:3.500"><use href="#i-ok"/></svg></span><span class="n">'+o[1]+'</span><span class="p">'+eur(v)+'</span><span class="s">'+(D.ttc-v ? "Reste "+eur(D.ttc-v) : "Plus rien à payer")+'</span></button>'; }).join("") + '</div>';
+    var moy = [["cb","cb","Par carte"],["vir","bq","Par virement"]]; if(pro) moy.reverse();
+    h += '<div class="mp">'+moy.map(function(x){ var on = S.moyen === x[0]; return '<button type="button" data-moyen="'+x[0]+'" aria-pressed="'+on+'" class="'+(on?"on":"")+'">'+ic(x[1],22)+x[2]+'</button>'; }).join("")+'</div>';
+    h += '<button type="button" class="btn" data-payer>'+ic(S.moyen === "vir" ? "bq" : "cb",28)+(S.moyen === "vir" ? 'Régler '+eur(m)+' par virement' : 'Payer '+eur(m)+' par carte')+'</button><div class="sec">'+ic("cad",17)+'Paiement sécurisé par Stripe</div>';
+    if(S.regle === "choix") h += '<div class="or">ou</div><button type="button" class="pl" data-autre="'+(pro?"tard":"place")+'">'+ic(pro?"cal":"tec",32)+'<span>'+(pro ? '<b>Je préfère payer plus tard</b><small>Par virement, après l’intervention</small>' : '<b>Je préfère payer sur place</b><small>Avec le technicien, le jour de l’intervention</small>')+'</span>'+ic("fl",26)+'</button>';
+    return h;
+  }
+  function ecranFin(f, m, reste){
+    var B = J("tigerflow-banque", {}) || {}, li = function(a,b){ return '<div class="l"><span>'+a+'</span><b>'+b+'</b></div>'; }, t, p, d;
+    if(f === "cb"){ t = reste ? "Votre acompte est payé" : "Votre devis est payé"; p = "Nous vous appelons pour fixer la date de l’intervention."; d = li("Payé par carte", eur(m)) + li("Reste à régler", eur(reste)); }
+    if(f === "vir"){ t = "Faites votre virement"; p = "Votre paiement sera confirmé dès que l’argent arrive."; d = li("Montant", eur(m)) + li("IBAN", esc(B.iban || "Affiché ici par Stripe")) + li("Référence", esc(D.ref)); }
+    if(f === "place"){ t = "Vous paierez sur place"; p = "Vous réglerez le technicien à la fin de l’intervention."; d = li("À régler sur place", eur(D.ttc)); }
+    if(f === "tard"){ t = "Rien à payer aujourd’hui"; p = "Vous recevrez la facture par e-mail après l’intervention."; d = li("Par virement, après l’intervention", eur(D.ttc)); }
+    return '<div class="fin"><div class="rond'+(f === "vir" ? " att" : "")+'"><svg width="46" height="46" style="stroke-width:'+(f === "vir" ? 2 : 3)+'"><use href="#i-'+(f === "vir" ? "bq" : "ok")+'"/></svg></div><h2 tabindex="-1">'+t+'</h2><p>'+p+'</p><div class="now">'+d+'</div>'+(f !== "cb" && S.regle !== "sans" ? '<button type="button" class="lien" data-retour>Changer mon choix</button>' : '')+'</div>';
+  }
+  document.addEventListener("click", function(e){
+    var b = e.target.closest("button"); if(!b) return; var d = b.dataset, g = b.parentNode.id;
+    if(g === "e-type"){ S.type = d.v; S.moyen = d.v === "pro" ? "vir" : "cb"; S.fini = ""; }
+    else if(g === "e-regle"){ S.regle = d.v; S.fini = ""; }
+    else if(d.part) S.part = +d.part;
+    else if(d.moyen) S.moyen = d.moyen;
+    else if(d.autre) S.fini = d.autre;
+    else if("retour" in d) S.fini = "";
+    else if("payer" in d){
+      if(S.moyen === "vir") S.fini = "vir";
+      else { b.disabled = true; b.textContent = "Ouverture du paiement sécurisé…"; setTimeout(function(){ if(!b.isConnected) return; S.fini = "cb"; peindre(); window.scrollTo({top:0,behavior:"smooth"}); }, 900); return; }
+    } else return;
+    var sel = d.part ? '[data-part="'+d.part+'"]' : d.moyen ? '[data-moyen="'+d.moyen+'"]' : "";
+    peindre(); if(sel){ var n = document.querySelector(sel); if(n) n.focus({preventScroll:true}); } else if(S.fini) window.scrollTo({top:0,behavior:"smooth"});
+  });
+  peindre();
+})();
+</script></body></html>
