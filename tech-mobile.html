@@ -1179,6 +1179,8 @@ try{
     </div>
 
     <div class="cd hsec" id="nextcard"></div>
+    <!-- 22/12 (patron : « fais tout ») : BÊTA V2 Chantiers, l'entrée du mode technicien -->
+    <a class="cd hsec" id="chcard" href="chantier-mobile.html" style="display:none;text-decoration:none;color:inherit"></a>
     <div class="cd hsec camcard" id="camcard" onclick="camGo()" role="button"></div>
 
     <div class="map">
@@ -4535,6 +4537,13 @@ window.pbScanStop = function(){
   var ov = document.getElementById("qrsc"); if(ov) ov.hidden = true;
   if(window.SCANHOOK){ window.SCANHOOK = null; var tt = document.querySelector("#qrsc .qrsc-top b"); if(tt) tt.textContent = "Scanner l\u2019étiquette du poste"; }
 };
+/* 22/12 : les chantiers à faire (tigerflow-chantiers), coupés avec l'interrupteur de Réglages */
+(function(){ try{
+  if(localStorage.getItem("tigerflow-beta-chantiers") === "0") return;
+  var n = 0; (JSON.parse(localStorage.getItem("tigerflow-chantiers")) || []).forEach(function(c){ (c.passages || []).forEach(function(p){ if(!p.fait && p.date) n++; }); });
+  var a = document.getElementById("chcard"); if(!a) return; a.style.display = "block";
+  a.innerHTML = '<div class="hsh" style="margin-bottom:6px"><b>Chantiers</b><small>' + (n ? n + ' passage' + (n > 1 ? "s" : "") : "") + '</small></div><div style="display:flex;align-items:center;gap:10px;font-size:.88rem;font-weight:600"><span style="flex:1">Voir les passages de chantier</span><span style="color:var(--orange-deep);font-size:1.2rem">›</span></div>';
+}catch(e){} })();
 /* le boot depuis une étiquette scannée avec l'appareil photo (?plan&poste) */
 (function(){
   try{

@@ -83,17 +83,113 @@ var CH = (function(){
   function ht(d){ return Math.max(0, A(d.lignes).reduce(function(t, l){ return t + (+l.qte || 0) * (+l.pu || 0); }, 0) + A(d.frais).reduce(function(t, f){ return t + (+f.m || 0); }, 0) - (+d.remise || 0)); }
   function docs(c){
     var sd = J("tigerflow-devis-statuts", {}), sf = J("tigerflow-factures-statuts", {}), pa = J("tigerflow-factures-paiements", {}), av = J("tigerflow-factures-avoirs", {}), lie = A(c.docs);
-    var dv = A(J("tigerflow-inbox-devis", [])).filter(function(d){ return d && (d.chantier === c.ref || lie.indexOf(d.ref) > -1); }).map(function(d){ return {ref:d.ref, titre:d.titre || "", date:d.date, ttc:+d.montant || 0, ht:ht(d), st:sd[d.ref] || d.statut || "brouillon"}; });
+    var dv = A(J("tigerflow-inbox-devis", [])).filter(function(d){ return d && (d.chantier === c.ref || lie.indexOf(d.ref) > -1); }).map(function(d){ return {ref:d.ref, titre:d.titre || "", date:d.date, ttc:+d.montant || 0, ht:ht(d), plus:!!d.avenant, st:sd[d.ref] || d.statut || "brouillon"}; });
+    dv = dv.filter(function(d){ return !d.plus; }).concat(dv.filter(function(d){ return d.plus; }));
     var refs = dv.map(function(d){ return d.ref; });
     var S = function(m, r){ return A((m || {})[r]).reduce(function(t, p){ return t + (p.etat === "annonce" ? 0 : +p.m || 0); }, 0); };
     var fa = A(J("tigerflow-inbox-factures", [])).filter(function(f){ return f && (f.chantier === c.ref || lie.indexOf(f.ref) > -1 || refs.indexOf(f.depuis) > -1); }).map(function(f){
       var st = sf[f.ref] || f.statut || "brouillon", t = Math.max(0, (+f.montant || 0) - S(av, f.ref)), mort = st === "annulee";
-      return {ref:f.ref, titre:f.titre || "", date:f.date, ttc:t, st:st, compte:!mort && st !== "brouillon" && st !== "proforma", paye:mort ? 0 : st === "payee" ? t : Math.min(t, S(pa, f.ref))}; });
+      return {ref:f.ref, depuis:f.depuis || "", titre:f.titre || "", date:f.date, ttc:t, st:st, compte:!mort && st !== "brouillon" && st !== "proforma", paye:mort ? 0 : st === "payee" ? t : Math.min(t, S(pa, f.ref))}; });
+    dv.forEach(function(d){ d.reste = d.st === "gagne" ? r2(Math.max(0, d.ttc - fa.reduce(function(t, f){ return t + (f.compte && f.depuis === d.ref ? f.ttc : 0); }, 0))) : 0; });
     return {devis:dv, fac:fa};
   }
 
   /* frais généraux en % ; 10 = exemple tant que rien n'est réglé */
   function frais(v){ if(v != null) W("tigerflow-chantiers-frais", v); var f = J("tigerflow-chantiers-frais", 10); return typeof f === "number" && f >= 0 ? f : 10; }
+  /* on prévient à partir de ce % des heures ou des achats prévus */
+  function seuil(v){ if(v != null) W("tigerflow-chantiers-seuil", v); var s = J("tigerflow-chantiers-seuil", 80); return typeof s === "number" && s >= 10 && s <= 100 ? s : 80; }
+
+  /* ── travaux en plus : signés sur place, ils deviennent un vrai devis signé, donc facturable comme les autres ── */
+  function ajouterPlus(c, o){
+    var ref; do{ ref = "DEV-" + new Date().getFullYear() + "-" + (10000 + Math.floor(Math.random() * 89999)); }while(A(J("tigerflow-inbox-devis", [])).some(function(d){ return d && d.ref === ref; }));
+    var L = A(J("tigerflow-inbox-devis", [])), p = L.find(function(d){ return d && (d.chantier === c.ref || A(c.docs).indexOf(d.ref) > -1) && !d.avenant; }), auj = iso(new Date());
+    L.push({ref:ref, client:c.client, payeur:p ? p.payeur : undefined, titre:"Travaux en plus : " + o.t, date:auj, valid:auj, statut:"gagne", remise:0, montant:r2(o.ht * (1 + o.tva / 100)), avenant:true, chantier:c.ref,
+      lignes:[{designation:o.t, desc:"Demandé sur place, signé par " + o.nom + ".", qte:1, pu:o.ht, tva:o.tva, emo:"🕊️", img:""}], frais:[]});
+    if(!W("tigerflow-inbox-devis", L)) return false;
+    var sd = J("tigerflow-devis-statuts", {}); sd[ref] = "gagne"; W("tigerflow-devis-statuts", sd);
+    c.plus = A(c.plus); c.plus.push({id:uid(), ref:ref, t:o.t, h:o.h, d:auj, qui:o.qui || "", nom:o.nom, sig:o.sig});
+    noter(c, "Travaux en plus signés par " + o.nom + " : " + o.t); return garder(c);
+  }
+  function oterPlus(c, id){
+    var x = A(c.plus).find(function(p){ return p.id === id; }); if(!x) return false;
+    if(docs(c).fac.some(function(f){ return f.depuis === x.ref && f.st !== "annulee"; })) return false;
+    W("tigerflow-inbox-devis", A(J("tigerflow-inbox-devis", [])).filter(function(d){ return !d || d.ref !== x.ref; }));
+    c.plus = c.plus.filter(function(p){ return p !== x; }); noter(c, "Travaux en plus retirés : " + x.t); return garder(c);
+  }
+
+  /* ── matériel : le stock est celui de stock.html (tigerflow-stock-v7). Tant que cette page n'a jamais été ouverte,
+     il n'existe pas : les sorties attendent dans les chantiers et stock.html les reprend (versStock). ── */
+  var KS = "tigerflow-stock-v7", PIG = [["pg1","Filet anti-pigeons","m²",50,6.2,200],["pg2","Fixations inox","pièce",50,2.3,160],["pg3","Câble inox","m",30,1.4,100],["pg4","Pics inox","m",30,5.2,120]];
+  function depot(S){ return S.lieux.find(function(l){ return l.t === "d"; }) || S.lieux[0]; }
+  function lireStock(){ var S = J(KS, null); return S && S.produits && S.lieux && S.lieux.length ? S : null; }
+  function versStock(S){
+    var D = depot(S), n = 0; if(!D) return 0; S.q = S.q || {}; var Q = S.q[D.id] = S.q[D.id] || {}, auj = iso(new Date());
+    if(!S.pig && (S.metier || "nuisibles") === "nuisibles"){ PIG.forEach(function(a){ if(!S.produits.some(function(p){ return p.id === a[0]; })){ S.produits.push({id:a[0], nom:a[1], u:a[2], cat:"Pigeons", seuil:a[3], min:0, pa:a[4], fo:"", lot:0, cb:""}); Q[a[0]] = a[5]; } }); S.pig = 1; n++; }
+    S.auto = S.auto || {};
+    tous().forEach(function(c){ A(c.mat).forEach(function(m){
+      var k = "ch|" + m.id, dl = r2(m.q - (S.auto[k] || 0)); if(!dl || !S.produits.some(function(p){ return p.id === m.art; })) return;
+      Q[m.art] = Math.max(0, r2((+Q[m.art] || 0) - dl)); S.auto[k] = m.q; n++;
+      S.mv = A(S.mv); S.mv.unshift({d:auj, p:m.art, l:D.id, n:-dl, a:Q[m.art], u:m.qui || "", k:"Chantier"});
+      S.hist = A(S.hist); S.hist.unshift({d:auj, t:(dl > 0 ? "−" : "+") + String(Math.abs(dl)).replace(".", ",") + " " + m.u + " " + m.nom + " · " + D.nom + " · Chantier " + c.nom, u:m.qui || ""});
+    }); });
+    return n;
+  }
+  function majStock(){ var S = lireStock(); if(S && versStock(S)) W(KS, S); }
+  function articles(){
+    var S = lireStock() || {metier:"nuisibles", produits:[], lieux:[{id:"d1", nom:"Dépôt", t:"d"}], q:{}}; versStock(S); var Q = S.q[depot(S).id];
+    return S.produits.filter(function(p){ return p.k !== "m"; }).map(function(p){ return {id:p.id, nom:p.nom, u:p.u || "", cat:p.cat || "", pa:+p.pa || 0, seuil:+p.seuil || 0, q:+Q[p.id] || 0}; }).sort(function(a, b){ return (b.cat === "Pigeons") - (a.cat === "Pigeons"); });
+  }
+  /* le matériel pris devient une dépense réelle ; il remplit la ligne prévue du même nom si elle est encore vide */
+  function majDep(c){
+    var T = {}, mot = function(t){ return String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); };
+    A(c.mat).forEach(function(m){ var t = T[m.art] = T[m.art] || {q:0, m:0, nom:m.nom, u:m.u}; t.q = r2(t.q + m.q); t.m = r2(t.m + m.q * m.pa); });
+    Object.keys(T).forEach(function(a){
+      var t = T[a], d = c.dep.find(function(x){ return x.art === a; });
+      if(!t.q){ if(d){ if(d.auto) c.dep = c.dep.filter(function(x){ return x !== d; }); else { d.reel = 0; delete d.art; } } return; }
+      if(!d){ d = c.dep.find(function(x){ return !x.art && !x.reel && mot(x.t).indexOf(mot(t.nom).split(/[ ,]/)[0]) > -1; }); if(d) d.art = a; else c.dep.push(d = {id:uid(), t:t.nom, prevu:0, reel:0, art:a, auto:true}); }
+      d.reel = t.m;
+    });
+  }
+  function prendre(c, L, qui){
+    var S = articles(); c.mat = A(c.mat);
+    L.forEach(function(l){ var a = S.find(function(x){ return x.id === l.id; }); if(!a || !(l.q > 0)) return; c.mat.push({id:uid(), art:a.id, nom:a.nom, u:a.u, pa:a.pa, q:r2(l.q), d:iso(new Date()), qui:qui || ""}); noter(c, "Matériel pris : " + String(l.q).replace(".", ",") + " " + a.u + " " + a.nom); });
+    majDep(c); var ok = garder(c); if(ok) majStock(); return ok;
+  }
+  function rendre(c, id){ var m = A(c.mat).find(function(x){ return x.id === id; }); if(!m || !m.q) return; noter(c, "Matériel remis en stock : " + String(m.q).replace(".", ",") + " " + m.u + " " + m.nom); m.q = 0; majDep(c); if(garder(c)) majStock(); }
+
+  /* ── contrôle annuel : un contrat « brouillon », qui devient « actif » quand le client signe ── */
+  var ENT = {filet:["Contrôle annuel des filets", ["Vérifier les fixations","Retendre le filet","Réparer les petits trous"]], pics:["Contrôle annuel des pics", ["Vérifier la tenue des pics","Recoller ou remplacer les pics abîmés","Nettoyer les rebords"]], fientes:["Contrôle annuel anti-pigeons", ["Vérifier les accès","Nettoyer les nouvelles traces","Signaler les points à protéger"]], autre:["Contrôle annuel", ["Vérifier l’état des travaux"]]};
+  function plusAns(d, n, j){ var x = new Date(d + "T12:00:00"); x.setFullYear(x.getFullYear() + n); x.setDate(x.getDate() + (j || 0)); if(!j) while(x.getDay() % 6 === 0) x.setDate(x.getDate() + 1); return iso(x); }
+  function contrat(c, o){
+    var K2 = "tigerflow-inbox-contrats", L = A(J(K2, [])), e = c.ent || {}, ref = e.ref || "CTR-" + new Date().getFullYear() + "-" + (10000 + Math.floor(Math.random() * 89999));
+    c.ent = {ref:ref, titre:o.titre, ht:o.ht, tva:o.tva, ttc:r2(o.ht * (1 + o.tva / 100)), date:o.date, taches:o.taches, tech:o.tech, st:"envoye"};
+    L = L.filter(function(x){ return x && x.ref !== ref; });
+    L.unshift({ref:ref, client:c.client, ct:"", payeur:o.payeur || undefined, titre:o.titre, type:"", notes:"Suite du chantier " + c.ref + " : " + c.nom, deb:o.date, fin:plusAns(o.date, 1, -1), cree:iso(new Date()), freq:"Annuelle", ht:o.ht, tva:o.tva, montant:c.ent.ttc, cats:[], materiel:[], checklist:o.taches, nbint:1, faits:0, freqint:"Annuelle", jours:[], creneaux:[], renouv:true, renech:12, signature:true, pj:[], statut:"brouillon"});
+    if(!W(K2, L)) return false; noter(c, "Contrat de contrôle annuel préparé : " + ref); return garder(c);
+  }
+  function signerContrat(c, nom, sig){
+    var e = c.ent; if(!e || e.st !== "envoye") return false; e.st = "signe"; e.nom = nom; e.sig = sig; e.d = iso(new Date());
+    W("tigerflow-inbox-contrats", A(J("tigerflow-inbox-contrats", [])).map(function(x){ if(x && x.ref === e.ref) x.statut = "actif"; return x; }));
+    var a = /^(.*?),?\s*(\d{5})\s+(.+)$/.exec(c.adresse || ""), L = A(J(KI, []));
+    L.push({uid:Date.now() + "-ct" + Math.floor(Math.random() * 1e5), did:"", client:c.client || c.nom, rue:a ? a[1] : c.adresse || "", cp:a ? a[2] : "", ville:a ? a[3] : "", date:e.date, start:9, dur:2, type:c.modele === "autre" ? "autre" : "pigeon", typeLibre:c.modele === "autre" ? e.titre : "", mode:"ctr", tech:e.tech || "", montant:"", note:e.titre + " (" + e.ref + ")\n" + e.taches.join("\n")}); W(KI, L);
+    noter(c, "Contrat de contrôle annuel signé par " + nom); return garder(c);
+  }
+
+  /* ── passage suivi au téléphone : début, pause, fin ── */
+  function pause(p){ var r = p.run; if(!r) return; if(r.arret){ r.perdu = (r.perdu || 0) + Date.now() - r.arret; r.arret = 0; } else r.arret = Date.now(); }
+  function ecoule(p){ var r = p.run; return r ? Math.max(0, (r.arret || Date.now()) - r.t0 - (r.perdu || 0)) : 0; }
+  function hm(t){ var d = new Date(t); return d.getHours() + "h" + p2(d.getMinutes()); }
+
+  /* zone de signature et photo réduite : partagées par le bureau, le téléphone et la page du client */
+  function signe(cv, eff){
+    var g, trait = false, bas = false, pose = function(){ cv.width = cv.clientWidth; cv.height = cv.clientHeight; g = cv.getContext("2d"); g.lineWidth = 2.4; g.lineCap = g.lineJoin = "round"; g.strokeStyle = "#1E3350"; trait = false; }, pt = function(ev){ var r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+    pose(); eff.onclick = pose;
+    cv.onpointerdown = function(ev){ bas = true; try{ cv.setPointerCapture(ev.pointerId); }catch(x){} var p = pt(ev); g.beginPath(); g.moveTo(p[0], p[1]); };
+    cv.onpointermove = function(ev){ if(!bas) return; var p = pt(ev); g.lineTo(p[0], p[1]); g.stroke(); trait = true; }; cv.onpointerup = cv.onpointercancel = function(){ bas = false; };
+    return function(){ return trait ? cv.toDataURL("image/png") : ""; };
+  }
+  function image(f, cb){ var im = new Image(), u = URL.createObjectURL(f); im.onerror = function(){ URL.revokeObjectURL(u); cb(""); }; im.onload = function(){ var r = Math.min(1, 900 / Math.max(im.width, im.height)), k = document.createElement("canvas"); k.width = Math.round(im.width * r); k.height = Math.round(im.height * r); k.getContext("2d").drawImage(im, 0, 0, k.width, k.height); URL.revokeObjectURL(u); cb(k.toDataURL("image/jpeg", .72)); }; im.src = u; }
+
   /* réserves du PV ; les anciens PV n'avaient qu'un texte libre */
   function reserves(p){ return !p ? [] : p.reserves ? A(p.reserves) : p.res ? [{id:"r1", t:p.res, ok:true}] : []; }
   function bilan(c){
@@ -102,7 +198,7 @@ var CH = (function(){
     var b = {devis:D.devis, fac:D.fac, signe:som(sig, "ttc"), signeHT:som(sig, "ht"), nSig:sig.length, facture:som(fac, "ttc"), paye:som(fac, "paye")};
     b.reste = r2(Math.max(0, b.signe - b.facture)); b.du = r2(Math.max(0, b.facture - b.paye));
     var n = function(p){ return Math.max(1, A(p.techs).length); };
-    b.hPrev = r2(c.passages.reduce(function(t, p){ return t + (+p.dur || 0) * n(p); }, 0));
+    b.hPrev = r2(c.passages.reduce(function(t, p){ return t + (+p.dur || 0) * n(p); }, 0) + A(c.plus).reduce(function(t, x){ return t + (+x.h || 0); }, 0));
     b.hReel = r2(c.passages.reduce(function(t, p){ return t + (p.fait ? +p.reel || 0 : 0); }, 0));
     b.depPrev = som(A(c.dep), "prevu"); b.depReel = som(A(c.dep), "reel");
     b.coutPrev = r2(b.depPrev + b.hPrev * c.taux); b.coutReel = r2(b.depReel + b.hReel * c.taux);
@@ -111,9 +207,16 @@ var CH = (function(){
     b.prev = {mo:r2(b.hPrev * c.taux), ach:b.depPrev, fg:b.frais}; b.rl = {mo:r2(b.hReel * c.taux), ach:b.depReel, fg:b.frais};
     [b.prev, b.rl].forEach(function(x){ x.total = r2(x.mo + x.ach + x.fg); });
     b.marge = r2(b.signeHT - b.prev.total); b.margeReel = r2(b.signeHT - b.rl.total);
+    b.accord = c.sansDevis || b.nSig > 0; b.travaux = c.passages.length > 0 && c.passages.every(function(p){ return p.fait; });
     b.faits = c.passages.filter(function(p){ return p.fait; }).length; b.total = c.passages.length;
     b.prets = A(c.prep).filter(function(p){ return p.ok; }).length;
-    b.accord = c.sansDevis || b.nSig > 0; b.travaux = b.total > 0 && b.faits === b.total;
+
+    /* alerte avant de perdre de l'argent : ce qui est fait + ce qui reste prévu */
+    b.hProj = r2(b.hReel + c.passages.reduce(function(t, p){ return t + (p.fait ? 0 : (+p.dur || 0) * n(p)); }, 0) + A(c.plus).reduce(function(t, x){ return t + (c.passages.some(function(p){ return p.fait && p.date >= x.d; }) ? 0 : +x.h || 0); }, 0));
+    b.ph = b.hPrev ? Math.round(b.hReel / b.hPrev * 100) : 0; b.pa = b.depPrev ? Math.round(b.depReel / b.depPrev * 100) : 0;
+    b.estime = r2(b.signeHT - (Math.max(b.hProj, b.hPrev) * c.taux + Math.max(b.depPrev, b.depReel) + b.frais));
+    var se = seuil(), cr = function(l, p){ return p >= 100 ? l + "2" : p >= se ? l + "1" : ""; };
+    b.cle = b.accord && !b.travaux && !c.pv ? cr("h", b.ph) + cr("a", b.pa) : ""; b.alerte = !!b.cle && b.cle !== c.vu;
     b.aRep = reserves(c.pv).filter(function(r){ return !r.ok; }).length; b.fini = !!c.pv && !b.aRep;
     b.solde = b.fini && b.reste === 0 && b.du === 0;
     b.st = b.fini ? "termine" : (b.faits || c.passages.some(function(p){ return p.date; })) ? "cours" : b.accord ? "planifier" : "chiffrer";
@@ -122,7 +225,9 @@ var CH = (function(){
   /* LA prochaine chose à faire : une seule, c'est elle qui porte le bouton orange */
   function action(c, b){
     var auj = iso(new Date()), next = c.passages.filter(function(p){ return !p.fait; }), dat = next.filter(function(p){ return p.date; }).sort(function(x, y){ return x.date < y.date ? -1 : 1; }), sans = next.find(function(p){ return !p.date; });
-    if(!b.fini && dat[0] && dat[0].date <= auj) return {k:"fait", id:dat[0].id, t:(dat[0].date === auj ? "Aujourd’hui : " : "À confirmer : ") + dat[0].nom, s:dat[0].date === auj ? "Une fois le travail fini, notez-le ici." : "Prévu le " + dfr(dat[0].date) + ". Est-ce que c’est fait ?", b:"Marquer comme fait"};
+    var run = next.find(function(p){ return p.run; });
+    if(run) return {k:"fait", id:run.id, t:"En cours : " + run.nom, h:"Terminer : " + run.nom, s:"Commencé à " + hm(run.run.t0) + " sur le téléphone du technicien.", b:"Marquer comme fait"};
+    if(!b.fini && dat[0] && dat[0].date <= auj) return {k:"fait", id:dat[0].id, h:"Marquer fait : " + dat[0].nom, t:(dat[0].date === auj ? "Aujourd’hui : " : "À confirmer : ") + dat[0].nom, s:dat[0].date === auj ? "Une fois le travail fini, notez-le ici." : "Prévu le " + dfr(dat[0].date) + ". Est-ce que c’est fait ?", b:"Marquer comme fait"};
     if(!b.accord){
       var d = b.devis[0];
       if(!d || d.st === "perdu") return {k:"devis", t:d ? "Le devis a été refusé" : "Faites le devis", s:"Le chantier avance dès que le client a signé.", b:d ? "Faire un autre devis" : "Créer le devis"};
@@ -130,12 +235,13 @@ var CH = (function(){
       return {k:"voirdevis", ref:d.ref, t:"Le client doit signer le devis", s:d.ref + ", " + eur(d.ttc) + " TTC.", b:"Voir le devis"};
     }
     if(!b.total) return {k:"ajout", t:"Ajoutez le premier passage", s:"Un passage est une venue sur place. Il se met aussi dans le calendrier.", b:"Ajouter un passage"};
-    if(sans) return {k:"plan", id:sans.id, t:"Planifiez : " + sans.nom, s:dureeTxt(sans.dur) + " prévues. Le passage se met aussi dans le calendrier.", b:"Choisir la date"};
-    if(dat[0]) return {k:"attend", t:"Prochain passage le " + dfr(dat[0].date), s:dat[0].nom + (dat[0].techs.length ? ", avec " + dat[0].techs.join(" et ") : ", sans technicien pour l’instant"), b:"Voir les passages"};
+    if(sans) return {k:"plan", id:sans.id, t:"Planifiez : " + sans.nom, h:"Planifier : " + sans.nom, s:dureeTxt(sans.dur) + " prévues. Le passage se met aussi dans le calendrier.", b:"Choisir la date"};
+    if(dat[0]) return {k:"attend", id:dat[0].id, t:"Prochain passage le " + dfr(dat[0].date), s:dat[0].nom + (dat[0].techs.length ? ", avec " + dat[0].techs.join(" et ") : ", sans technicien pour l’instant"), b:"Voir les passages"};
     if(b.aRep) return {k:"reserve", t:b.aRep > 1 ? "Reprenez les " + b.aRep + " réserves" : "Reprenez la réserve", s:c.pv.delai ? "À faire avant le " + dfr(c.pv.delai, 1) + "." : "Notées par le client sur le PV.", b:b.aRep > 1 ? "Voir les réserves" : "Voir la réserve"};
     if(!b.fini) return {k:"pv", t:"Faites signer la fin de chantier", s:"Tous les passages sont faits. Le client signe le PV de réception.", b:"Faire signer le PV"};
     if(b.reste > 0) return {k:"facturer", t:"Il reste " + eur(b.reste) + " à facturer", s:"Le chantier est terminé et signé.", b:"Facturer depuis le devis"};
     if(b.du > 0){ var f = b.fac.find(function(x){ return x.compte && x.ttc > x.paye; }); return {k:"voirfac", ref:f.ref, t:"Il reste " + eur(b.du) + " à encaisser", s:"Facture " + f.ref + ".", b:"Voir la facture"}; }
+    if(c.pv && c.client && !c.ent && c.modele !== "autre") return {k:"entretien", t:"Proposez le contrôle annuel", h:"Proposer le contrôle annuel", s:"Le contrat est déjà rempli, il reste à l’envoyer.", b:"Voir le contrat"};
     return {k:"fini", t:b.facture ? "Chantier terminé et payé" : "Chantier terminé", s:"Il n’y a plus rien à faire.", b:""};
   }
   var ST = {chiffrer:"À chiffrer", planifier:"À planifier", cours:"En cours", termine:"Terminé"};
@@ -187,6 +293,6 @@ var CH = (function(){
     localStorage.setItem("tigerflow-chantiers-exemple", "1");
   }
   try{ exemple(); }catch(e){}
-  return {J:J, W:W, A:A, iso:iso, uid:uid, r2:r2, MODELES:MODELES, ST:ST, tous:tous, lire:lire, garder:garder, noter:noter, creer:creer, poser:poser, retirer:retirer, relire:relire, conflit:conflit, docs:docs, bilan:bilan, frais:frais, reserves:reserves, eur:eur, dfr:dfr, heure:heure, dureeTxt:dureeTxt, esc:esc,
+  return {J:J, W:W, A:A, iso:iso, uid:uid, r2:r2, MODELES:MODELES, ST:ST, tous:tous, lire:lire, garder:garder, noter:noter, creer:creer, poser:poser, retirer:retirer, relire:relire, conflit:conflit, docs:docs, bilan:bilan, frais:frais, seuil:seuil, reserves:reserves, ajouterPlus:ajouterPlus, oterPlus:oterPlus, versStock:versStock, articles:articles, prendre:prendre, rendre:rendre, ENT:ENT, plusAns:plusAns, contrat:contrat, signerContrat:signerContrat, pause:pause, ecoule:ecoule, hm:hm, signe:signe, image:image, eur:eur, dfr:dfr, heure:heure, dureeTxt:dureeTxt, esc:esc,
     oter:function(ref){ var c = lire(ref); if(!c) return; c.passages.forEach(function(p){ if(!p.fait) retirer(p); }); W(K, tous().filter(function(x){ return x.ref !== ref; })); }};
 })();

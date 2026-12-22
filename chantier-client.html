@@ -4,7 +4,7 @@
 <link rel="icon" href="logo-tigre.png">
 <!-- 22/12 (patron) : BÊTA V2 « Chantiers », la page que le CLIENT ouvre avec son lien. Lecture seule.
      ⚠️ JAMAIS de dépenses, de marge, de note d'accès ni d'historique interne ici. Sans ?ref : le premier exemple. -->
-<script src="chantiers.js"></script>
+<script src="chantiers.js?v=2"></script>
 <style>
 @font-face{font-family:'Inter';font-weight:400;font-display:swap;src:url('inter-latin-400-normal.woff2') format('woff2')}
 @font-face{font-family:'Inter';font-weight:600;font-display:swap;src:url('inter-latin-600-normal.woff2') format('woff2')}
@@ -17,6 +17,7 @@ h1{font-size:32px;line-height:1.15;letter-spacing:-.8px;overflow-wrap:anywhere}.
 section{background:#fff;border:1px solid #DFE5ED;border-radius:18px;padding:22px;margin-bottom:18px}h2{font-size:20px;letter-spacing:-.3px;margin-bottom:8px}
 .big{font-size:24px;font-weight:700;letter-spacing:-.5px;line-height:1.25}.l{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-top:1px solid #EDF1F6}.l:first-of-type{border:0}.l small{display:block;color:#4A5B72;font-size:15px}.l>span:last-child{white-space:nowrap;font-weight:600}.ok2{color:#0A6B4B}
 .ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.ph img{width:100%;height:170px;object-fit:cover;border-radius:12px;display:block}h3{font-size:16px;margin:14px 0 8px}
+.co ul{list-style:none;padding:0;margin:12px 0}.co li{padding:7px 0 7px 30px;position:relative}.co li:before{content:"✓";position:absolute;left:4px;color:#0A6B4B;font-weight:700}.co label{display:block;font-weight:600;font-size:15px;margin:18px 0 7px}.co input{width:100%;font:inherit;padding:13px 14px;border:1px solid #C6D0DC;border-radius:12px}.co canvas{width:100%;height:150px;border:1.5px dashed #B6C2D0;border-radius:12px;display:block;touch-action:none;background:#fff}.co .ef{border:0;background:none;color:#B93C0B;font:600 15px Inter,sans-serif;padding:10px 0;cursor:pointer}.co .go{width:100%;border:0;border-radius:14px;background:#FF5A1F;color:#fff;font:700 18px Inter,sans-serif;padding:17px;cursor:pointer;margin-top:10px}.co .er{color:#B3261E;font-weight:600;margin-top:10px}.co .bon{background:#E9F8F1;color:#0A6B4B;border-radius:12px;padding:14px 16px;font-weight:600;margin-top:14px}
 </style></head><body><header><div><span><img id="lo" alt="" hidden><b id="so"></b></span><a id="te"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A15 15 0 013 6a2 2 0 012-2z"/></svg><span></span></a></div></header><main id="m"></main>
 <script>
 (function(){
@@ -31,9 +32,22 @@ section{background:#fff;border:1px solid #DFE5ED;border-radius:18px;padding:22px
   var et = [["Préparation", b.accord && (b.faits > 0 || !!n)], ["Travaux", b.travaux], ["Terminé", b.fini]], ici = et.findIndex(function(x){ return !x[1]; });
   var ph = function(k, l){ var L = c.photos.filter(function(p){ return p.k === k && p.vis; }); return L.length ? "<h3>" + l + "</h3><div class='ph'>" + L.map(function(p){ return "<img src='" + p.src + "' alt='" + l + "'>"; }).join("") + "</div>" : ""; }, P = ph("avant", "Avant") + ph("apres", "Après");
   var j = function(d){ return new Date(d + "T12:00:00").toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}); };
+  /* contrôle annuel : visible seulement si le bureau l'a envoyé */
+  function contrat(){
+    var x = c.ent; if(!x || !/envoye|signe/.test(x.st)) return "";
+    return "<section class='co' id='co'><h2>" + e(x.titre) + "</h2><p>Une visite par an pour garder votre installation en bon état.</p><ul>" + x.taches.map(function(t){ return "<li>" + e(t) + "</li>"; }).join("") + "</ul><div class='l'><span>Prix</span><span>" + CH.eur(x.ttc) + " TTC par an</span></div><div class='l'><span>Première visite</span><span>" + CH.dfr(x.date, 1) + "</span></div>"
+      + (x.st === "signe" ? "<p class='bon'>Contrat signé par " + e(x.nom) + " le " + CH.dfr(x.d, 1) + ". Merci !</p>" : "<label for='cn'>Votre nom</label><input id='cn' autocomplete='name'><label for='cs'>Votre signature</label><canvas id='cs' tabindex='0' aria-label='Votre signature'></canvas><button type='button' class='ef' id='ce'>Effacer</button><p class='er' id='cr' role='alert' hidden></p><button type='button' class='go' id='cg'>Signer le contrat</button>") + "</section>";
+  }
+  function brancher(){
+    if(!$("cg")) return; var s = CH.signe($("cs"), $("ce"));
+    $("cg").onclick = function(){ var n = $("cn").value.trim(), g = s(), r = $("cr"); if(!n || !g){ r.textContent = n ? "Il manque votre signature." : "Écrivez votre nom."; r.hidden = false; return; }
+      c = CH.lire(c.ref); if(!CH.signerContrat(c, n, g)){ r.textContent = "Ce contrat ne peut plus être signé. Appelez-nous."; r.hidden = false; return; } $("co").outerHTML = contrat(); $("co").scrollIntoView({block:"center"}); };
+    if(new URLSearchParams(location.search).get("contrat")) $("co").scrollIntoView();
+  }
   $("m").innerHTML = "<h1>" + e(c.nom) + "</h1><p class='ad'>" + e([c.client, c.adresse].filter(Boolean).join(", ")) + "</p><div class='et'>" + et.map(function(x, k){ return "<div class='" + (x[1] ? "ok" : k === ici ? "ici" : "") + "'>" + (x[1] ? "✓ " : "") + x[0] + "</div>"; }).join("") + "</div>"
-    + "<section>" + (b.fini ? "<p class='big'>Votre chantier est terminé</p><p>Fin des travaux signée le " + CH.dfr(c.pv.d, 1) + ".</p>" : n ? "<h2>Prochain passage</h2><p class='big'>" + j(n.date) + " à " + CH.heure(n.h) + "</p><p>" + e(n.nom) + "</p>" : b.aRep ? "<p class='big'>Les travaux sont faits</p><p>Il nous reste " + (b.aRep > 1 ? b.aRep + " points" : "un point") + " à reprendre" + (c.pv.delai ? " avant le " + CH.dfr(c.pv.delai, 1) : "") + ".</p>" : b.travaux ? "<p class='big'>Les travaux sont finis</p><p>Il reste à signer la fin de chantier avec vous.</p>" : "<p class='big'>Nous préparons votre chantier</p><p>Nous vous donnerons la prochaine date.</p>") + "</section>"
+    + contrat() + "<section>" + (b.fini ? "<p class='big'>Votre chantier est terminé</p><p>Fin des travaux signée le " + CH.dfr(c.pv.d, 1) + ".</p>" : n ? "<h2>Prochain passage</h2><p class='big'>" + j(n.date) + " à " + CH.heure(n.h) + "</p><p>" + e(n.nom) + "</p>" : b.aRep ? "<p class='big'>Les travaux sont faits</p><p>Il nous reste " + (b.aRep > 1 ? b.aRep + " points" : "un point") + " à reprendre" + (c.pv.delai ? " avant le " + CH.dfr(c.pv.delai, 1) : "") + ".</p>" : b.travaux ? "<p class='big'>Les travaux sont finis</p><p>Il reste à signer la fin de chantier avec vous.</p>" : "<p class='big'>Nous préparons votre chantier</p><p>Nous vous donnerons la prochaine date.</p>") + "</section>"
     + (c.passages.length ? "<section><h2>Les passages</h2>" + c.passages.map(function(p){ return "<div class='l'><span>" + e(p.nom) + (p.date ? "<small>" + j(p.date) + "</small>" : "") + "</span><span class='" + (p.fait ? "ok2" : "") + "'>" + (p.fait ? "✓ Fait" : p.date ? "Prévu" : "Date à venir") + "</span></div>"; }).join("") + "</section>" : "")
     + (P ? "<section><h2>Photos</h2>" + P + "</section>" : "");
+  brancher();
 })();
 </script></body></html>
