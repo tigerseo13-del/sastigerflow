@@ -323,7 +323,7 @@ var CH = (function(){
     var ex = [
       {ref:"CH-" + an + "-004", nom:"Canalisations du sous-sol", modele:"renov", client:"Résidence Les Lilas", adresse:"12 rue des Lilas, 75019 Paris", note:"Clé chez le gardien, loge à droite. Camion : passer par le portail du parking.", cree:jour(-25), taux:TAUX, sansDevis:false, docs:["DEV-2026-70011"],
        prep:[C("Prendre les mesures",1),C("Commander les tubes et les fixations",1),C("Réserver la carotteuse",1),C("Prévoir l’évacuation des gravats",1),C("Prévenir les occupants de la coupure d’eau",0)],
-       passages:[P("Dépose de l’ancien réseau",4,jour(-6),8,["Pablo","Otman"],1,9),P("Pose des canalisations",7,jour(8),8,["Pablo","Otman"]),P("Contrôle final",1)],
+       passages:[Object.assign(P("Dépose de l’ancien réseau",4,jour(-6),8,["Pablo","Otman"],1,9), {cr:"Ancien réseau déposé dans les deux cages d’escalier. Gravats descendus et évacués. Eau remise à 17 h.\nÀ surveiller : une vanne grippée près de la chaufferie."}),P("Pose des canalisations",7,jour(8),8,["Pablo","Otman"]),P("Contrôle final",1)],
        dep:[E("Tubes PVC, 120 m",780,742),E("Colliers et fixations",190,0),E("Location d’une carotteuse",440,0),E("Sacs et évacuation des gravats",85,92)], photos:[], pv:null,
        histo:H([[jour(-6),"16h20","Passage fait : Dépose de l’ancien réseau"],[jour(-20),"10h15","Acompte de 1 300,20 € reçu"],[jour(-21),"18h02","Devis DEV-2026-70011 signé"],[jour(-25),"09h30","Chantier créé"]])},
       {ref:"CH-" + an + "-003", nom:"Joints de façade sur rue", modele:"repar", client:"Résidence Belleville", adresse:"48 rue de Belleville, 75020 Paris", note:"", cree:jour(-10), taux:TAUX, sansDevis:false, docs:["DEV-2026-70012"],
