@@ -1146,6 +1146,14 @@ body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}b
               onclick="event.preventDefault();event.stopPropagation();bswTog('pb')"
               onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();event.stopPropagation();bswTog('pb')}"><i></i><span class="betaEtat" id="bse-pb">actif</span></span>
       </a>
+      <!-- 22/12 (patron) : « dégage-le de la création de devis, mets-le en bêta ». Le réglage vit ICI, sous son
+           interrupteur : pour tous les clients, ou pour un seul. Caché si la fonction est coupée. -->
+      <style>.pag{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.pag button{text-align:left;border:1.5px solid var(--line);border-radius:12px;padding:13px 15px;background:#fff}.pag b{display:block;font-size:.9rem}.pag small{display:block;color:var(--muted);font-size:.76rem;margin-top:3px;line-height:1.35}.pag .on{border-color:#1E3350;background:#F2F6FB;box-shadow:0 0 0 1px #1E3350}.pad{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px}.pad b{font-size:.88rem}.pad small{display:block;color:var(--muted);font-size:.76rem}.pads{display:flex;flex-wrap:wrap;gap:4px;background:#EDF1F6;border-radius:11px;padding:4px}.pads button{padding:9px 13px;border-radius:8px;font-size:.82rem;font-weight:700}.pads .on{background:#1E3350;color:#fff}@media(max-width:760px){.pag{grid-template-columns:1fr}}.paset{padding:16px;background:#FAFBFC;border-top:1px solid #F1F2F5;border-bottom:1px solid #F1F2F5}.paset>.paq{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;font-size:.86rem}.paset select{font:inherit;font-weight:600;border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;background:#fff;color:inherit;min-width:240px;max-width:100%}.paset .pax{border:0;background:none;font:inherit;font-weight:600;color:#1E3350;text-decoration:underline;cursor:pointer;padding:6px 0}.pag button,.pads button{font-family:inherit;color:inherit;cursor:pointer}</style>
+      <div class="paset" id="paset" hidden>
+        <div class="paq"><label for="pa-qui"><b>Paiement après signature, pour</b></label><select id="pa-qui" onchange="paPeint()"></select><button type="button" class="pax" id="pa-x" onclick="paOte()" hidden>Remettre comme tous les clients</button></div>
+        <div class="pag" id="pa-regle"><button type="button" data-v="choix" onclick="paMet('regle','choix')"><b>Le client choisit</b><small>30 %, 50 %, totalité, ou payer plus tard</small></button><button type="button" data-v="oblig" onclick="paMet('regle','oblig')"><b>Acompte obligatoire</b><small>« Payer plus tard » n'apparaît pas</small></button><button type="button" data-v="sans" onclick="paMet('regle','sans')"><b>Sans acompte</b><small>Il signe, et paie après l'intervention</small></button></div>
+        <div class="pad"><div><b>Délai sur la facture</b><small>Le client ne le voit pas en signant.</small></div><div class="pads" id="pa-delai"><button type="button" data-v="0" onclick="paMet('delai','0')">À réception</button><button type="button" data-v="30" onclick="paMet('delai','30')">30 jours</button><button type="button" data-v="45" onclick="paMet('delai','45')">45 jours</button><button type="button" data-v="60" onclick="paMet('delai','60')">60 jours</button></div></div>
+      </div>
       <!-- 22/12 (patron) : « mets-moi ça dans bêta » — la facture se paie par carte, PDF et e-mail. ALLUMÉ par défaut. -->
       <a class="betarow" href="paiement-facture.html">
         <span class="bn">Paiement facture CB</span>
@@ -4026,7 +4034,28 @@ function bswTog(id){
     }
   }
 }
+/* 22/12 : réglage du paiement après signature. Clé "*" = tous les clients, sinon le nom de celui qui paie. */
+function paMap(){ try{ return JSON.parse(localStorage.getItem("tigerflow-paiement-client")) || {}; }catch(e){ return {}; } }
+function paVal(q){ const m = paMap(), v = m[q] || m["*"] || {}; return {regle: v.regle || "choix", delai: v.delai == null ? 30 : +v.delai}; }
+function paSauve(m){ try{ localStorage.setItem("tigerflow-paiement-client", JSON.stringify(m)); }catch(e){} paPeint(); }
+function paPeint(){
+  const z = document.getElementById("paset"), s = document.getElementById("pa-qui"); if(!z || !s) return;
+  z.hidden = !bswOn("pb");
+  const m = paMap(), noms = {}, q = s.value || "*";
+  Object.keys(m).forEach(n => { if(n !== "*") noms[n] = 1; });
+  ["tigerflow-inbox-clients", "tigerflow-clients-cache"].forEach(k => { try{ (JSON.parse(localStorage.getItem(k)) || []).forEach(c => { if(c && c.nom) noms[c.nom] = 1; }); }catch(e){} });
+  s.innerHTML = ""; s.add(new Option("Tous les clients", "*"));
+  Object.keys(noms).sort((a, b) => a.localeCompare(b, "fr")).forEach(n => s.add(new Option(n + (m[n] ? " · réglage à part" : ""), n)));
+  s.value = q; if(!s.value) s.value = "*";
+  const v = paVal(s.value);
+  document.getElementById("pa-x").hidden = s.value === "*" || !m[s.value];
+  [["pa-regle", v.regle], ["pa-delai", v.delai]].forEach(p => document.getElementById(p[0]).querySelectorAll("button").forEach(b => {
+    const o = b.dataset.v === String(p[1]); b.classList.toggle("on", o); b.setAttribute("aria-pressed", o); }));
+}
+function paMet(k, v){ const q = document.getElementById("pa-qui").value || "*", m = paMap(), a = paVal(q); a[k] = k === "delai" ? +v : v; m[q] = a; paSauve(m); if(typeof toast === "function") toast("Enregistré pour " + (q === "*" ? "tous les clients" : q)); }
+function paOte(){ const m = paMap(); delete m[document.getElementById("pa-qui").value]; paSauve(m); }
 function bswPaint(){
+  paPeint();
   Object.keys(BSW).forEach(function(id){
     const on = bswOn(id);
     const sw = document.getElementById("bsw-" + id);
