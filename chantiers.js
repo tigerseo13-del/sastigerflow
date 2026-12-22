@@ -18,20 +18,29 @@ var CH = (function(){
   function r2(n){ return Math.round(n * 100) / 100; }
   function uid(){ return Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); }
 
-  /* un point de départ par type de chantier : tout se modifie ensuite */
+  /* un point de départ par type de chantier : tout se modifie ensuite.
+     22/12 (patron) : « TigerFlow c'est TOUS les métiers » : des types généralistes, jamais ceux d'un seul métier */
   var MODELES = {
-    filet:{n:"Pose de filets", s:"Cour, façade, parking",
-      prep:["Mesurer la surface à couvrir","Choisir l’accès en hauteur (nacelle, cordiste, échafaudage)","Demander l’autorisation de voirie si besoin","Commander le filet et les fixations","Prévenir les occupants"],
-      pass:[["Nettoyage et désinfection",4],["Pose du filet",7],["Contrôle final",1]],
-      dep:["Filet anti-pigeons","Câbles et fixations","Location de nacelle"]},
-    pics:{n:"Pose de pics", s:"Corniches, rebords, enseignes",
-      prep:["Mesurer les mètres à équiper","Choisir l’accès en hauteur","Commander les pics et la colle"],
-      pass:[["Nettoyage des rebords",3],["Pose des pics",6]],
-      dep:["Pics inox","Colle et fixations","Location de nacelle"]},
-    fientes:{n:"Nettoyage de fientes", s:"Combles, toiture, balcons",
-      prep:["Vérifier l’accès et la ventilation","Prévoir les protections (masque, combinaison)","Prévoir l’évacuation des déchets"],
-      pass:[["Ramassage et évacuation",6],["Désinfection",3]],
-      dep:["Désinfectant","Sacs et évacuation des déchets"]},
+    pose:{n:"Installation", s:"Équipement, clôture, filet, clim",
+      prep:["Prendre les mesures","Choisir l’accès (échelle, échafaudage, nacelle)","Commander le matériel","Demander les autorisations si besoin","Prévenir les occupants"],
+      pass:[["Préparation du chantier",4],["Pose",7],["Contrôle final",1]],
+      dep:["Matériel à poser","Fixations et fournitures","Location de matériel"]},
+    renov:{n:"Rénovation", s:"Remplacer, refaire, remettre aux normes",
+      prep:["Prendre les mesures","Commander les matériaux","Prévoir les coupures (eau, électricité)","Prévoir l’évacuation des déchets","Prévenir les occupants"],
+      pass:[["Dépose de l’existant",4],["Travaux",7],["Finitions et contrôle",3]],
+      dep:["Matériaux","Fournitures","Évacuation des déchets"]},
+    repar:{n:"Réparation", s:"Fuite, panne, dégât",
+      prep:["Trouver l’origine du problème","Commander les pièces","Prévoir l’accès"],
+      pass:[["Réparation",4],["Contrôle",1]],
+      dep:["Pièces","Fournitures"]},
+    nett:{n:"Nettoyage", s:"Locaux, façade, canalisations",
+      prep:["Vérifier l’accès, l’eau et l’électricité","Prévoir les protections","Prévoir l’évacuation des déchets"],
+      pass:[["Préparation et protection",2],["Nettoyage",6]],
+      dep:["Produits","Protections","Évacuation des déchets"]},
+    trait:{n:"Traitement", s:"Nuisibles, bois, humidité, mousse",
+      prep:["Vérifier l’accès","Prévoir les produits et les protections","Donner les consignes aux occupants"],
+      pass:[["Premier traitement",3],["Deuxième traitement",2],["Contrôle",1]],
+      dep:["Produits","Protections"]},
     autre:{n:"Autre chantier", s:"Vous ajoutez vos passages", prep:[], pass:[], dep:[]}
   };
 
@@ -59,11 +68,16 @@ var CH = (function(){
       /* l'uid commence par une date en millisecondes : le calendrier la relit */
       var u = (t0 + i) + "-ch" + Math.floor(Math.random() * 1e5); p.uids.push(u);
       L.push({uid:u, did:"", client:c.client || c.nom, rue:a ? a[1] : c.adresse || "", cp:a ? a[2] : "", ville:a ? a[3] : "", date:p.date, start:p.h, dur:p.dur,
-        type:c.modele === "autre" ? "autre" : "pigeon", typeLibre:c.modele === "autre" ? c.nom : "", mode:"ctr", tech:t, montant:"", chantier:c.ref,
-        note:"Chantier " + c.ref + " : " + p.nom + (p.note ? "\n" + p.note : "") + (c.note ? "\nAccès : " + c.note : "")});
+        type:"autre", typeLibre:c.nom, mode:"ctr", tech:t, montant:"", chantier:c.ref,
+        note:"Chantier " + c.ref + " : " + p.nom + (p.note ? "\n" + p.note : "") + (c.note ? "\nAccès : " + c.note : "") + A(c.contacts).map(function(k){ return "\nSur place : " + k.nom + (k.role ? " (" + k.role + ")" : "") + " " + k.tel; }).join("") + (A(p.emp).length ? "\nÀ emporter : " + p.emp.map(function(m){ return m.nom + (m.q ? " " + qte(m) : ""); }).join(", ") : "")});
     });
     W(KI, L);
   }
+  /* contacts sur place ou matériel changés : les passages à venir du calendrier suivent */
+  function reposer(c){ c.passages.forEach(function(p){ if(p.date && !p.fait) poser(c, p); }); }
+  function qte(m){ return m.q ? String(m.q).replace(".", ",") + (m.u ? " " + m.u + (m.q > 1 && m.u === "pièce" ? "s" : "") : "") : ""; }
+  /* où est le matériel : chargé, au dépôt, à louer, à acheter. L = articles() */
+  function ou(m, L){ if(m.ok) return ["ok", "Chargé"]; if(m.src === "louer") return ["att", "À louer"]; if(m.src === "acheter") return ["att", "À acheter"]; var a = m.art && L.find(function(x){ return x.id === m.art; }); if(!a) return ["", "Au dépôt"]; var r = r2((m.q || 0) - a.q); return r > 0 ? ["non", "Manque " + qte({q:r, u:m.u})] : ["", qte({q:a.q, u:a.u}) + " au dépôt"]; }
   /* le calendrier a pu déplacer ou supprimer le passage : on relit avant d'afficher */
   function relire(c){
     var L = A(J(KI, [])), change = false;
@@ -104,7 +118,7 @@ var CH = (function(){
     var ref; do{ ref = "DEV-" + new Date().getFullYear() + "-" + (10000 + Math.floor(Math.random() * 89999)); }while(A(J("tigerflow-inbox-devis", [])).some(function(d){ return d && d.ref === ref; }));
     var L = A(J("tigerflow-inbox-devis", [])), p = L.find(function(d){ return d && (d.chantier === c.ref || A(c.docs).indexOf(d.ref) > -1) && !d.avenant; }), auj = iso(new Date());
     L.push({ref:ref, client:c.client, payeur:p ? p.payeur : undefined, titre:"Travaux en plus : " + o.t, date:auj, valid:auj, statut:"gagne", remise:0, montant:r2(o.ht * (1 + o.tva / 100)), avenant:true, chantier:c.ref,
-      lignes:[{designation:o.t, desc:"Demandé sur place, signé par " + o.nom + ".", qte:1, pu:o.ht, tva:o.tva, emo:"🕊️", img:""}], frais:[]});
+      lignes:[{designation:o.t, desc:"Demandé sur place, signé par " + o.nom + ".", qte:1, pu:o.ht, tva:o.tva, emo:"🔧", img:""}], frais:[]});
     if(!W("tigerflow-inbox-devis", L)) return false;
     var sd = J("tigerflow-devis-statuts", {}); sd[ref] = "gagne"; W("tigerflow-devis-statuts", sd);
     c.plus = A(c.plus); c.plus.push({id:uid(), ref:ref, t:o.t, h:o.h, d:auj, qui:o.qui || "", nom:o.nom, sig:o.sig});
@@ -119,12 +133,16 @@ var CH = (function(){
 
   /* ── matériel : le stock est celui de stock.html (tigerflow-stock-v7). Tant que cette page n'a jamais été ouverte,
      il n'existe pas : les sorties attendent dans les chantiers et stock.html les reprend (versStock). ── */
-  var KS = "tigerflow-stock-v7", PIG = [["pg1","Filet anti-pigeons","m²",50,6.2,200],["pg2","Fixations inox","pièce",50,2.3,160],["pg3","Câble inox","m",30,1.4,100],["pg4","Pics inox","m",30,5.2,120]];
+  var KS = "tigerflow-stock-v7", ART = [["pg1","Tube PVC","m",50,6.2,200],["pg2","Fixations","pièce",50,2.3,160],["pg3","Bâche de protection","m²",30,1.4,100],["pg4","Sacs à gravats","pièce",30,.6,120]];
   function depot(S){ return S.lieux.find(function(l){ return l.t === "d"; }) || S.lieux[0]; }
   function lireStock(){ var S = J(KS, null); return S && S.produits && S.lieux && S.lieux.length ? S : null; }
   function versStock(S){
     var D = depot(S), n = 0; if(!D) return 0; S.q = S.q || {}; var Q = S.q[D.id] = S.q[D.id] || {}, auj = iso(new Date());
-    if(!S.pig && (S.metier || "nuisibles") === "nuisibles"){ PIG.forEach(function(a){ if(!S.produits.some(function(p){ return p.id === a[0]; })){ S.produits.push({id:a[0], nom:a[1], u:a[2], cat:"Pigeons", seuil:a[3], min:0, pa:a[4], fo:"", lot:0, cb:""}); Q[a[0]] = a[5]; } }); S.pig = 1; n++; }
+    if(S.pig !== 2){
+      /* 22/12 : articles communs à tous les métiers ; ils remplacent ceux de la première version */
+      if(S.pig || S.produits.length || S.vide) ART.forEach(function(a){ var p = S.produits.find(function(x){ return x.id === a[0]; }), neuf = !p; if(S.pig && neuf) return; if(neuf) S.produits.push(p = {id:a[0], min:0, fo:"", lot:0, cb:""}); p.nom = a[1]; p.u = a[2]; p.cat = "Chantier"; p.seuil = a[3]; p.pa = a[4]; if(neuf) Q[a[0]] = a[5]; });
+      S.pig = 2; n++;
+    }
     S.auto = S.auto || {};
     tous().forEach(function(c){ A(c.mat).forEach(function(m){
       var k = "ch|" + m.id, dl = r2(m.q - (S.auto[k] || 0)); if(!dl || !S.produits.some(function(p){ return p.id === m.art; })) return;
@@ -136,8 +154,8 @@ var CH = (function(){
   }
   function majStock(){ var S = lireStock(); if(S && versStock(S)) W(KS, S); }
   function articles(){
-    var S = lireStock() || {metier:"nuisibles", produits:[], lieux:[{id:"d1", nom:"Dépôt", t:"d"}], q:{}}; versStock(S); var Q = S.q[depot(S).id];
-    return S.produits.filter(function(p){ return p.k !== "m"; }).map(function(p){ return {id:p.id, nom:p.nom, u:p.u || "", cat:p.cat || "", pa:+p.pa || 0, seuil:+p.seuil || 0, q:+Q[p.id] || 0}; }).sort(function(a, b){ return (b.cat === "Pigeons") - (a.cat === "Pigeons"); });
+    var S = lireStock() || {metier:"nuisibles", produits:[], lieux:[{id:"d1", nom:"Dépôt", t:"d"}], q:{}, vide:1}; versStock(S); var Q = S.q[depot(S).id];
+    return S.produits.filter(function(p){ return p.k !== "m"; }).map(function(p){ return {id:p.id, nom:p.nom, u:p.u || "", cat:p.cat || "", pa:+p.pa || 0, seuil:+p.seuil || 0, q:+Q[p.id] || 0}; }).sort(function(a, b){ return (b.cat === "Chantier") - (a.cat === "Chantier"); });
   }
   /* le matériel pris devient une dépense réelle ; il remplit la ligne prévue du même nom si elle est encore vide */
   function majDep(c){
@@ -158,7 +176,7 @@ var CH = (function(){
   function rendre(c, id){ var m = A(c.mat).find(function(x){ return x.id === id; }); if(!m || !m.q) return; noter(c, "Matériel remis en stock : " + String(m.q).replace(".", ",") + " " + m.u + " " + m.nom); m.q = 0; majDep(c); if(garder(c)) majStock(); }
 
   /* ── contrôle annuel : un contrat « brouillon », qui devient « actif » quand le client signe ── */
-  var ENT = {filet:["Contrôle annuel des filets", ["Vérifier les fixations","Retendre le filet","Réparer les petits trous"]], pics:["Contrôle annuel des pics", ["Vérifier la tenue des pics","Recoller ou remplacer les pics abîmés","Nettoyer les rebords"]], fientes:["Contrôle annuel anti-pigeons", ["Vérifier les accès","Nettoyer les nouvelles traces","Signaler les points à protéger"]], autre:["Contrôle annuel", ["Vérifier l’état des travaux"]]};
+  var ENT = {pose:["Contrôle annuel de l’installation", ["Vérifier l’état général","Resserrer les fixations","Faire les petits réglages"]], renov:["Contrôle annuel des travaux", ["Vérifier l’état des travaux","Reprendre les petits défauts"]], repar:["Contrôle annuel", ["Vérifier la réparation","Vérifier ce qui est autour"]], nett:["Nettoyage annuel", ["Vérifier l’accès","Nettoyer","Signaler les points à surveiller"]], trait:["Contrôle annuel du traitement", ["Vérifier les zones traitées","Retraiter si besoin","Signaler les points à protéger"]], autre:["Contrôle annuel", ["Vérifier l’état des travaux"]]};
   function plusAns(d, n, j){ var x = new Date(d + "T12:00:00"); x.setFullYear(x.getFullYear() + n); x.setDate(x.getDate() + (j || 0)); if(!j) while(x.getDay() % 6 === 0) x.setDate(x.getDate() + 1); return iso(x); }
   function contrat(c, o){
     var K2 = "tigerflow-inbox-contrats", L = A(J(K2, [])), e = c.ent || {}, ref = e.ref || "CTR-" + new Date().getFullYear() + "-" + (10000 + Math.floor(Math.random() * 89999));
@@ -171,7 +189,7 @@ var CH = (function(){
     var e = c.ent; if(!e || e.st !== "envoye") return false; e.st = "signe"; e.nom = nom; e.sig = sig; e.d = iso(new Date());
     W("tigerflow-inbox-contrats", A(J("tigerflow-inbox-contrats", [])).map(function(x){ if(x && x.ref === e.ref) x.statut = "actif"; return x; }));
     var a = /^(.*?),?\s*(\d{5})\s+(.+)$/.exec(c.adresse || ""), L = A(J(KI, []));
-    L.push({uid:Date.now() + "-ct" + Math.floor(Math.random() * 1e5), did:"", client:c.client || c.nom, rue:a ? a[1] : c.adresse || "", cp:a ? a[2] : "", ville:a ? a[3] : "", date:e.date, start:9, dur:2, type:c.modele === "autre" ? "autre" : "pigeon", typeLibre:c.modele === "autre" ? e.titre : "", mode:"ctr", tech:e.tech || "", montant:"", note:e.titre + " (" + e.ref + ")\n" + e.taches.join("\n")}); W(KI, L);
+    L.push({uid:Date.now() + "-ct" + Math.floor(Math.random() * 1e5), did:"", client:c.client || c.nom, rue:a ? a[1] : c.adresse || "", cp:a ? a[2] : "", ville:a ? a[3] : "", date:e.date, start:9, dur:2, type:"autre", typeLibre:e.titre, mode:"ctr", tech:e.tech || "", montant:"", note:e.titre + " (" + e.ref + ")\n" + e.taches.join("\n")}); W(KI, L);
     noter(c, "Contrat de contrôle annuel signé par " + nom); return garder(c);
   }
 
@@ -254,17 +272,34 @@ var CH = (function(){
   function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 
   /* ── les 4 exemples, une seule fois par navigateur ── */
+  var KE = "tigerflow-chantiers-exemple", VIEUX = {"-004":"Filets cour intérieure", "-003":"Pics façade sur rue", "-002":"Filet parking couvert", "-001":"Nettoyage des combles"};
+  /* 22/12 : les premiers exemples étaient tous des chantiers de pigeons. On les remplace ; un chantier créé à la main est gardé. */
+  function anciens(){
+    var L = tous(), out = L.filter(function(c){ return /^CH-\d{4}-00[1-4]$/.test(c.ref) && VIEUX[c.ref.slice(-4)] === c.nom; }), dv = {}, ct = {};
+    out.forEach(function(c){
+      A(c.mat).forEach(function(m){ m.q = 0; }); garder(c); c.passages.forEach(retirer);
+      A(c.plus).forEach(function(x){ dv[x.ref] = 1; }); A(c.docs).forEach(function(r){ if(/^DEV-2026-7001[1-3]$/.test(r)){ dv[r] = 1; dv[r.replace("DEV", "FAC")] = 1; } }); if(c.ent && c.ent.ref) ct[c.ent.ref] = 1;
+    });
+    majStock();
+    [["tigerflow-inbox-devis", dv], ["tigerflow-inbox-factures", dv], ["tigerflow-inbox-contrats", ct]].forEach(function(x){ var B = J(x[0], null); if(Array.isArray(B)) W(x[0], B.filter(function(d){ return !d || !x[1][d.ref]; })); });
+    var R = out.map(function(c){ return c.ref; }), T = {filet:"pose", pics:"pose", fientes:"nett"};
+    W(K, L.filter(function(c){ return R.indexOf(c.ref) < 0; }).map(function(c){ c.modele = T[c.modele] || c.modele; return c; })); tous().forEach(function(c){ relire(c); reposer(c); garder(c); });
+    return R;
+  }
   function exemple(){
-    if(localStorage.getItem("tigerflow-chantiers-exemple") === "1") return;
-    var l = function(d, q, pu, desc){ return {designation:d, desc:desc || "", qte:q, pu:pu, tva:10, emo:"🕊️", img:""}; };
+    var vu = localStorage.getItem(KE), seul = null; if(vu === "2") return;
+    if(vu === "1"){ seul = anciens(); if(!seul.length){ localStorage.setItem(KE, "2"); return; } }
+    var l = function(d, q, pu, desc){ return {designation:d, desc:desc || "", qte:q, pu:pu, tva:10, emo:"🔧", img:""}; };
     var dv = [
-      {ref:"DEV-2026-70011", client:"Résidence Les Lilas", payeur:"Foncia Gestion", titre:"Dépigeonnage et pose de filets, cour intérieure", date:jour(-24), valid:jour(20), statut:"gagne", remise:0, montant:4334, lignes:[l("Nettoyage et désinfection des fientes",1,620,"Cour intérieure, 6 balcons."),l("Filet anti-pigeons, fourni et posé",120,24,"Au m², maille 50 mm."),l("Nacelle",1,440)], frais:[]},
-      {ref:"DEV-2026-70012", client:"Résidence Belleville", payeur:"Foncia Gestion", titre:"Pics anti-pigeons, façade sur rue", date:jour(-9), valid:jour(21), statut:"gagne", remise:0, montant:1386, lignes:[l("Nettoyage des rebords",1,180),l("Pics inox, fournis et posés",60,18,"Au mètre.")], frais:[]},
-      {ref:"DEV-2026-70013", client:"Groupe Immo SA", titre:"Nettoyage de fientes, combles", date:jour(-50), valid:jour(-20), statut:"gagne", remise:0, montant:1078, lignes:[l("Ramassage et évacuation des fientes",1,680),l("Désinfection des combles",1,300)], frais:[]}];
+      {ref:"DEV-2026-70011", client:"Résidence Les Lilas", payeur:"Foncia Gestion", titre:"Remplacement des canalisations, sous-sol", date:jour(-24), valid:jour(20), statut:"gagne", remise:0, montant:4334, lignes:[l("Dépose de l’ancien réseau",1,620,"Sous-sol, deux cages d’escalier."),l("Canalisation PVC, fournie et posée",120,24,"Au mètre."),l("Location d’une carotteuse",1,440)], frais:[]},
+      {ref:"DEV-2026-70012", client:"Résidence Belleville", payeur:"Foncia Gestion", titre:"Réparation des joints, façade sur rue", date:jour(-9), valid:jour(21), statut:"gagne", remise:0, montant:1386, lignes:[l("Protection des abords",1,180),l("Joint de façade, fourni et posé",60,18,"Au mètre.")], frais:[]},
+      {ref:"DEV-2026-70013", client:"Groupe Immo SA", titre:"Débarras et désinfection des caves", date:jour(-50), valid:jour(-20), statut:"gagne", remise:0, montant:1078, lignes:[l("Ramassage et évacuation des encombrants",1,680),l("Désinfection des caves",1,300)], frais:[]}];
     var fa = [
-      {ref:"FAC-2026-70011", client:"Résidence Les Lilas", payeur:"Foncia Gestion", titre:"Acompte 30 % : dépigeonnage et pose de filets", date:jour(-20), valid:jour(-20), statut:"payee", remise:0, montant:1300.2, depuis:"DEV-2026-70011", acompte:{pc:30, base:4334}, deduit:0, lignes:[{designation:"Acompte 30 % sur devis DEV-2026-70011", qte:1, pu:1182, tva:10, emo:"💶"}], frais:[]},
-      {ref:"FAC-2026-70013", client:"Groupe Immo SA", titre:"Nettoyage de fientes, combles", date:jour(-28), valid:jour(-2), statut:"envoyee", remise:0, montant:1078, depuis:"DEV-2026-70013", lignes:dv[2].lignes, frais:[]}];
+      {ref:"FAC-2026-70011", client:"Résidence Les Lilas", payeur:"Foncia Gestion", titre:"Acompte 30 % : remplacement des canalisations", date:jour(-20), valid:jour(-20), statut:"payee", remise:0, montant:1300.2, depuis:"DEV-2026-70011", acompte:{pc:30, base:4334}, deduit:0, lignes:[{designation:"Acompte 30 % sur devis DEV-2026-70011", qte:1, pu:1182, tva:10, emo:"💶"}], frais:[]},
+      {ref:"FAC-2026-70013", client:"Groupe Immo SA", titre:"Débarras et désinfection des caves", date:jour(-28), valid:jour(-2), statut:"envoyee", remise:0, montant:1078, depuis:"DEV-2026-70013", lignes:dv[2].lignes, frais:[]}];
     var pousse = function(k, L){ var B = A(J(k, [])); L.forEach(function(x){ if(!B.some(function(y){ return y && y.ref === x.ref; })) B.push(x); }); W(k, B); };
+    if(seul){ var de = {"DEV-2026-70011":"-004", "DEV-2026-70012":"-003", "DEV-2026-70013":"-001"}, remis = function(r){ return seul.some(function(s){ return s.slice(-4) === de[r]; }); }; dv = dv.filter(function(d){ return remis(d.ref); }); fa = fa.filter(function(f){ return remis(f.depuis); }); }
+    var garde = function(c){ return !seul || seul.indexOf(c.ref) > -1; };
     pousse("tigerflow-inbox-devis", dv); pousse("tigerflow-inbox-factures", fa);
     var sd = J("tigerflow-devis-statuts", {}); dv.forEach(function(d){ sd[d.ref] = "gagne"; }); W("tigerflow-devis-statuts", sd);
     var sf = J("tigerflow-factures-statuts", {}); sf["FAC-2026-70011"] = "payee"; W("tigerflow-factures-statuts", sf);
@@ -275,24 +310,26 @@ var CH = (function(){
     var C = function(t, ok){ return {id:uid(), t:t, ok:!!ok}; };
     var an = new Date().getFullYear(), base = tous(), H = function(L){ return L.map(function(x){ return {d:x[0], h:x[1], t:x[2]}; }); };
     var ex = [
-      {ref:"CH-" + an + "-004", nom:"Filets cour intérieure", modele:"filet", client:"Résidence Les Lilas", adresse:"12 rue des Lilas, 75019 Paris", note:"Clé chez le gardien, loge à droite. Nacelle : passer par le portail du parking.", cree:jour(-25), taux:TAUX, sansDevis:false, docs:["DEV-2026-70011"],
-       prep:[C("Mesurer la surface à couvrir",1),C("Choisir l’accès en hauteur (nacelle, cordiste, échafaudage)",1),C("Demander l’autorisation de voirie si besoin",1),C("Commander le filet et les fixations",1),C("Prévenir les occupants",0)],
-       passages:[P("Nettoyage et désinfection",4,jour(-6),8,["Pablo","Otman"],1,9),P("Pose du filet",7,jour(8),8,["Pablo","Otman"]),P("Contrôle final",1)],
-       dep:[E("Filet anti-pigeons, 120 m²",780,742),E("Câbles et fixations",190,0),E("Location de nacelle",440,0),E("Désinfectant et sacs",85,92)], photos:[], pv:null,
-       histo:H([[jour(-6),"16h20","Passage fait : Nettoyage et désinfection"],[jour(-20),"10h15","Acompte de 1 300,20 € reçu"],[jour(-21),"18h02","Devis DEV-2026-70011 signé"],[jour(-25),"09h30","Chantier créé"]])},
-      {ref:"CH-" + an + "-003", nom:"Pics façade sur rue", modele:"pics", client:"Résidence Belleville", adresse:"48 rue de Belleville, 75020 Paris", note:"", cree:jour(-10), taux:TAUX, sansDevis:false, docs:["DEV-2026-70012"],
-       prep:[C("Mesurer les mètres à équiper",1),C("Choisir l’accès en hauteur",0),C("Commander les pics et la colle",0)], passages:[P("Nettoyage des rebords",3),P("Pose des pics",6)],
-       dep:[E("Pics inox, 60 m",310),E("Colle et fixations",60)], photos:[], pv:null, histo:H([[jour(-3),"11h40","Devis DEV-2026-70012 signé"],[jour(-10),"14h05","Chantier créé"]])},
-      {ref:"CH-" + an + "-002", nom:"Filet parking couvert", modele:"filet", client:"Résidence Trudaine", adresse:"15 avenue Trudaine, 75009 Paris", note:"", cree:jour(-2), taux:TAUX, sansDevis:false, docs:[],
-       prep:MODELES.filet.prep.map(function(t){ return C(t); }), passages:MODELES.filet.pass.map(function(p){ return P(p[0], p[1]); }), dep:MODELES.filet.dep.map(function(t){ return E(t, 0); }), photos:[], pv:null, histo:H([[jour(-2),"09h12","Chantier créé"]])},
-      {ref:"CH-" + an + "-001", nom:"Nettoyage des combles", modele:"fientes", client:"Groupe Immo SA", adresse:"3 avenue Foch, 75016 Paris", note:"", cree:jour(-52), taux:TAUX, sansDevis:false, docs:["DEV-2026-70013"],
-       prep:MODELES.fientes.prep.map(function(t){ return C(t, 1); }), passages:[P("Ramassage et évacuation",6,jour(-34),8,["Fredo"],1,7),P("Désinfection",3,jour(-32),9,["Fredo"],1,3)],
+      {ref:"CH-" + an + "-004", nom:"Canalisations du sous-sol", modele:"renov", client:"Résidence Les Lilas", adresse:"12 rue des Lilas, 75019 Paris", note:"Clé chez le gardien, loge à droite. Camion : passer par le portail du parking.", cree:jour(-25), taux:TAUX, sansDevis:false, docs:["DEV-2026-70011"],
+       prep:[C("Prendre les mesures",1),C("Commander les tubes et les fixations",1),C("Réserver la carotteuse",1),C("Prévoir l’évacuation des gravats",1),C("Prévenir les occupants de la coupure d’eau",0)],
+       passages:[P("Dépose de l’ancien réseau",4,jour(-6),8,["Pablo","Otman"],1,9),P("Pose des canalisations",7,jour(8),8,["Pablo","Otman"]),P("Contrôle final",1)],
+       dep:[E("Tubes PVC, 120 m",780,742),E("Colliers et fixations",190,0),E("Location d’une carotteuse",440,0),E("Sacs et évacuation des gravats",85,92)], photos:[], pv:null,
+       histo:H([[jour(-6),"16h20","Passage fait : Dépose de l’ancien réseau"],[jour(-20),"10h15","Acompte de 1 300,20 € reçu"],[jour(-21),"18h02","Devis DEV-2026-70011 signé"],[jour(-25),"09h30","Chantier créé"]])},
+      {ref:"CH-" + an + "-003", nom:"Joints de façade sur rue", modele:"repar", client:"Résidence Belleville", adresse:"48 rue de Belleville, 75020 Paris", note:"", cree:jour(-10), taux:TAUX, sansDevis:false, docs:["DEV-2026-70012"],
+       prep:[C("Mesurer les joints à refaire",1),C("Choisir l’accès en hauteur",0),C("Commander le mastic",0)], passages:[P("Protection et dépose des vieux joints",3),P("Pose des nouveaux joints",6)],
+       dep:[E("Mastic de façade, 60 m",310),E("Protections",60)], photos:[], pv:null, histo:H([[jour(-3),"11h40","Devis DEV-2026-70012 signé"],[jour(-10),"14h05","Chantier créé"]])},
+      {ref:"CH-" + an + "-002", nom:"Climatisation des bureaux", modele:"pose", client:"Résidence Trudaine", adresse:"15 avenue Trudaine, 75009 Paris", note:"", cree:jour(-2), taux:TAUX, sansDevis:false, docs:[],
+       prep:MODELES.pose.prep.map(function(t){ return C(t); }), passages:MODELES.pose.pass.map(function(p){ return P(p[0], p[1]); }), dep:MODELES.pose.dep.map(function(t){ return E(t, 0); }), photos:[], pv:null, histo:H([[jour(-2),"09h12","Chantier créé"]])},
+      {ref:"CH-" + an + "-001", nom:"Débarras et désinfection des caves", modele:"nett", client:"Groupe Immo SA", adresse:"3 avenue Foch, 75016 Paris", note:"", cree:jour(-52), taux:TAUX, sansDevis:false, docs:["DEV-2026-70013"],
+       prep:MODELES.nett.prep.map(function(t){ return C(t, 1); }), passages:[P("Débarras et évacuation",6,jour(-34),8,["Fredo"],1,7),P("Désinfection",3,jour(-32),9,["Fredo"],1,3)],
        dep:[E("Désinfectant",60,55),E("Sacs et évacuation des déchets",120,148)], photos:[], pv:{nom:"M. Renard", qual:"Gérant", d:jour(-32), h:"12h10", tech:"Fredo", ctrl:["Travaux conformes au devis","Chantier laissé propre","Clés et badges rendus"], reserves:[], sig:""}, histo:H([[jour(-32),"12h10","PV de réception signé par M. Renard"],[jour(-32),"11h55","Passage fait : Désinfection"],[jour(-52),"10h00","Chantier créé"]])}];
-    ex = ex.filter(function(c){ return !base.some(function(b){ return b.ref === c.ref; }); });
+    ex[0].contacts = [{id:uid(), nom:"M. Bernard", role:"Gardien, loge à droite", tel:"01 99 00 12 34"}, {id:uid(), nom:"Mme Leroy", role:"Conseil syndical", tel:"01 99 00 56 78"}];
+    ex[0].passages[1].emp = [{id:uid(), nom:"Tube PVC", q:120, u:"m", art:"pg1"}, {id:uid(), nom:"Fixations", q:40, u:"pièce", art:"pg2"}, {id:uid(), nom:"Bâche de protection", q:60, u:"m²", art:"pg3"}, {id:uid(), nom:"Carotteuse", q:1, u:"", src:"louer"}];
+    ex = ex.filter(function(c){ return garde(c) && !base.some(function(b){ return b.ref === c.ref; }); });
     W(K, base.concat(ex)); ex.forEach(function(c){ c.passages.forEach(function(p){ if(p.date && !p.fait) poser(c, p); }); garder(c); });
-    localStorage.setItem("tigerflow-chantiers-exemple", "1");
+    localStorage.setItem(KE, "2");
   }
   try{ exemple(); }catch(e){}
-  return {J:J, W:W, A:A, iso:iso, uid:uid, r2:r2, MODELES:MODELES, ST:ST, tous:tous, lire:lire, garder:garder, noter:noter, creer:creer, poser:poser, retirer:retirer, relire:relire, conflit:conflit, docs:docs, bilan:bilan, frais:frais, seuil:seuil, reserves:reserves, ajouterPlus:ajouterPlus, oterPlus:oterPlus, versStock:versStock, articles:articles, prendre:prendre, rendre:rendre, ENT:ENT, plusAns:plusAns, contrat:contrat, signerContrat:signerContrat, pause:pause, ecoule:ecoule, hm:hm, signe:signe, image:image, eur:eur, dfr:dfr, heure:heure, dureeTxt:dureeTxt, esc:esc,
+  return {J:J, W:W, A:A, iso:iso, uid:uid, r2:r2, MODELES:MODELES, ST:ST, tous:tous, lire:lire, garder:garder, noter:noter, creer:creer, poser:poser, reposer:reposer, qte:qte, ou:ou, retirer:retirer, relire:relire, conflit:conflit, docs:docs, bilan:bilan, frais:frais, seuil:seuil, reserves:reserves, ajouterPlus:ajouterPlus, oterPlus:oterPlus, versStock:versStock, articles:articles, prendre:prendre, rendre:rendre, ENT:ENT, plusAns:plusAns, contrat:contrat, signerContrat:signerContrat, pause:pause, ecoule:ecoule, hm:hm, signe:signe, image:image, eur:eur, dfr:dfr, heure:heure, dureeTxt:dureeTxt, esc:esc,
     oter:function(ref){ var c = lire(ref); if(!c) return; c.passages.forEach(function(p){ if(!p.fait) retirer(p); }); W(K, tous().filter(function(x){ return x.ref !== ref; })); }};
 })();
