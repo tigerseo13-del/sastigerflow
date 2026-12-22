@@ -40,6 +40,7 @@ const ATTENDU = {
   "devis-liste.html":      "#",
   "devis.html":            "devis-liste.html",
   "devis-detail.html":     "devis-liste.html",
+  "chantiers.html":        "chantiers.html",
   "contrats-liste.html":   "#",
   "contrat.html":          "contrats-liste.html",
   "contrat-nouveau.html":  "contrats-liste.html",
