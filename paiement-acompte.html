@@ -49,6 +49,7 @@ h2{font-size:24px;letter-spacing:-.4px;margin-bottom:20px}
 .fin h2{font-size:30px;margin-bottom:8px}.fin p{font-size:18px;color:#4A5B72}.fin .now{margin:24px 0;padding:16px 22px}
 .fin ol{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:14px}.fin li{display:flex;gap:14px;align-items:center;font-size:18px}.fin li i{flex:none;width:34px;height:34px;border-radius:50%;background:#1E3350;color:#fff;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:16px}.fin h3{font-size:20px;margin-bottom:14px}
 .cop{background:#E6EDF6;border-radius:8px;padding:6px 12px;font-size:14px;font-weight:700;margin-left:10px}.cop:hover{background:#D5E0EE}.fin .l{flex-wrap:wrap}.fin .l b{white-space:normal;margin-left:auto;text-align:right}
+.pj{display:flex;align-items:center;gap:14px;border:1px solid #DDE4ED;border-radius:14px;padding:14px 18px;margin-bottom:10px}.pj b{font-size:17px}.pj a{color:inherit;font-weight:600;text-underline-offset:4px}.pj em{margin-left:auto;color:#12652F;font-weight:700;font-size:15px;white-space:nowrap}.fin .pj~h3{margin-top:26px}
 .lien{font-weight:600;text-decoration:underline;text-underline-offset:4px;padding:8px 0}
 .ft{max-width:1200px;margin:auto;padding:0 24px 36px;color:#5F6F85;font-size:15px}
 @media(max-width:1000px){.g{grid-template-columns:minmax(0,1fr)}}
@@ -126,10 +127,28 @@ em{font-style:normal}
     var deja = (J("tigerflow-acomptes", {}) || {})[ref];
     if(deja){ S.fini = deja.moyen; S.part = deja.part; }
   }
+  /* pas encore signé (ou devis périmé) : on repasse par le devis */
+  if(rec && ON && !S.fini && (((J("tigerflow-devis-statuts", {}) || {})[ref]) || rec.statut) !== "gagne"){ location.replace("devis-client.html?ref=" + encodeURIComponent(ref)); return; }
+  /* 22/12 : payé par carte = la facture se crée toute seule, déjà réglée. Montants HT taux par taux, comme au bureau. */
+  function facturer(m){
+    var box = arr(J("tigerflow-inbox-factures", [])), vue = box.find(function(x){ return x && x.depuis === ref; }); if(vue) return vue.ref;
+    var tout = S.part === 100, d = new Date().toISOString().slice(0,10), f = "FAC-2026-" + String(10000 + Math.floor(Math.random()*89999)), tx = {}, som = 0, ht = 0;
+    arr(rec.lignes).forEach(function(l){ ht += (+l.qte||0)*(+l.pu||0); }); var r = ht > 0 ? Math.max(0, 1 - (+rec.remise||0)/ht) : 1;
+    arr(rec.lignes).forEach(function(l){ var t = +l.tva||10; tx[t] = (tx[t]||0) + (+l.qte||0)*(+l.pu||0)*r; }); arr(rec.frais).forEach(function(x){ var t = +x.tva||10; tx[t] = (tx[t]||0) + (+x.m||0); });
+    var ts = Object.keys(tx); ts.forEach(function(t){ som += tx[t]*(1 + t/100); });
+    var lg = ts.map(function(t){ return {designation:"Acompte " + S.part + " % sur devis " + ref + (ts.length > 1 ? " (TVA " + t + " %)" : ""), qte:1, pu:Math.round((som ? tx[t]*m/som : 0)*100)/100, tva:+t, emo:"💶"}; });
+    box.unshift({ref:f, client:rec.client, payeur:rec.payeur, site:rec.site, emetteur:rec.emetteur, ct:rec.ct||"", titre:(tout ? "" : "Acompte " + S.part + " % — ") + (rec.titre||""), montant:m, statut:"payee", date:d, valid:d, pro:false, tech:rec.tech||"", inter:rec.inter||"",
+      lignes:tout ? arr(rec.lignes) : lg, frais:tout ? arr(rec.frais) : [], remise:tout ? rec.remise||0 : 0, depuis:ref, acompte:tout ? null : {pc:S.part, base:D.ttc/100}, deduit:0});
+    var met = function(k, v){ var o = J(k, {}) || {}; o[f] = v; localStorage.setItem(k, JSON.stringify(o)); };
+    try{ localStorage.setItem("tigerflow-inbox-factures", JSON.stringify(box.slice(0,30))); met("tigerflow-factures-statuts", "payee");
+      met("tigerflow-factures-paiements", [{m:m, mode:"Carte en ligne", t:Date.now(), d:d, etat:"recu", note:"Payé en ligne après signature du devis " + ref}]); met("tigerflow-factures-envois", {date:d.split("-").reverse().join("/"), to:""}); }catch(e){ return ""; }
+    return f;
+  }
   function garde(){
     if(!rec) return;
+    var fac = S.fini === "cb" ? facturer(montant()/100) : "";
     var m = J("tigerflow-acomptes", {}) || {};
-    if(S.fini) m[ref] = {moyen:S.fini, part:S.part, m:S.fini === "cb" || S.fini === "vir" ? montant()/100 : 0, date:new Date().toISOString().slice(0,10)}; else delete m[ref];
+    if(S.fini) m[ref] = {moyen:S.fini, part:S.part, m:S.fini === "cb" || S.fini === "vir" ? montant()/100 : 0, date:new Date().toISOString().slice(0,10), fac:fac}; else delete m[ref];
     try{ localStorage.setItem("tigerflow-acomptes", JSON.stringify(m)); }catch(e){}
   }
   function montant(){ return S.part === 100 ? D.ttc : Math.round(D.ttc*S.part/100); }
@@ -168,8 +187,12 @@ em{font-style:normal}
     if(f === "vir"){ t = "Faites votre virement"; p = "Votre paiement sera confirmé dès que l’argent arrive."; d = li("Montant", eur(m)) + li("IBAN", B.iban ? esc(B.iban)+cop(B.iban) : "Affiché ici par Stripe") + li("Référence", esc(D.ref)+cop(D.ref)); }
     if(f === "place"){ t = "Vous paierez sur place"; p = "Rien à payer aujourd’hui."; d = li("À régler sur place", eur(D.ttc)); }
     if(f === "tard"){ t = "Rien à payer aujourd’hui"; p = "C’est noté, vous paierez après l’intervention."; d = li("Par virement, après l’intervention", eur(D.ttc)); }
-    var date = "Nous vous appelons pour fixer la date.", et = {
-      cb:[reste ? "Votre reçu et votre facture d’acompte arrivent par e-mail." : "Votre reçu et votre facture arrivent par e-mail.", date, reste ? "Vous réglez le reste après l’intervention." : "Le technicien intervient, il n’y a plus rien à payer."],
+    if(f === "cb"){
+      var fa = rec ? ((J("tigerflow-acomptes", {}) || {})[ref] || {}).fac : "", nf = reste ? "Facture d’acompte" : "Facture";
+      d += '</div>' + ["Reçu de paiement", fa ? '<a href="document.html?ref='+encodeURIComponent(fa)+'">'+nf+'</a>' : nf].map(function(x){ return '<div class="pj">'+ic("dl",22)+'<b>'+x+'</b><em>Envoyé par e-mail ✓</em></div>'; }).join("") + '<div hidden>';
+    }
+    var date = "Nous vous appelons sous 24\u00a0h pour fixer la date.", et = {
+      cb:[date, reste ? "Vous réglez le reste après l’intervention." : "Le technicien intervient, il n’y a plus rien à payer."],
       vir:["Faites le virement avec la référence ci-dessus.", "Vous recevez un e-mail dès qu’il arrive.", date],
       place:[date, "Le technicien intervient.", "Vous le réglez sur place."],
       tard:[date, "Le technicien intervient.", "Vous recevez la facture par e-mail."]}[f];
