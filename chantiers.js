@@ -208,6 +208,17 @@ var CH = (function(){
   }
   function image(f, cb){ var im = new Image(), u = URL.createObjectURL(f); im.onerror = function(){ URL.revokeObjectURL(u); cb(""); }; im.onload = function(){ var r = Math.min(1, 900 / Math.max(im.width, im.height)), k = document.createElement("canvas"); k.width = Math.round(im.width * r); k.height = Math.round(im.height * r); k.getContext("2d").drawImage(im, 0, 0, k.width, k.height); URL.revokeObjectURL(u); cb(k.toDataURL("image/jpeg", .72)); }; im.src = u; }
 
+  /* ── documents : le contenu va dans IndexedDB (localStorage est trop petit), la fiche {id,nom,o,t,d,tec} reste dans c.fichiers ── */
+  function base(mode, f){ return new Promise(function(ok, ko){ var r; try{ r = indexedDB.open("tigerflow-chantiers-docs", 1); }catch(e){ return ko(e); } r.onupgradeneeded = function(){ r.result.createObjectStore("f"); }; r.onerror = function(){ ko(r.error); };
+    r.onsuccess = function(){ var b = r.result, t = b.transaction("f", mode), q = f(t.objectStore("f")); t.oncomplete = function(){ b.close(); ok(q && q.result); }; t.onerror = t.onabort = function(){ b.close(); ko(t.error); }; }; }); }
+  var DOC = {
+    mettre:function(id, f){ return base("readwrite", function(s){ return s.put(f, id); }); }, lire:function(id){ return base("readonly", function(s){ return s.get(id); }); }, oter:function(id){ return base("readwrite", function(s){ return s.delete(id); }); },
+    genre:function(n){ var x = (/\.([a-z0-9]+)$/i.exec(n) || ["", ""])[1].toLowerCase(); return x === "pdf" ? "PDF" : /^(jpe?g|png|webp|gif|heic)$/.test(x) ? "Photo" : /^(docx?|odt|txt)$/.test(x) ? "Texte" : /^(xlsx?|csv|ods)$/.test(x) ? "Tableau" : /^(dwg|dxf)$/.test(x) ? "Plan" : ""; },
+    taille:function(o){ return o < 1e6 ? Math.max(1, Math.round(o / 1e3)) + " Ko" : (o / 1e6).toFixed(1).replace(".", ",") + " Mo"; },
+    /* PDF et photos s'ouvrent dans un onglet, le reste se télécharge */
+    ouvrir:function(d, rate){ var ty = {pdf:"application/pdf", jpg:"image/jpeg", jpeg:"image/jpeg", png:"image/png", webp:"image/webp", gif:"image/gif"}[(/\.([a-z0-9]+)$/i.exec(d.nom) || ["", ""])[1].toLowerCase()], w = ty ? window.open("", "_blank") : null;
+      DOC.lire(d.id).then(function(f){ if(!f) throw 0; var u = URL.createObjectURL(new Blob([f], {type:ty || "application/octet-stream"})); if(w) w.location = u; else { var a = document.createElement("a"); a.href = u; a.download = d.nom; document.body.appendChild(a); a.click(); a.remove(); } setTimeout(function(){ URL.revokeObjectURL(u); }, 6e4); }).catch(function(){ if(w) w.close(); rate(); }); }
+  };
   /* réserves du PV ; les anciens PV n'avaient qu'un texte libre */
   function reserves(p){ return !p ? [] : p.reserves ? A(p.reserves) : p.res ? [{id:"r1", t:p.res, ok:true}] : []; }
   function bilan(c){
@@ -330,6 +341,6 @@ var CH = (function(){
     localStorage.setItem(KE, "2");
   }
   try{ exemple(); }catch(e){}
-  return {J:J, W:W, A:A, iso:iso, uid:uid, r2:r2, MODELES:MODELES, ST:ST, tous:tous, lire:lire, garder:garder, noter:noter, creer:creer, poser:poser, reposer:reposer, qte:qte, ou:ou, retirer:retirer, relire:relire, conflit:conflit, docs:docs, bilan:bilan, frais:frais, seuil:seuil, reserves:reserves, ajouterPlus:ajouterPlus, oterPlus:oterPlus, versStock:versStock, articles:articles, prendre:prendre, rendre:rendre, ENT:ENT, plusAns:plusAns, contrat:contrat, signerContrat:signerContrat, pause:pause, ecoule:ecoule, hm:hm, signe:signe, image:image, eur:eur, dfr:dfr, heure:heure, dureeTxt:dureeTxt, esc:esc,
-    oter:function(ref){ var c = lire(ref); if(!c) return; c.passages.forEach(function(p){ if(!p.fait) retirer(p); }); W(K, tous().filter(function(x){ return x.ref !== ref; })); }};
+  return {J:J, W:W, A:A, iso:iso, uid:uid, r2:r2, MODELES:MODELES, ST:ST, tous:tous, lire:lire, garder:garder, noter:noter, creer:creer, DOC:DOC, poser:poser, reposer:reposer, qte:qte, ou:ou, retirer:retirer, relire:relire, conflit:conflit, docs:docs, bilan:bilan, frais:frais, seuil:seuil, reserves:reserves, ajouterPlus:ajouterPlus, oterPlus:oterPlus, versStock:versStock, articles:articles, prendre:prendre, rendre:rendre, ENT:ENT, plusAns:plusAns, contrat:contrat, signerContrat:signerContrat, pause:pause, ecoule:ecoule, hm:hm, signe:signe, image:image, eur:eur, dfr:dfr, heure:heure, dureeTxt:dureeTxt, esc:esc,
+    oter:function(ref){ var c = lire(ref); if(!c) return; A(c.fichiers).forEach(function(d){ DOC.oter(d.id).catch(function(){}); }); c.passages.forEach(function(p){ if(!p.fait) retirer(p); }); W(K, tous().filter(function(x){ return x.ref !== ref; })); }};
 })();
