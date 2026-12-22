@@ -1781,11 +1781,15 @@ function kpis(){
   }
   const j = joursEch();
   const st = effStatut();
+  const DEJ = acDeja(), RST = Math.round((REC.montant - DEJ) * 100) / 100;
   const PE = {
     brouillon:["À envoyer", "envoyer()", "le devis part par e-mail, son statut suivra tout seul"],
     envoye:[(j !== null && j > 0 ? j + " jour" + (j > 1 ? "s" : "") + " — relancer" : "Relancer le client"), "envoyer()",
       (j !== null && j > 0 ? "le devis expire le " + fdate(REC.valid) : "en attente de réponse du client")],
-    gagne:[eur(REC.montant), "versFacture()", "créer la facture — les lignes passent telles quelles"],
+    /* 22/12 : ce qui RESTE à facturer, acompte déduit */
+    gagne:DEJ <= 0 ? [eur(REC.montant), "versFacture()", "créer la facture — les lignes passent telles quelles"]
+      : RST > 0.005 ? [eur(RST), "versFacture()", "créer la facture du solde — acompte de " + eur(DEJ) + " déjà facturé"]
+      : ["Voir les factures", "location.href='facture-liste.html'", "tout le devis est facturé"],
     perdu:["Refusé — retenter ?", "envoyer()", "renvoyer une offre ajustée"],
     expire:[(j !== null && j < 0 ? "Expiré · " + (-j) + " j — renvoyer" : "Renvoyer une offre"), "envoyer()", "la validité est dépassée"]
   };
@@ -1795,7 +1799,7 @@ function kpis(){
   tuile.setAttribute("onclick", pe[1]);
   tuile.title = pe[2];
   const lbl = tuile.querySelector('.lbl');
-  if(lbl) lbl.textContent = st === "gagne" ? "Gagné — à facturer" : st === "envoye" ? "En attente du client"
+  if(lbl) lbl.textContent = st === "gagne" ? (DEJ <= 0 ? "Gagné — à facturer" : RST > 0.005 ? "Gagné — reste à facturer" : "Gagné — tout facturé ✓") : st === "envoye" ? "En attente du client"
     : st === "expire" ? "Expiré" : st === "perdu" ? "Refusé" : "Prochaine étape";
   g('k-etat').innerHTML = pe[0] + ' <span class="knfl">→</span>';
   g('k-etat-sub').textContent = pe[2];
