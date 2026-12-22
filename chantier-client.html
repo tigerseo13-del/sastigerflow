@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suivi de votre chantier</title><meta name="robots" content="noindex">
+<link rel="icon" href="logo-tigre.png">
+<!-- 22/12 (patron) : BÊTA V2 « Chantiers », la page que le CLIENT ouvre avec son lien. Lecture seule.
+     ⚠️ JAMAIS de dépenses, de marge, de note d'accès ni d'historique interne ici. Sans ?ref : le premier exemple. -->
+<script src="chantiers.js"></script>
+<style>
+@font-face{font-family:'Inter';font-weight:400;font-display:swap;src:url('inter-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-weight:600;font-display:swap;src:url('inter-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-weight:700;font-display:swap;src:url('inter-latin-700-normal.woff2') format('woff2')}
+*{box-sizing:border-box;margin:0}body{font:400 17px/1.5 Inter,system-ui,sans-serif;color:#1E3350;background:#F3F5F9;-webkit-font-smoothing:antialiased}
+header{background:#fff;border-bottom:1px solid #DFE5ED;padding:16px 20px}header div{max-width:760px;margin:auto;display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}header b{font-size:18px}
+a{color:#B93C0B;font-weight:600}main{max-width:760px;margin:auto;padding:32px 20px 60px}
+h1{font-size:32px;line-height:1.15;letter-spacing:-.8px;overflow-wrap:anywhere}.ad{color:#4A5B72;margin:8px 0 26px}
+.et{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:26px}.et div{border-top:6px solid #D3DBE5;padding-top:10px;font-weight:600;font-size:15px;color:#5B6C82}.et .ok{border-color:#0B8A60;color:#0A6B4B}.et .ici{border-color:#1E3350;color:#1E3350}
+section{background:#fff;border:1px solid #DFE5ED;border-radius:18px;padding:22px;margin-bottom:18px}h2{font-size:20px;letter-spacing:-.3px;margin-bottom:8px}
+.big{font-size:24px;font-weight:700;letter-spacing:-.5px;line-height:1.25}.l{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-top:1px solid #EDF1F6}.l:first-of-type{border:0}.l small{display:block;color:#4A5B72;font-size:15px}.l>span:last-child{white-space:nowrap;font-weight:600}.ok2{color:#0A6B4B}
+.ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.ph img{width:100%;height:170px;object-fit:cover;border-radius:12px;display:block}h3{font-size:16px;margin:14px 0 8px}
+</style></head><body><header><div><b id="so"></b><a id="te"></a></div></header><main id="m"></main>
+<script>
+(function(){
+  var e = CH.esc, $ = function(i){ return document.getElementById(i); }, i = (CH.J("tigerflow-reglages", {}) || {}).info || {}, R = function(k, d){ return String(i["f-reglage-" + k] || "").trim() || d; };
+  var ref = new URLSearchParams(location.search).get("ref"), c = ref ? CH.lire(ref) : CH.tous().find(function(x){ return x.passages.some(function(p){ return p.fait; }); }), t = R(3, "01 89 72 43 96");
+  $("so").textContent = R(1, "Agence Antinuisible"); $("te").textContent = "Appeler le " + t; $("te").href = "tel:" + t.replace(/\s/g, "");
+  if(!c){ $("m").innerHTML = "<h1>Ce lien n’est plus actif</h1><p class='ad'>Appelez-nous, nous vous donnerons un nouveau lien.</p>"; return; }
+  CH.relire(c); var b = CH.bilan(c), auj = CH.iso(new Date()), n = c.passages.filter(function(p){ return !p.fait && p.date >= auj && p.date; }).sort(function(x, y){ return x.date < y.date ? -1 : 1; })[0];
+  document.title = c.nom + ", suivi de votre chantier";
+  var et = [["Préparation", b.accord && (b.faits > 0 || !!n)], ["Travaux", b.travaux], ["Terminé", b.fini]], ici = et.findIndex(function(x){ return !x[1]; });
+  var ph = function(k, l){ var L = c.photos.filter(function(p){ return p.k === k && p.vis; }); return L.length ? "<h3>" + l + "</h3><div class='ph'>" + L.map(function(p){ return "<img src='" + p.src + "' alt='" + l + "'>"; }).join("") + "</div>" : ""; }, P = ph("avant", "Avant") + ph("apres", "Après");
+  var j = function(d){ return new Date(d + "T12:00:00").toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}); };
+  $("m").innerHTML = "<h1>" + e(c.nom) + "</h1><p class='ad'>" + e([c.client, c.adresse].filter(Boolean).join(", ")) + "</p><div class='et'>" + et.map(function(x, k){ return "<div class='" + (x[1] ? "ok" : k === ici ? "ici" : "") + "'>" + (x[1] ? "✓ " : "") + x[0] + "</div>"; }).join("") + "</div>"
+    + "<section>" + (b.fini ? "<p class='big'>Votre chantier est terminé</p><p>Fin des travaux signée le " + CH.dfr(c.pv.d, 1) + ".</p>" : n ? "<h2>Prochain passage</h2><p class='big'>" + j(n.date) + " à " + CH.heure(n.h) + "</p><p>" + e(n.nom) + "</p>" : b.travaux ? "<p class='big'>Les travaux sont finis</p><p>Il reste à signer la fin de chantier avec vous.</p>" : "<p class='big'>Nous préparons votre chantier</p><p>Nous vous donnerons la prochaine date.</p>") + "</section>"
+    + (c.passages.length ? "<section><h2>Les passages</h2>" + c.passages.map(function(p){ return "<div class='l'><span>" + e(p.nom) + (p.date ? "<small>" + j(p.date) + "</small>" : "") + "</span><span class='" + (p.fait ? "ok2" : "") + "'>" + (p.fait ? "✓ Fait" : p.date ? "Prévu" : "Date à venir") + "</span></div>"; }).join("") + "</section>" : "")
+    + (P ? "<section><h2>Photos</h2>" + P + "</section>" : "");
+})();
+</script></body></html>

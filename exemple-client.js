@@ -121,3 +121,24 @@
   window.tfMenuStock=poser;
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", poser); else poser();
 })();
+
+/* ═══ MENU : onglet « Chantiers » (22/12, patron : « crée-le-moi en bêta ») ═══
+   ALLUMÉ par défaut (clé absente). Réglages › Bêta › « Chantiers » le coupe. Posé juste après « Paiements ». */
+(function(){
+  function poser(){
+    var on=true; try{ on=localStorage.getItem("tigerflow-beta-chantiers")!=="0"; }catch(e){}
+    Array.prototype.forEach.call(document.querySelectorAll('.nav a[href="paiements.html"],.bnvgrid a[href="paiements.html"]'), function(t){
+      var p=t.parentNode, deja=p.querySelector('a[href="chantiers.html"]');
+      if(deja&&!deja.hasAttribute("data-tfch")) return; /* la page Chantiers a son lien en dur */
+      if(!on){ if(deja) p.removeChild(deja); return; }
+      if(deja) return;
+      var a=document.createElement("a"); a.href="chantiers.html"; a.setAttribute("data-tfch","1");
+      a.innerHTML=t.querySelector("svg")
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 18h20M4 18v-3a8 8 0 0116 0v3M10 7.3V13M14 7.3V13"/></svg>Chantiers<span style="margin-left:auto;font-size:.6rem;font-weight:800;background:rgba(255,255,255,.16);border-radius:6px;padding:2px 6px">BÊTA</span>'
+        : '<span class="i">&#127959;</span>Chantiers';
+      p.insertBefore(a,t.nextSibling);
+    });
+  }
+  window.tfMenuChantiers=poser;
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", poser); else poser();
+})();

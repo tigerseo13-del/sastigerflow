@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<link rel="preload" as="image" href="logo-tigre.png">
+<meta charset="UTF-8">
+<script src="exemple-client.js"></script>
+<script src="chantiers.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light only">
+<title>TigerFlow — Chantiers</title>
+<meta name="theme-color" content="#FF5A1F">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light only}
+html{background:#F7F8FA}
+
+:root{
+  --orange:#FF5A1F; --orange-deep:#EA4A10; --orange-soft:#FFF1EA;
+  --ink:#171A20; --ink-2:#3D434E; --muted:#6C7285;
+  --line:#EBECF1; --bg:#F4F5F8; --card:#FFFFFF;
+  --green:#10B981; --green-d:#047857; --green-bg:#ECFDF5;
+  --amber:#A16207; --amber-bg:#FBF3D9;
+  --blue:#2E5CE6; --blue-bg:#EBF1FE;
+  --red:#D63B33; --red-bg:#FCECEA;
+  --shadow:0 1px 2px rgba(23,26,32,.04),0 8px 24px -12px rgba(23,26,32,.12);
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{font-size:15px}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer;border:0;background:none;-webkit-tap-highlight-color:transparent}
+h1{font-family:'Sora',sans-serif}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--orange);outline-offset:2px;border-radius:8px}
+
+.app{display:flex;min-height:100vh}
+.sidebar{width:238px;background:#101216;color:#C7CBD4;display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;z-index:60;overflow-y:auto}
+.sidebar::-webkit-scrollbar{width:0}
+.brand{display:flex;align-items:center;gap:11px;padding:24px 20px 20px;position:sticky;top:0;background:#101216;z-index:2}
+.brand .logo{width:46px;height:46px;border-radius:50%;background:#0A0B0E;border:1.5px solid #262A32;display:grid;place-items:center}
+.brand .logo svg{width:20px;height:20px}
+.brand .name{font-family:'Sora';font-weight:800;font-size:1.28rem;color:#fff}
+.brand .name em{font-style:normal;color:var(--orange)}
+/* 31/08 (patron : « enlève le mot Général, ça sert à rien ») : la puce de
+   section a disparu du menu. La règle reste pour l'air qu'elle donnait. */
+.nav-label{display:none}
+.nav a:first-of-type{margin-top:12px}
+.nav{display:flex;flex-direction:column;gap:4px;padding:0 12px 14px}
+.nav a{display:flex;align-items:center;gap:12px;padding:12px 13px;border-radius:10px;font-size:.9rem;font-weight:500;color:#AEB4C0;transition:.13s}
+/* 02/09 : le raccourci vers les fonctions en beta, sous Connexion. Volontairement
+   plus petit et plus gris que les vraies rubriques : c'est un atelier, pas une
+   page du produit. */
+.nav a.nbeta{font-size:.78rem;padding:8px 13px;color:#7E8593;gap:10px}
+.nav a.nbeta svg{width:15px;height:15px;opacity:.85}
+.nav a.nbeta:hover{color:#FFB68F;background:#1D2027}
+.nav a.nbeta .nbt{margin-left:auto;font-size:.6rem;font-weight:800;letter-spacing:.06em;
+  background:#2A2E38;color:#FF8A5B;border-radius:6px;padding:2px 7px}
+.nav a:hover{background:#1B1E24;color:#fff}
+.nav a.active{background:var(--orange);color:#fff;font-weight:600}
+.nav svg{width:17px;height:17px;flex:none;opacity:.9}
+.side-user{display:flex;align-items:center;gap:11px;padding:16px 20px;border-top:1px solid #1F222A;margin-top:auto}
+.ph{border-radius:50%;background:#2A2E36;display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
+.side-user .ph{width:38px;height:38px;font-size:.8rem}
+.side-user b{color:#fff;font-size:.88rem;display:block}
+.side-user span{font-size:.74rem;color:#7E838F}
+
+.main{flex:1;margin-left:238px;min-width:0}
+.topbar{display:flex;align-items:center;gap:12px;padding:12px 26px;position:sticky;top:0;z-index:50;
+  /* 05/08 (patron) : « trop blanche — un petit peu plus, pas comme avant ». Le
+     voile revient a un tiers de son ancienne force, halos compris. Le filet
+     orange de 3 px reste : c'est lui qui signe la page.
+     01/09 : essai « barre blanche » (commit 0170744) ANNULE le meme jour —
+     « c'etait pas plus joli avant ? remets comme avant ». On revient au voile
+     exactement comme il etait. */
+  background:radial-gradient(circle at 8% 140%, rgba(255,90,31,.07) 0, transparent 45%),
+  radial-gradient(circle at 92% -60%, rgba(255,90,31,.05) 0, transparent 45%),
+  linear-gradient(115deg,#FFFCFB,#FFF9F6 55%,#FFFBF8);
+  border-bottom:1px solid #F7EDE6;
+  box-shadow:inset 0 3px 0 -1px var(--orange);backdrop-filter:blur(12px)}
+/* 05/08 : le quadrillage orange partait avec le voile — il n'a plus de sens
+   sur un fond blanc. */
+.topbar::before{display:none}
+.topbar>*{position:relative}
+
+.crumbs{font-size:.88rem;color:var(--muted)}
+/* icone de page dans la barre du haut (27/07) : inline-grid + vertical-align
+   pour ne pas casser l'ellipse du titre ni son alignement. */
+.pgico{display:inline-grid;place-items:center;vertical-align:middle;width:26px;height:26px;border-radius:8px;background:var(--orange-soft);color:var(--orange-deep);margin-right:9px;flex:none}
+.pgico svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+
+.crumbs .cur{font-family:'Sora';font-size:1.05rem;font-weight:800;color:var(--ink);letter-spacing:-.2px}
+.title-m{display:none;font-weight:700;font-size:1.02rem}
+.spacer{flex:1}
+.bell{position:relative;width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink-2)}
+.bell svg{width:18px;height:18px}
+.bell .dot{position:absolute;top:-5px;right:-5px;background:var(--red);color:#fff;font-size:.62rem;font-weight:700;min-width:17px;height:17px;border-radius:9px;display:grid;place-items:center;padding:0 4px;border:2px solid var(--bg)}
+.top-user .ph{width:38px;height:38px;font-size:.78rem}
+.btn.primary{display:inline-flex;align-items:center;gap:8px;background:var(--orange);color:#fff;font-weight:700;font-size:.85rem;padding:11px 17px;border-radius:12px;transition:.15s}
+.btn.primary:hover{background:var(--orange-deep)}
+.btn.primary svg{width:15px;height:15px}
+.page{padding:24px 30px 90px}
+
+/* 27/07 : une seule zone chaude par page, et elle est en haut. Depuis que
+   la barre du haut porte l'orange, ce bandeau le rend : deux bandes orange
+   qui se touchent, on ne sait plus laquelle est la navigation. */
+.cover{position:relative;border-radius:20px;overflow:hidden;border:1px solid var(--line,#E7E9EF);padding:20px 24px;margin-bottom:22px;
+  background:#fff}
+.cover::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(23,26,32,.035) 1px,transparent 1px),linear-gradient(rgba(23,26,32,.035) 1px,transparent 1px);background-size:27px 27px}
+.cover h1{font-family:'Sora';font-size:1.35rem;letter-spacing:-.4px;position:relative}
+.cover .csub{font-size:.84rem;color:var(--ink-2);margin-top:3px;position:relative}
+.kpi{transition:.13s}
+
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px}
+.kpi{border-radius:18px;padding:16px 18px;border:1px solid transparent}
+/* 20/08 (patron : « sur contrat les cartouches ne sont pas cliquables ? ») —
+   non, et c'etait la SEULE liste du logiciel dans ce cas : Devis, Factures et
+   Paiements filtrent toutes au clic. Une cartouche qui donne un nombre sans
+   mener a ce nombre laisse chercher a la main. Memes regles que les 3 autres. */
+.kpi[role="button"]{cursor:pointer}
+.kpi[role="button"]:hover{transform:translateY(-1px);box-shadow:0 8px 20px -10px rgba(23,26,32,.28)}
+.kpi[role="button"]:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.kpi.k-orange{background:var(--orange-soft);border-color:#FFD9C4}
+.kpi.k-green{background:var(--green-bg);border-color:#BFE5D8}
+/* ── 04/08 (patron GO GO GO) — GRAMMAIRE DES CARTOUCHES, la même partout :
+   BLANC = le stock (totaux, compteurs neutres) · VERT = le gagné ·
+   AMBRE = ça attend quelqu'un · BLEU = ça roule · ROUGE = ça brûle, en dernier. */
+.kpi.k-cash{background:#fff;border-color:var(--line,#E7E9EF)}
+.kpi.k-cash .num{color:var(--ink,#171A20)}
+.kpi.k-cash .kico{background:#F1F2F6;color:#3D434E}
+.kpi.k-cash .kico svg{stroke:#3D434E}
+.kpi.k-red{background:#FCECEA;border-color:#F5C6C1}
+.kpi.k-red .num{color:#C63B33}
+.kpi.k-red .kico{background:#FADDD9;color:#C63B33}
+.kpi .ksub{font-size:.72rem;font-weight:600;color:var(--muted,#8A90A0);margin-top:3px}
+
+.kpi.k-amber{background:var(--amber-bg);border-color:#EEDFAE}
+.kpi.k-blue{background:var(--blue-bg);border-color:#C9DAFB}
+.kpi .lbl{font-size:.78rem;font-weight:600;color:var(--ink-2)}
+.kpi .num{font-size:1.55rem;font-weight:800;letter-spacing:-.5px;margin-top:6px;font-family:'Sora'}
+.kpi small{font-size:.73rem;color:var(--ink-2);font-weight:500;display:block;margin-top:4px}
+
+
+.toolrow{display:flex;align-items:center;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.expbtn{display:inline-flex;align-items:center;gap:7px;margin-left:auto;background:#fff;border:1px solid var(--line);border-radius:11px;padding:9px 14px;font-size:.8rem;font-weight:700;color:var(--ink-2);white-space:nowrap;transition:.13s;font-family:inherit;cursor:pointer}
+.expbtn:hover{border-color:var(--orange);color:var(--orange-deep)}
+.expbtn svg{width:14px;height:14px;flex:none}
+
+.search{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:13px;padding:0 13px;flex:1;min-width:220px;max-width:420px}
+.search svg{width:15px;height:15px;stroke:var(--muted);flex:none}
+.search input{border:0;flex:1;padding:12px 0;font-size:.85rem;background:transparent;font-family:inherit;color:var(--ink)}
+.search input:focus{outline:none}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:10px 15px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:.8rem;font-weight:700;color:var(--ink-2);transition:.13s}
+.chip:hover{border-color:#D8DAE1}
+.chip.on{border-color:var(--orange);color:var(--orange-deep);background:var(--orange-soft)}
+.chip .n{font-size:.7rem;color:var(--muted);font-weight:600}
+.chip.on .n{color:var(--orange-deep)}
+
+/* 02/09 (patron) : la colonne « Actions » n'etait pas seulement hors champ —
+   la carte etait en overflow:hidden, donc AUCUN defilement n'etait possible
+   et les boutons devenaient INATTEIGNABLES. Mesure a 1440 px : Devis coupe a
+   187 px, Factures 119, Contrats 14. Clients et Techniciens avaient deja le
+   bon reglage (overflow-x:auto) : on aligne les quatre autres dessus. */
+.tablecard{background:var(--card);border-radius:18px;box-shadow:var(--shadow);border:1px solid #F0F1F4;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+.dt{width:100%;border-collapse:collapse}
+.dt th{text-align:left;font-size:.68rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700;padding:13px 17px;border-bottom:1px solid var(--line);background:#FAFBFC}
+.dt td{padding:14px 17px;border-bottom:1px solid var(--line);font-size:.86rem;vertical-align:middle}
+.dt tbody tr{cursor:pointer;transition:background .12s}
+.dt tbody tr:hover{background:#FAFBFC}
+.dt tbody tr:hover .cl b{color:var(--orange-deep)}
+.dt tbody tr:hover .arrgo{color:var(--orange-deep)}
+.dt tbody tr:last-child td{border-bottom:0}
+.ref{font-family:ui-monospace,monospace;font-size:.68rem!important;color:#9CA1AD!important;white-space:nowrap;font-weight:400}
+.cl b{display:block;font-size:.87rem}
+.cl small{color:var(--muted);font-size:.74rem}
+.amt{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;font-family:'Sora';font-size:.82rem}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:.7rem;font-weight:800;padding:5px 11px;border-radius:9px;white-space:nowrap}
+.dte{color:var(--muted);font-size:.8rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.expchip{display:inline-block;margin-left:8px;font-size:.62rem;font-weight:800;background:var(--amber-bg);color:var(--amber);padding:3px 8px;border-radius:8px}
+.expchip.hau{background:#FCECEA;color:#D63B33}
+.expchip.loin{background:#EEF0F3;color:#6C7285}
+.cl b{font-weight:700}
+.acti{white-space:nowrap;text-align:right}
+.aic{width:31px;height:31px;border-radius:9px;border:1px solid transparent;background:#F1F2F5;color:var(--ink-2);display:inline-grid;place-items:center;margin-left:5px;transition:.12s;cursor:pointer;font-size:.72rem;font-weight:800}
+.aic:hover{color:var(--orange-deep);background:var(--orange-soft);transform:scale(1.08)}
+.aic.del:hover{border-color:var(--red);color:var(--red);background:var(--red-bg)}
+.aic.del.arm{opacity:1;width:auto;padding:0 10px;background:var(--red);border-color:var(--red);color:#fff}
+.aic svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(pointer:coarse){.aic{opacity:1;min-width:40px;min-height:40px}}
+.empty-row{text-align:center;color:var(--muted);padding:38px 16px!important;font-size:.88rem;line-height:1.8}
+
+.cards{display:none;flex-direction:column;gap:11px}
+.ccard{background:#fff;border:1px solid #F0F1F4;border-radius:15px;box-shadow:var(--shadow);padding:14px 15px;display:block}
+.ccard .l1{display:flex;justify-content:space-between;align-items:center;gap:9px;margin-bottom:7px}
+.ccard .ref{font-size:.76rem;color:var(--muted)}
+.ccard .t{font-size:.9rem;display:block}
+.ccard .cl2{font-size:.77rem;color:var(--muted);margin:3px 0 8px}
+.ccard .l2{display:flex;justify-content:space-between;align-items:center}
+.ccard .amt{font-size:.95rem}
+
+.toast{position:fixed;left:50%;bottom:calc(30px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;font-size:.85rem;font-weight:600;padding:12px 20px;border-radius:13px;box-shadow:0 10px 30px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:.25s;z-index:99}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(pointer:coarse){.bell,.chip{min-height:42px}}
+@media(max-width:1080px){.kpis{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.tablecard{display:none}.cards{display:flex}}
+@media(max-width:760px){
+  html{font-size:15.5px}
+  .sidebar{display:none}
+  .main{margin-left:0}
+  .topbar{padding:10px 14px}
+  .crumbs{display:none}
+  .title-m{display:block}
+  .page{padding:14px 13px calc(40px + var(--safe-b))}
+  .kpis{gap:9px}
+  .kpi{padding:13px 14px}
+  .kpi .num{font-size:1.25rem}
+  input,select,textarea{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.gsbtn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 13px;border-radius:12px;background:#fff;border:1px solid var(--line,var(--line));color:var(--muted,var(--muted));font-size:.82rem;font-weight:500;cursor:pointer;font-family:inherit}
+.gsbtn:hover{border-color:#D5D8DF;color:var(--ink-2,var(--ink-2))}
+.gsbtn svg{width:15px;height:15px;flex:none}
+.gsbtn kbd{font-family:inherit;font-size:.66rem;font-weight:700;background:#F1F2F5;border-radius:6px;padding:2px 6px;color:var(--muted,var(--muted))}
+@media(max-width:760px){.gsbtn{width:40px;padding:0;justify-content:center}.gsbtn > :not(svg){display:none}}
+.toolrow{position:sticky;top:60px;z-index:24;background:linear-gradient(var(--bg) 82%,transparent);padding:6px 0 10px;margin-bottom:8px}
+@media(max-width:760px){.toolrow{top:52px}}
+a,button,input,select,textarea,label,summary{touch-action:manipulation}
+.crumbs{font-size:.95rem}
+.crumbs .cur{font-family:'Sora';font-size:1.05rem;font-weight:800;color:var(--ink);letter-spacing:-.2px}
+.crumbs a{font-weight:600}
+.title-m{font-size:1.08rem}
+
+/* ===== recherche : champ visible + touche / ===== */
+@media(min-width:980px){
+  .gsbtn{min-width:250px;justify-content:flex-start;background:#fff}
+  .gsbtn span{flex:1;text-align:left}
+  .gsbtn kbd.slash{margin-left:0}
+}
+/* ===== tiroir aperçu ===== */
+.qveil{position:fixed;inset:0;background:rgba(16,18,22,.42);backdrop-filter:blur(2px);z-index:120;opacity:0;pointer-events:none;transition:.2s}
+.qveil.open{opacity:1;pointer-events:auto}
+.qdrawer{position:fixed;top:0;right:0;bottom:0;width:480px;max-width:100%;background:var(--bg);z-index:125;transform:translateX(105%);transition:transform .26s cubic-bezier(.2,.85,.25,1);overflow-y:auto;padding:12px 14px 24px}
+.qdrawer.open{transform:none}
+.qbar{position:sticky;top:-12px;z-index:5;display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #F0F1F4;border-left:5px solid var(--orange);border-radius:14px;padding:14px 16px;margin-bottom:11px;box-shadow:0 4px 14px -8px rgba(23,26,32,.14)}
+.qbar b{font-family:'Sora';font-size:1rem}
+.qx{width:36px;height:36px;border-radius:10px;background:var(--bg);border:0;cursor:pointer;font-size:.9rem;color:var(--ink-2)}
+.qcard{background:#fff;border:1px solid #F0F1F4;border-radius:15px;padding:17px 18px;margin-bottom:11px}
+.qcli{font-family:'Sora';font-weight:800;font-size:1.08rem}
+.qcli small{display:block;font-family:'Inter';font-weight:500;font-size:.74rem;color:var(--muted);margin-top:2px}
+.qobj{font-size:.85rem;color:var(--ink-2);margin:10px 0 4px}
+.qamt{font-family:'Sora';font-weight:800;font-size:1.7rem;letter-spacing:-.6px;color:var(--orange-deep);margin:6px 0 10px}
+.qamt small{font-size:.8rem;color:var(--muted);font-weight:600}
+.qrow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.qkv{display:flex;justify-content:space-between;font-size:.8rem;padding:8px 0;border-bottom:1px dashed #F0F1F4}
+.qkv:last-child{border-bottom:0}
+.qkv span{color:var(--muted)}
+.qacts{display:flex;flex-direction:column;gap:8px}
+.qbig{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--orange);color:#fff;font-weight:700;font-size:.88rem;padding:13px;border-radius:12px;text-decoration:none;box-shadow:0 6px 16px -6px rgba(255,90,31,.5)}
+.qsec{display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;border:1.5px solid var(--line);color:var(--ink-2);font-weight:600;font-size:.84rem;padding:12px;border-radius:12px;cursor:pointer;font-family:inherit}
+.qsec:hover{border-color:#D5D8DF}
+@media(max-width:760px){.qdrawer{width:100%}}
+
+/* ===== polissage UX transversal ===== */
+/* 1. focus clavier visible : accessibilité + navigation Tab */
+:focus-visible{outline:2.5px solid var(--orange,var(--orange));outline-offset:2px;border-radius:6px}
+button:focus:not(:focus-visible), a:focus:not(:focus-visible){outline:none}
+/* 2. retour tactile universel : tout ce qui se presse se comprime */
+button:active, .chip:active, .fchip:active, .skchip:active, .rchip:active, .bcat:active,
+a.btn:active, .btn:active, .qbig:active, .qsec:active, .dbig:active, .addline:active{transform:scale(.97)}
+/* 3. les lignes cliquables se déclarent : curseur + fond au survol */
+tbody tr[onclick]{cursor:pointer;transition:background .12s}
+tbody tr[onclick]:hover{background:#FAFAFC}
+tbody tr[onclick]:hover td:first-child{box-shadow:inset 3px 0 0 var(--orange,var(--orange))}
+/* 4. les chiffres s'alignent en colonnes (tableaux, montants, KPI) */
+td, .amt, .num, .qamt, .kpi, .dte{font-variant-numeric:tabular-nums}
+/* 5. pas de surlignage accidentel sur l'interactif */
+button, .chip, .fchip, .skchip, .rchip, .seg, .bnv, .bcat, .st{-webkit-user-select:none;user-select:none}
+/* sélection de texte aux couleurs de la maison */
+::selection{background:#FFD9C4;color:var(--ink)}
+/* 6. barres de défilement fines et discrètes partout */
+*{scrollbar-width:thin;scrollbar-color:#D8DAE1 transparent}
+*::-webkit-scrollbar{width:6px;height:6px}
+*::-webkit-scrollbar-thumb{background:#D8DAE1;border-radius:5px}
+*::-webkit-scrollbar-thumb:hover{background:#C2C6CE}
+*::-webkit-scrollbar-track{background:transparent}
+/* respect du mode « réduire les animations » du système */
+@media(prefers-reduced-motion:reduce){
+  *, *::before, *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+.navbot{margin-top:auto;padding-top:10px;border-top:1px solid rgba(255,255,255,.07)}
+.side-user{margin-top:0!important}
+
+/* ===== rythme des en-têtes + tableaux raffinés ===== */
+.hero h1, .page > .hello h1{font-family:'Sora'!important;font-size:1.32rem!important;letter-spacing:-.4px!important;font-weight:800!important}
+tbody tr:nth-child(even){background:#FBFBFD}
+tbody tr[onclick]:hover{background:#F6F7FA!important}
+tbody td{padding-top:14px!important;padding-bottom:14px!important}
+thead th{position:sticky;top:0;background:#fff;z-index:3;box-shadow:0 1.5px 0 var(--line)}
+
+/* ===== ergonomie : anti-zoom iOS · hitbox 44px · densité ===== */
+@media(max-width:760px){
+  input, select, textarea{font-size:16px!important}
+}
+@media(pointer:coarse){
+  .ncx, .ipx, .qx, .cmx, .dclose, .ldel, .bfav, .qty button, .acc, .ac, .dnbtn, .helpbtn, .act{position:relative}
+  .ncx::after, .ipx::after, .qx::after, .cmx::after, .dclose::after, .ldel::after, .bfav::after,
+  .qty button::after, .acc::after, .ac::after, .dnbtn::after, .helpbtn::after, .act::after{
+    content:"";position:absolute;inset:-8px}
+}
+
+/* ===== anti-saut entre les pages : la gouttière de défilement est réservée ===== */
+html{overflow-y:scroll;scrollbar-gutter:stable}
+
+/* ===== raffinements de la liste ===== */
+td.amt{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+thead /* aligne par NOM de colonne, plus par position : un reordonnancement
+   ne peut plus decaler l'en-tete de sa colonne. */
+.dt th.h-amt{text-align:right}
+tbody .dt td.obj{max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-2)}
+tr.torenew{box-shadow:inset 3px 0 0 #D9A408}
+.icq.on{background:#FFF1E9;border-color:var(--orange);color:#D63B05}
+
+/* 28/07 : les statuts etaient tous ecrits en gris fonce — il fallait LIRE
+   chaque ligne. Memes familles que les devis et les factures, et une couleur
+   par ACTION a mener, pas par mot :
+     vert   = tout va bien          (actif)
+     ambre  = a faire bientot       (a renouveler)
+     bleu   = en pause              (suspendu)
+     rouge  = delai depasse         (expire)
+     gris   = dossier clos ou a finir (resilie, brouillon) */
+.st-actif      {color:var(--green-d);background:var(--green-bg)}
+.st-renouveler {color:var(--amber);background:var(--amber-bg)}
+.st-suspendu   {color:var(--blue);background:#EBF1FE}
+.st-expire     {color:var(--red);background:var(--red-bg)}
+.st-resilie    {color:#6C7285;background:#F1F2F5}
+.st-brouillon  {color:#6C7285;background:#F1F2F5}
+
+/* ============================================================
+   TÉLÉPHONE (≤ 640 px) — 15/08. Mesuré sur iPhone 390 × 844.
+   Les quatre chiffres du haut sont bons, mais empilés en 2 × 2 ils poussaient
+   la liste hors de l'écran : 310 px avant la première ligne. Ils passent en
+   bande qui défile du doigt — les quatre restent, on en voit deux à la fois.
+   Même chose pour les pastilles de filtre, qui bouclaient sur deux rangs.
+   ============================================================ */
+@media(max-width:640px){
+  /* 1. les chiffres défilent au lieu de s'empiler */
+  .kpis{display:flex;gap:9px;overflow-x:auto;-webkit-overflow-scrolling:touch;
+    scroll-snap-type:x proximity;padding-bottom:3px;scrollbar-width:none}
+  .kpis::-webkit-scrollbar{display:none}
+  .kpis > *{flex:0 0 62%;scroll-snap-align:start;min-width:0}
+  .kpi{padding:12px 13px}
+
+  /* 2. les filtres sur UN seul rang qui défile */
+  .chips{display:flex;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;
+    gap:7px;padding-bottom:3px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chips > *{flex:none;white-space:nowrap}
+
+  /* 3. le bouton « Nouveau… » du haut est un doublon du bouton flottant
+        orange (.fab), à 700 px de distance sur le même écran. */
+  .topbar .btn.primary,.abar .btn2.primary,.abar .newbtn,.topbar .newbtn{display:none}
+
+  /* 4. le tri et l'export prenaient deux lignes pleines pour deux commandes
+        qu'on utilise une fois par mois : ils partagent un rang. */
+  .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .filters select,.filters .sortsel{flex:1;min-width:0}
+  .filters .expbtn,.filters [onclick*="xport"]{flex:none;margin-left:0}
+}
+
+/* ============================================================
+   15/08 — UNE SEULE GRAISSE POUR LE NOM D'UNE LIGNE.
+   Relevé avant : 500 sur les devis, factures et contrats, 700 sur les
+   paiements et les techniciens, 800 sur les clients, 400 sur les tâches.
+   Quatre poids pour la même chose — le nom qui identifie la ligne.
+   Règle du produit : ce nom est en 700. Ce qui le complète reste en 400.
+   ============================================================ */
+tbody td b{font-weight:700}
+tbody td small,tbody td .sub,tbody td em{font-weight:400}
+
+/* ── AUDIT GRAS 28/08 : la règle des listes, suite du tour ── */
+.expchip{font-weight:600!important}
+
+/* logo complet (patron 04/10 : « ce logo partout ») */
+.brand .bl{display:block;line-height:0}.brand .blogo{height:38px;width:auto;display:block}.brand .bmini{display:none;width:40px;height:40px;border-radius:50%}
+body.mini .brand .blogo{display:none}body.mini .brand .bmini{display:block}
+@media (max-width:980px){.brand .blogo{height:30px}}
+
+/* LP 1 · 2 · 3 côte à côte (patron 04/10) */
+.lprow{display:flex;align-items:center;gap:7px;padding:8px 13px;color:#AEB4C0;font-size:.9rem;font-weight:500}
+.lprow svg{width:18px;height:18px;flex:none;margin-right:6px}.lprow .lpl{margin-right:4px}
+.lprow a{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:28px;padding:0 9px;white-space:nowrap;border-radius:8px;background:rgba(255,255,255,.07);color:#fff;font-size:.74rem;font-weight:800;text-decoration:none;transition:.13s}
+.lprow a:hover{background:var(--orange)}
+body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}body.mini .lprow svg,body.mini .lprow .lpl{display:none}body.mini .lprow a{min-width:30px;padding:0 4px;font-size:.66rem}
+</style>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20width%3D%2224%22%20height%3D%2224%22%20rx%3D%226%22%20fill%3D%22%23FF5A1F%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20transform%3D%22translate%281.2%2C1.2%29%20scale%280.9%29%22%3E%3Cpath%20d%3D%22M7.4%206.5%20L5.4%203.6%20C7%202.9%208.4%202.8%209.6%203.4%22%2F%3E%3Cpath%20d%3D%22M16.6%206.5%20L18.6%203.6%20C17%202.9%2015.6%202.8%2014.4%203.4%22%2F%3E%3Cpath%20d%3D%22M12%2021.2%20C9.1%2021.2%206.5%2019.4%205.7%2016.6%20C5.1%2014.4%205.2%2011.9%206%209.8%20C6.5%208.4%207.5%207.1%208.9%206.3%20C9.9%205.8%2010.9%205.5%2012%205.5%20C13.1%205.5%2014.1%205.8%2015.1%206.3%20C16.5%207.1%2017.5%208.4%2018%209.8%20C18.8%2011.9%2018.9%2014.4%2018.3%2016.6%20C17.5%2019.4%2014.9%2021.2%2012%2021.2%20Z%22%2F%3E%3Cpath%20d%3D%22M12%205.7%20V8.1%22%2F%3E%3Cpath%20d%3D%22M10.1%206.2%20L10.5%208.2%22%2F%3E%3Cpath%20d%3D%22M13.9%206.2%20L13.5%208.2%22%2F%3E%3Cpath%20d%3D%22M8.1%2011.1%20L10.2%2011.9%22%2F%3E%3Cpath%20d%3D%22M15.9%2011.1%20L13.8%2011.9%22%2F%3E%3Cpath%20d%3D%22M5.8%2012.6%20L7.5%2012.9%22%2F%3E%3Cpath%20d%3D%22M6%2014.7%20L7.6%2014.6%22%2F%3E%3Cpath%20d%3D%22M18.2%2012.6%20L16.5%2012.9%22%2F%3E%3Cpath%20d%3D%22M18%2014.7%20L16.4%2014.6%22%2F%3E%3Cpath%20d%3D%22M10.8%2014.5%20H13.2%20L12%2015.9%20Z%22%2F%3E%3Cpath%20d%3D%22M12%2015.9%20V17.3%22%2F%3E%3Cpath%20d%3D%22M12%2017.3%20C11%2017.4%2010.1%2017%209.5%2016.3%22%2F%3E%3Cpath%20d%3D%22M12%2017.3%20C13%2017.4%2013.9%2017%2014.5%2016.3%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+</head>
+<body>
+<div class="app">
+
+<aside class="sidebar">
+  <div class="brand">
+    <a href="index.html" class="bl" title="TigerFlow"><img class="blogo" src="logo-tigerflow.png" alt="TigerFlow"><img class="bmini" src="logo-tigre.png" alt=""></a>
+  </div>
+  <nav class="nav">
+    <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10"/></svg>Tableau de bord</a>
+    <a href="calendrier.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Calendrier</a>
+    <a href="clients.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>Clients</a>
+    <a href="devis-liste.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg>Devis</a>
+    <a href="facture-liste.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>Factures</a>
+    <a href="paiements.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M14.8 9A3.5 3.5 0 008 12a3.5 3.5 0 006.8 3M7 10.5h5M7 13.5h5"/></svg>Paiements</a>
+    <a href="chantiers.html" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 18h20M4 18v-3a8 8 0 0116 0v3M10 7.3V13M14 7.3V13"/></svg>Chantiers</a>
+    <a href="contrats-liste.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zM14 2v6h6M9 15l2 2 4-4"/></svg>Contrats</a>
+    <a href="techniciens.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 005.4-5.4l-2.4 2.4-2.3-.7-.7-2.3z"/></svg>Techniciens</a>
+    <a href="taches.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>Tâches</a>
+    <a href="reglages.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33h0a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51h0a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82v0a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>Réglages</a>
+  </nav>
+  <nav class="nav navbot">
+    <a href="tech-mobile.html" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18.5h2"/></svg>Appli mobile<span style="font-size:.62rem;font-weight:800;background:rgba(255,255,255,.22);color:#fff;border-radius:6px;padding:2px 6px;margin-left:auto;letter-spacing:.05em">TEC</span></a>
+    <a href="inscription.html" title="Tenant : inscription d'une société (l'avant)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V5a2 2 0 012-2h8a2 2 0 012 2v16M16 9h2a2 2 0 012 2v10M8 7h4M8 11h4M8 15h4M2.5 21h19"/></svg>Tenant connexion</a>
+    <a href="espace-societe.html" title="Tenant : espace société (l'intérieur)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Tenant intérieur</a>
+    <div class="lprow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><a href="https://tigerflowteam-art.github.io/landing/" title="Landing page" style="background:var(--orange)">LP</a></div><a href="backoffice.html" title="Back-office éditeur (équipe TigerFlow)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h4M8 17h8"/></svg>Back-office</a>
+    <!-- 02/09 (patron) : « marre d'aller chercher la bêta dans Réglages a chaque
+         fois » — un raccourci sous Connexion. Discret : petit, gris, il ouvre
+         directement la boite « Fonctions en beta » (reglages.html#beta). -->
+    <a href="reglages.html#beta" class="nbeta" title="Les fonctions en bêta — Version 2 et Version 3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 2h6M10 2v6.5L5.2 18a2 2 0 001.8 3h10a2 2 0 001.8-3L14 8.5V2"/><path d="M7.5 14h9"/></svg>Bêta<span class="nbt">V2</span></a>
+  </nav>
+  <div class="side-user" id="side-user" onclick="userMenu(event)" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false" title="Mon compte">
+    <span class="ph">JJ</span>
+    <div><b>Jo Jo</b><span>Administrateur</span></div>
+    <svg class="uchev" viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/></svg>
+    <div class="umenu" id="umenu">
+      <button type="button" onclick="event.stopPropagation();location.href='reglages.html?moi=1'">
+        <span class="uic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 016-6h4a6 6 0 016 6v1"/></svg></span>Mon compte</button>
+      <button type="button" onclick="event.stopPropagation();location.href='espace-societe.html'" title="Abonnement, utilisateurs, factures, support">
+        <span class="uic"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/><path d="M9 11h.01M15 11h.01M9 15h.01M15 15h.01"/></svg></span>Espace société</button>
+      <button type="button" class="udanger" onclick="event.stopPropagation();logout()">
+        <span class="uic"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></span>Déconnexion</button>
+    </div>
+  </div>
+</aside>
+<!-- ═══ BÊTA V2 « Chantiers » (22/12, patron) ═══ Liste + fiche dans la même page (?ref=CH-…).
+     Pris chez InterFast : 5 onglets, colonnes / liste / planning, référence. Pris chez Costructor : création avec le
+     seul nom, prévu / réel, lien client, PV de réception. À nous : modèles pigeon, préparation, UNE prochaine action.
+     PAS de tchat (patron : « trop compliqué à développer »). Données et calculs : chantiers.js. -->
+<div class="main">
+  <div class="topbar" id="top"></div>
+  <div class="page" id="page"></div>
+</div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+<dialog class="dlg" id="dlg" aria-labelledby="dlgt"></dialog>
+
+<style>
+.bnv{display:none}
+@media(max-width:760px){
+  .bnv{position:fixed;left:0;right:0;bottom:0;z-index:70;display:flex;align-items:stretch;
+    background:rgba(255,255,255,.96);backdrop-filter:blur(14px);border-top:1px solid var(--line,var(--line));
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+  .bnv a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;
+    font-size:.6rem;font-weight:700;color:#8A8F9C;border-radius:11px;text-decoration:none;min-height:48px;justify-content:center}
+  .bnv a svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .bnv a.on{color:var(--orange-deep,var(--orange-deep))}
+  .bnv a.ctr{margin-top:-24px;color:var(--orange-deep,var(--orange-deep))}
+  .bnv a.ctr .dsc{width:52px;height:52px;border-radius:50%;background:var(--orange,var(--orange));display:grid;place-items:center;
+    box-shadow:0 8px 20px -6px rgba(255,90,31,.55);border:4px solid var(--bg,var(--bg))}
+  .bnv a.ctr .dsc svg{width:22px;height:22px;stroke:#fff;stroke-width:2.2}
+  .main{padding-bottom:86px}
+}
+.bnvsheet{position:fixed;inset:0;background:rgba(16,18,22,.55);z-index:80;display:none;align-items:flex-end}
+.bnvsheet.open{display:flex}
+.bnvcard{background:#fff;border-radius:22px 22px 0 0;width:100%;padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px));animation:bnvup .22s ease}
+@keyframes bnvup{from{transform:translateY(40px);opacity:.4}to{transform:translateY(0);opacity:1}}
+.bnvcard h3{font-family:'Sora',sans-serif;font-size:.95rem;margin:0 0 13px;padding-left:4px}
+.bnvgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.bnvgrid a{display:flex;flex-direction:column;align-items:center;gap:7px;padding:14px 6px;border-radius:14px;background:var(--bg,var(--bg));
+  font-size:.68rem;font-weight:700;color:var(--ink-2,var(--ink-2));text-decoration:none;text-align:center}
+.bnvgrid a span.i{font-size:1.25rem}
+@media(prefers-reduced-motion:reduce){.bnvcard{animation:none}}
+.bnv a:active{transform:scale(.93);transition:transform .08s}
+.bnv a.ctr:active .dsc{transform:scale(.93);transition:transform .08s}
+.bnvgrid a:active{transform:scale(.95);transition:transform .08s}
+.bnvgrid a.here{background:var(--orange-soft,var(--orange-soft));color:var(--orange-deep,var(--orange-deep))}
+
+/* ===== référence/N°/ID : police et taille UNIQUES sur tout le SaaS ===== */
+.ref,td.ref,.dt .ref,.pid,td.pid{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace!important;font-size:.78rem!important;font-weight:600!important;color:var(--ink-2)!important;letter-spacing:.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* ── 28/08 HARMONIE DU GRAS (patron : « trop de gras, je suis perdu ») ──
+   Une ligne de liste n'a QU'UN vrai gras : le MONTANT (700).
+   Le client tient la ligne (600), les numéros sont de la plomberie (500 gris),
+   le statut parle par sa COULEUR (600), les actions restent des boutons. */
+.dt .cl b, .cl b, tbody td .cl b, tbody td.cl b{font-weight:600!important}
+.ref, td.ref, .dt .ref, .pid, td.pid{font-weight:500!important;color:var(--muted)!important}
+.st{font-weight:600!important}
+.exp{font-weight:600!important}
+td.amt, .dt .amt{font-weight:700!important}
+
+
+/* ===== boutons d'action de ligne — STYLE UNIQUE DU SaaS (25/07) ===== */
+button.act,a.act,button.aic,a.aic{width:32px;height:32px;min-width:32px;min-height:32px;border-radius:10px;border:1px solid transparent;background:#F1F2F5;color:var(--ink-2);display:inline-grid;place-items:center;cursor:pointer;transition:.12s;padding:0;font-size:.8rem;font-weight:800;opacity:1}
+button.act:hover,a.act:hover,button.aic:hover,a.aic:hover{background:#FFF1E9;color:var(--orange-deep);border-color:var(--orange)}
+button.act:active,a.act:active,button.aic:active,a.aic:active{transform:scale(.94)}
+button.act svg,a.act svg,button.aic svg,a.aic svg{width:15px!important;height:15px!important;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+button.act.vdel:hover,button.aic.del:hover,a.act.vdel:hover,a.aic.del:hover{background:var(--red-bg);color:var(--red);border-color:var(--red)}
+
+/* ===== UX : retour tactile + focus clavier (25/07) ===== */
+tr:active,.row:active,.card:active,.line:active,.itm:active,.tdrow:active{background:#F5F6F9}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--orange);outline-offset:2px;border-radius:8px}
+
+/* ===== menu du compte (bas du menu latéral) ===== */
+.side-user{position:relative;cursor:pointer;transition:background .12s}
+.side-user:hover{background:#1B1E25}
+.side-user .uchev{width:15px;height:15px;stroke:#7E838F;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;margin-left:auto;flex:none;transition:transform .18s}
+.side-user.open .uchev{transform:rotate(180deg)}
+.umenu{display:none;position:absolute;left:12px;right:12px;bottom:calc(100% + 6px);background:#fff;border-radius:14px;padding:6px;box-shadow:0 18px 44px -12px rgba(0,0,0,.45);z-index:80}
+.side-user.open .umenu{display:block}
+.umenu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;font-family:inherit;font-size:.84rem;font-weight:700;color:var(--ink);padding:10px 11px;border-radius:10px;cursor:pointer;transition:background .1s}
+.umenu button:hover{background:var(--bg)}
+.umenu .uic{width:28px;height:28px;border-radius:9px;background:#F3F4F7;display:grid;place-items:center;flex:none}
+.umenu .uic svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.umenu .udanger{color:#B3261E}
+.umenu .udanger:hover{background:var(--red-bg)}
+.umenu .udanger .uic{background:var(--red-bg)}
+
+/* ===== recherche globale : POSITION FIXE, identique sur toutes les pages =====
+   la barre du haut n'a pas la même hauteur partout (6 paddings différents),
+   donc on ne se cale plus dessus : la barre est ancrée à l'écran. */
+.topbar{position:relative;min-height:64px}
+@media(min-width:761px){
+  /* La recherche n'est plus centrée : elle se range à droite, juste avant les boutons.
+     Le padding vertical de la barre est neutralisé ici (il valait de 6 à 15 px selon
+     les pages) pour qu'elle reste à la même hauteur à l'écran partout, ce que la
+     position fixe assurait avant. */
+  .topbar{padding-top:0;padding-bottom:0}
+  .topbar .gsbtn{width:min(430px, calc(100vw - 660px));margin-left:auto}
+  .topbar .gsbtn span{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .topbar .title-d,.topbar .title-m,.topbar .crumbs{max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media(min-width:761px) and (max-width:1180px){
+  .topbar .gsbtn{width:min(320px, calc(100vw - 580px))}
+}
+
+/* ===== grilles repliées sur téléphone ===== */
+@media(max-width:760px){
+  .kpis{grid-template-columns:1fr 1fr}
+}
+@media(max-width:420px){
+  .kpis{grid-template-columns:1fr}
+}
+
+/* menu de tri, même recette que Devis et Factures (26/07) */
+.filters select, select.sortsel{font-family:inherit;font-size:.88rem;color:var(--ink);border:1px solid var(--line);
+  border-radius:11px;padding:10px 13px;background:#fff;cursor:pointer}
+.sortsel{margin-left:auto}
+.filters .expbtn{margin-left:auto}
+@media(max-width:760px){ .sortsel{margin-left:0;width:100%} }
+
+/* ===== état vide utile (26/07) : un cul-de-sac devient une porte ===== */
+.emptyacts{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.ebtn{display:inline-flex;align-items:center;justify-content:center;font-family:inherit;font-size:.82rem;font-weight:700;
+  color:var(--ink-2);background:#fff;border:1.5px solid var(--line);border-radius:11px;padding:9px 15px;cursor:pointer;
+  transition:.13s;min-height:44px;text-decoration:none}
+.ebtn:hover{border-color:var(--orange);color:var(--orange-deep)}
+.ebtn.primary{background:var(--orange);border-color:var(--orange);color:#fff}
+.ebtn.primary:hover{background:var(--orange-deep)}
+/* Fond de la barre de recherche (charte TigerFlow, 28/07) : un degrade qui
+   part du blanc et se rechauffe vers la droite, pour s'accorder au fond
+   orange de la barre du haut sans devenir orange lui-meme. */
+.gsbtn{background:linear-gradient(90deg,#FFFFFF 0%,#FFFCFA 25%,#FFF8F4 55%,#FFF5EF 100%);
+  border:1px solid #E8EDF2;border-radius:14px;box-shadow:0 1px 3px rgba(15,23,42,.04)}
+.gsbtn:hover{border-color:#DCE3EB}
+.gsbtn:focus-within{border-color:var(--orange,#FF5A1F);box-shadow:0 0 0 3px rgba(255,90,31,.10)}
+.fsel{font-size:.79rem;font-weight:600;padding:9px 12px;border-radius:11px;background:#fff;border:1px solid var(--line);color:var(--ink-2);cursor:pointer;font-family:inherit}
+.fsel:focus{outline:none;border-color:var(--orange)}
+.fdate{position:relative;display:inline-block}
+.fdatepop{position:absolute;top:calc(100% + 6px);left:0;z-index:40;background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px;box-shadow:0 16px 36px -18px rgba(23,26,32,.5);display:none;min-width:200px}
+.fdatepop.open{display:block}
+.fdatepop label{display:block;font-size:.72rem;font-weight:700;color:var(--ink-2);margin-bottom:9px}
+.fdatepop input{width:100%;margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;font-family:inherit;font-size:.82rem;color:var(--ink)}
+.fdateclr{font-size:.72rem;color:var(--muted);background:none;border:0;cursor:pointer;padding:3px 0;font-weight:600}
+/* Option en beta : discrete, teintee ambre, toujours placee en dernier. */
+.act.beta, .aic.beta{position:relative;color:#A16207}
+.act.beta:hover, .aic.beta:hover{background:#FEF6E7;border-color:#F3D28B;color:#8A5406}
+.act.beta::after, .aic.beta::after{content:"β";position:absolute;top:1px;right:2px;font-size:.52rem;font-weight:800;line-height:1;color:#A16207}
+/* Cartouches : une icone a gauche, comme sur la liste clients. */
+.kpi{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center}
+.kpi > *{grid-column:2}
+.kpi .kico{grid-column:1;grid-row:1 / span 99;align-self:center;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:rgba(255,255,255,.72)}
+.kpi .kico svg{width:18px;height:18px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.kpi.k-orange .kico svg{stroke:#FF6A1A}
+.kpi.k-green  .kico svg{stroke:#16A34A}
+.kpi.k-amber  .kico svg{stroke:#D97706}
+.kpi.k-blue   .kico svg{stroke:#2E5CE6}
+.kpi.k-red    .kico svg{stroke:#D6453E}
+.kpi.k-slate  .kico svg{stroke:#64748B}
+
+/* 30/07 audit */
+tbody td:first-child{min-width:150px}
+tbody td:last-child, tbody td:nth-last-child(2){white-space:nowrap}
+
+/* ── 30/07 (patron : « on voit pas la liste sur mobile ») : les 4 tuiles
+   passaient en pleine largeur et mangeaient tout le premier ecran — la LISTE
+   commencait sous le pli. Tuiles compactes 2x2, la liste remonte. ── */
+@media(max-width:760px){
+  .kpis{grid-template-columns:1fr 1fr!important;gap:8px!important;margin-bottom:12px!important}
+  .kpi{padding:10px 12px!important;border-radius:14px!important}
+  .kpi b,.kpi .num{font-size:1.02rem!important}
+  .fab{display:none!important}   /* le + central de la barre du bas cree deja */
+}
+
+/* menu ⋯ des lignes (mu-contrats valide) */
+.rmdd2{position:fixed;z-index:140;background:#fff;border:1px solid #EBECF1;border-radius:13px;box-shadow:0 14px 34px -12px rgba(23,26,32,.28);padding:6px;min-width:204px}
+.rmi{display:flex;align-items:center;gap:9px;padding:9px 12px;font-size:.8rem;font-weight:600;color:var(--ink-2);border-radius:9px;cursor:pointer}
+.rmi:hover{background:#F6F7FA;color:var(--ink)}
+.rmi.del{color:#C63B33}
+.rmi.del:hover{background:#FCECEA}
+.rmi.arm2{background:#FCECEA;font-weight:800}
+</style>
+<style>
+@font-face{font-family:'Sora';font-weight:700;font-display:swap;src:url('sora-latin-700-normal.woff2') format('woff2')}
+@font-face{font-family:'Sora';font-weight:800;font-display:swap;src:url('sora-latin-800-normal.woff2') format('woff2')}
+/* ── Chantiers ── orange = action, bleu marine = information, vert = fait */
+:root{--marine:#1E3350;--marine-bg:#E9EEF5}
+.btn.sec{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:var(--ink-2);font-weight:700;font-size:.85rem;padding:10px 16px;border-radius:12px;border:1px solid var(--line);transition:.13s;min-height:40px}
+.btn.sec:hover{border-color:var(--orange);color:var(--orange-deep)}
+.btn.primary{min-height:40px;justify-content:center}
+.btn.dng{background:#fff;color:var(--red);border:1px solid #F0C4C0;font-weight:700;font-size:.85rem;padding:10px 16px;border-radius:12px;min-height:40px}
+.lien{color:#C2410C;font-weight:700;font-size:.85rem;padding:9px 4px;min-height:40px}
+.lien:hover{text-decoration:underline}
+.topbar .btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2}
+.kpi.k-cash .num,.kpi .num{white-space:nowrap}
+button.kpi{text-align:left;font:inherit;color:inherit;cursor:pointer}
+.seg{display:inline-flex;background:#E9EBF0;border-radius:12px;padding:4px;margin-left:auto}
+.seg button{padding:8px 15px;border-radius:9px;font-weight:600;font-size:.82rem;color:var(--ink-2)}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(23,26,32,.16)}
+.stc{display:inline-flex;font-size:.74rem;font-weight:700;padding:5px 11px;border-radius:9px;white-space:nowrap;background:var(--marine-bg);color:var(--marine)}
+.stc.termine,.stc.ok{background:var(--green-bg);color:var(--green-d)}
+.stc.att{background:var(--amber-bg);color:#7A4A0A}
+
+.cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start}
+.col h2{font-size:.9rem;font-weight:700;display:flex;justify-content:space-between;padding:0 4px 10px}
+.col h2 span{color:var(--muted);font-weight:600}
+.cc{display:block;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;transition:.13s}
+.cc:hover{border-color:#C9CDD6;box-shadow:var(--shadow)}
+.cc b{display:block;font-size:.95rem;line-height:1.3}
+.cc .q{color:var(--muted);font-size:.8rem;margin-top:3px}
+.cc .n{font-size:.84rem;line-height:1.4;margin:12px 0;color:var(--marine);font-weight:600}
+.cc .bas{display:flex;justify-content:space-between;gap:8px;font-size:.8rem;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.vide{color:var(--muted);font-size:.84rem;line-height:1.5;padding:18px 16px;border:1.5px dashed #D9DCE4;border-radius:16px}
+
+.dt td.num,.dt th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dt a.nom{font-weight:600}
+.dt a.nom:hover{color:var(--orange-deep)}
+.dt small{display:block;color:var(--muted);font-size:.76rem;margin-top:2px}
+
+.gnav{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.gnav b{font-size:.95rem;margin-left:6px}
+.gan{background:#fff;border:1px solid var(--line);border-radius:18px;overflow-x:auto}
+.gan table{border-collapse:collapse;width:100%;min-width:900px;table-layout:fixed}
+.gan th,.gan td{border-bottom:1px solid var(--line);border-left:1px solid #F1F2F6;height:58px;padding:4px;text-align:center;font-size:.76rem;min-width:0}
+.gan th{height:44px;color:var(--muted);font-weight:600}
+.gan th:first-child,.gan td:first-child{width:230px;text-align:left;padding:8px 16px;border-left:0;font-size:.84rem;font-weight:600;position:sticky;left:0;background:#fff}
+.gan td:first-child small{display:block;font-weight:500;color:var(--muted);font-size:.75rem;margin-top:2px}
+.gan .auj{background:#FFF7F2;color:var(--ink)}
+.gan .we{background:#F7F8FA}
+.gan .pa{display:block;background:var(--marine);color:#fff;border-radius:8px;padding:6px 3px;font-weight:600;font-size:.72rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:2px 0}
+.gan .pa.ok{background:var(--green-d)}
+
+.tete{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.tete h1{font-size:1.5rem;letter-spacing:-.5px;line-height:1.2;overflow-wrap:anywhere}
+.tete .lg{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tete p{color:var(--ink-2);font-size:.88rem;margin-top:7px;line-height:1.5}
+.tete p a{text-decoration:underline;text-underline-offset:3px}
+.tete .acts{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+.etp{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:16px}
+.etp div{font-size:.8rem;font-weight:600;color:var(--muted);padding-top:12px;border-top:5px solid #DCE0E8}
+.etp .ok{border-color:#0B8A60;color:var(--green-d)}
+.etp .ici{border-color:var(--marine);color:var(--marine)}
+.afaire{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px 22px;margin-bottom:20px}
+.afaire>div{flex:1;min-width:230px}
+.afaire b{font-size:1.12rem;letter-spacing:-.2px}
+.afaire p{color:var(--ink-2);font-size:.88rem;margin-top:4px;line-height:1.45}
+.afaire .btn.primary{font-size:.95rem;padding:13px 22px}
+.afaire.fini{background:var(--green-bg);border-color:#BFE5D8}
+.ongl{display:flex;gap:26px;border-bottom:1px solid #DDE0E7;margin-bottom:20px;overflow-x:auto;scrollbar-width:none}
+.ongl button{padding:11px 2px 12px;font-weight:600;font-size:.9rem;color:var(--muted);white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1px}
+.ongl button[aria-selected=true]{color:var(--ink);border-color:var(--marine)}
+.duo{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+.duo>div{min-width:0}
+.bx{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px 22px;margin-bottom:20px}
+.bx h2{font-size:1.02rem;font-weight:700;letter-spacing:-.2px}
+.bx .hh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;min-height:40px}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:10px 0;font-size:.9rem;border-top:1px solid #F0F1F5}
+.kv:first-of-type{border-top:0}
+.kv span{color:var(--ink-2)}
+.kv b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.kv.tot b{font-size:1.15rem;font-weight:700}
+.pas{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:14px 0;border-top:1px solid #F0F1F5}
+.pas:first-of-type{border-top:0}
+.pas b{font-weight:600;font-size:.94rem}
+.pas small{display:block;color:var(--ink-2);font-size:.82rem;margin-top:3px;line-height:1.45}
+.pas .dr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.chk{display:flex;align-items:center;gap:12px;font-size:.9rem;line-height:1.4;min-height:44px}
+.chk label{display:flex;align-items:center;gap:12px;flex:1;cursor:pointer;padding:7px 0}
+.chk input{width:20px;height:20px;accent-color:#0B7A55;flex:none}
+.chk.ok label{color:var(--muted)}
+.xx{width:36px;height:36px;border-radius:10px;color:var(--muted);display:grid;place-items:center;flex:none;font-size:1rem}
+.xx:hover{background:var(--red-bg);color:var(--red)}
+.note{width:100%;border:1px solid #DADDE5;border-radius:12px;padding:12px;font:inherit;font-size:.9rem;line-height:1.5;resize:vertical;min-height:84px;color:var(--ink)}
+.dept{width:100%;border-collapse:collapse;font-size:.9rem}
+.dept th{font-size:.8rem;color:var(--muted);font-weight:600;text-align:right;padding:6px 8px}
+.dept th:first-child,.dept td:first-child{text-align:left;padding-left:0}
+.dept td{border-top:1px solid #F0F1F5;padding:7px 8px;text-align:right;font-variant-numeric:tabular-nums}
+.dept tfoot td{font-weight:700;border-top:2px solid #DADDE5;padding:13px 8px}
+.dept tfoot td:first-child{padding-left:0}
+.fld{width:100%;border:1px solid #DADDE5;border-radius:11px;padding:11px 12px;font:inherit;font-size:.92rem;color:var(--ink);background:#fff;min-height:44px}
+.dept .fld{padding:8px 10px;min-height:40px;font-size:.9rem}
+.dept input[inputmode]{text-align:right;width:110px}
+.phs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.ph1{margin:0;position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.ph1 img{width:100%;height:150px;object-fit:cover;display:block}
+.ph1 figcaption{padding:10px 12px;font-size:.82rem;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px}
+.ph1 label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.ph1 input{width:18px;height:18px;accent-color:#1E3350}
+.fichier{position:relative;overflow:hidden;cursor:pointer}
+.fichier input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.fichier:focus-within{outline:2px solid var(--orange);outline-offset:2px}
+
+.dlg{border:0;border-radius:20px;padding:0;margin:auto;width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 30px 80px rgba(16,18,22,.35);color:var(--ink);font-family:'Inter',system-ui,sans-serif}
+.dlg::backdrop{background:rgba(16,18,22,.5)}
+.dlg form,.dlg .in{padding:24px 26px}
+.dlg h2{font-size:1.25rem;letter-spacing:-.3px;margin-bottom:18px;font-weight:700;padding-right:46px}
+.dlg .fer{position:absolute;top:18px;right:18px;width:42px;height:42px;border-radius:12px;background:#F1F2F5;font-size:1.05rem}
+.dlg .g{margin-bottom:16px}
+.dlg .g>label,.dlg legend{display:block;font-weight:600;font-size:.88rem;margin-bottom:7px}
+.dlg fieldset{border:0;margin-bottom:16px;min-width:0}
+.dlg .deux{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.dlg .pied{display:flex;justify-content:flex-end;gap:10px;margin-top:22px;flex-wrap:wrap}
+.dlg .fld:focus,.note:focus{outline:2px solid var(--orange);outline-offset:1px}
+.mods{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mods label,.tcs label{cursor:pointer}
+.mods input,.tcs input{position:absolute;opacity:0}
+.mods span{display:block;border:1.5px solid #DADDE5;border-radius:13px;padding:12px 14px;font-weight:600;font-size:.92rem}
+.mods small{display:block;font-weight:500;color:var(--muted);font-size:.8rem;margin-top:3px}
+.tcs{display:flex;flex-wrap:wrap;gap:8px}
+.tcs span{display:grid;place-items:center;border:1.5px solid #DADDE5;border-radius:11px;padding:0 14px;min-height:42px;font-size:.88rem;font-weight:600}
+.mods input:checked+span,.tcs input:checked+span{border-color:var(--marine);background:var(--marine-bg);color:var(--marine)}
+.mods input:focus-visible+span,.tcs input:focus-visible+span{outline:2px solid var(--orange);outline-offset:2px}
+.err{color:#B3261E;font-size:.86rem;font-weight:600;margin-top:7px;line-height:1.45}
+.avis{background:var(--amber-bg);color:#6B4108;border-radius:12px;padding:12px 14px;font-size:.88rem;line-height:1.45;margin-top:4px}
+.sig{width:100%;height:170px;border:1.5px dashed #9AA6B8;border-radius:14px;touch-action:none;display:block;background:#fff;cursor:crosshair}
+.lig{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:13px 14px;border:1px solid var(--line);border-radius:13px;margin-bottom:9px;font-size:.9rem}
+.lig:hover{border-color:var(--orange)}
+.lig small{display:block;color:var(--muted);margin-top:3px;font-size:.8rem}
+.pvp{line-height:1.6;font-size:.95rem}
+.pvp h3{font-size:1.25rem;margin-bottom:14px}
+.pvp img{max-width:260px;display:block;margin-top:6px}
+@media(max-width:1180px){.cols{grid-template-columns:1fr 1fr}.duo{grid-template-columns:1fr}}
+@media(max-width:900px){.main .tablecard{display:block}}
+@media(max-width:760px){
+  .page{padding:16px 14px 100px}.cols{grid-template-columns:1fr}.seg{margin-left:0;width:100%}.seg button{flex:1}
+  .etp{gap:5px}.etp div{font-size:.7rem;overflow-wrap:anywhere}.tete .acts{width:100%}.tete .acts .btn{flex:1}.afaire .btn{width:100%}
+  .mods,.dlg .deux{grid-template-columns:1fr}.bx{padding:16px}.topbar .btn.sec{display:none}.dept,.dept thead,.dept tbody,.dept tfoot{display:block}.dept tr{display:grid;grid-template-columns:1fr 84px 84px 34px;align-items:center}.dept td,.dept th{padding-left:2px;padding-right:2px;border-bottom:0}.dept input[inputmode]{width:76px}.dept td:has([data-k=t]){grid-column:1/-1;padding-bottom:0}.dept td:has([data-k=t])+td{grid-column:2}
+  .dlg form,.dlg .in{padding:20px 18px}
+}
+@media print{body.pvp1 .app,body.pvp1 .bnv,body.pvp1 .fer,body.pvp1 .pied,body.pvp1 .toast{display:none!important}body.pvp1 .dlg{position:static;box-shadow:none;width:100%;max-height:none}}
+</style>
+
+<nav class="bnv" aria-label="Navigation mobile">
+  <a class="bn" href="index.html"><svg viewBox="0 0 24 24"><path d="M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10"/></svg>Accueil</a>
+  <a class="bn" href="calendrier.html"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Agenda</a>
+  <a class="ctr" href="chantiers.html?nouveau=1"><span class="dsc"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>Créer</a>
+  <a class="bn" href="devis-liste.html"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg>Devis</a>
+  <a class="bn" href="#" onclick="bnvPlus(event)"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Plus</a>
+</nav>
+<div class="bnvsheet" id="bnvsheet" onclick="if(event.target===this){this.classList.remove('open');document.body.style.overflow=''}">
+  <div class="bnvcard">
+    <h3>Toutes les sections</h3>
+    <div class="bnvgrid">
+      <a href="clients.html"><span class="i">&#128101;</span>Clients</a>
+      <a href="devis-liste.html"><span class="i">&#128221;</span>Devis</a>
+      <a href="facture-liste.html"><span class="i">&#128182;</span>Factures</a>
+      <a href="paiements.html"><span class="i">&#128181;</span>Paiements</a>
+      <a href="chantiers.html"><span class="i">&#127959;</span>Chantiers</a>
+      <a href="contrats-liste.html"><span class="i">&#128196;</span>Contrats</a>
+      <a href="techniciens.html"><span class="i">&#128295;</span>Techniciens</a>
+      <a href="taches.html"><span class="i">&#9989;</span>Tâches</a>
+      <a href="reglages.html"><span class="i">&#9881;&#65039;</span>Réglages</a>
+      <a href="tech-mobile.html"><span class="i">&#128241;</span>Appli mobile</a>
+      <a href="inscription.html"><span class="i">&#127970;</span>Tenant connexion</a>
+      <a href="espace-societe.html"><span class="i">&#127970;</span>Tenant intérieur</a>
+      <div class="lprow" style="color:inherit"><span class="i">&#127760;</span><a href="https://tigerflowteam-art.github.io/landing/" style="background:var(--orange)">LP</a></div><a href="backoffice.html"><span class="i">&#128736;</span>Back-office</a>
+    </div>
+  </div>
+</div>
+<script>
+function bnvPlus(e){ e.preventDefault(); document.getElementById("bnvsheet").classList.add("open"); document.body.style.overflow = "hidden"; } /* bnvLock */
+document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ var s = document.getElementById("bnvsheet"); if(s){ s.classList.remove("open"); document.body.style.overflow = ""; } } });
+</script>
+<script>
+(function(){
+  var p = location.pathname.split("/").pop() || "index.html";
+  document.querySelectorAll(".bnvgrid a").forEach(function(a){
+    if(a.getAttribute("href") === p) a.classList.add("here");
+  });
+})();
+</script>
+<script>
+/* ===== compte : ouvrir le menu, se déconnecter ===== */
+function userMenu(e){
+  if(e) e.stopPropagation();
+  const u = document.getElementById("side-user");
+  if(!u) return;
+  const ouvert = u.classList.toggle("open");
+  u.setAttribute("aria-expanded", ouvert ? "true" : "false");
+}
+document.addEventListener("click", function(){
+  const u = document.getElementById("side-user");
+  if(u && u.classList.contains("open")){ u.classList.remove("open"); u.setAttribute("aria-expanded","false"); }
+});
+document.addEventListener("keydown", function(e){
+  const u = document.getElementById("side-user");
+  if(e.key === "Escape" && u) { u.classList.remove("open"); u.setAttribute("aria-expanded","false"); }
+  if((e.key === "Enter" || e.key === " ") && document.activeElement === u){ e.preventDefault(); userMenu(); }
+});
+function logout(){
+  try{ if(typeof toast === "function") toast("Déconnexion…"); }catch(err){}
+  setTimeout(function(){ location.href = "connexion.html"; }, 350);
+}
+</script>
+<script>
+/* Compte connecté : le bloc en bas à gauche reflète la photo, le nom et le rôle
+   choisis dans Réglages > Utilisateurs (sauvegardés dans le navigateur). */
+(function(){
+  function appliqueCompte(){
+    var c = null;
+    try{ c = JSON.parse(localStorage.getItem("tigerflow-compte")); }catch(e){}
+    if(!c) return;
+    var box = document.getElementById("side-user");
+    if(!box) return;
+    var ph = box.querySelector(".ph");
+    if(ph){
+      if(c.photo){
+        ph.textContent = "";
+        ph.style.backgroundImage = "url(" + c.photo + ")";
+        ph.style.backgroundSize = "cover";
+        ph.style.backgroundPosition = "center";
+      } else {
+        ph.style.backgroundImage = "";
+        if(c.ini) ph.textContent = c.ini;
+      }
+    }
+    var info = null;
+    for(var i = 0; i < box.children.length; i++){
+      var el = box.children[i];
+      if(el.tagName === "DIV" && !el.classList.contains("umenu")){ info = el; break; }
+    }
+    if(info){
+      var b = info.querySelector("b"), r = info.querySelector("span");
+      if(b && c.nom) b.textContent = c.nom;
+      if(r && c.role) r.textContent = c.role;
+    }
+  }
+  window.appliqueCompte = appliqueCompte;
+  if(document.readyState !== "loading") appliqueCompte();
+  else document.addEventListener("DOMContentLoaded", appliqueCompte);
+})();
+</script>
+<script>
+/* 30/07 patron : « on peut pas cliquer sur l'agenda » — cliquer N'IMPORTE OU dans un
+   champ date/heure ouvre le calendrier natif (avant, seule la minuscule icone marchait). */
+document.addEventListener("click", function(e){
+  var el = e.target;
+  if(el && el.matches && el.matches('input[type="date"],input[type="time"],input[type="month"]')){
+    try{ if(el.showPicker) el.showPicker(); }catch(err){}
+  }
+});
+</script>
+<script>
+/* ── TF-INFOBULLES (28/08) : tout texte coupé par « … » montre son texte
+   complet au survol — partout, sans toucher aux infobulles déjà écrites. */
+(function(){
+  function coupe(el){
+    if(!el || el.nodeType !== 1 || el.hasAttribute("title")) return false;
+    var cs = getComputedStyle(el);
+    if(cs.textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth + 1){
+      el.title = el.innerText.trim().replace(/\s+/g, " "); return true;
+    }
+    var lc = cs.webkitLineClamp;
+    if(lc && lc !== "none" && el.scrollHeight > el.clientHeight + 1){
+      el.title = el.innerText.trim().replace(/\s+/g, " "); return true;
+    }
+    return false;
+  }
+  document.addEventListener("mouseover", function(e){
+    var el = e.target, n = 0;
+    while(el && n < 3){ if(coupe(el)) break; el = el.parentElement; n++; }
+  }, true);
+})();
+</script>
+
+<script>
+(function(){
+  var $ = function(i){ return document.getElementById(i); }, e = CH.esc, eur = CH.eur, dfr = CH.dfr;
+  var TECHS = ["Pablo","Otman","Fredo","Babacar","Wissam","Enzo","Éric","Mahamadou","Rémi","Jawad"];
+  var Q = new URLSearchParams(location.search), REF = Q.get("ref") || "", ONG = Q.get("o") || "resume", VUE = "cols", FIL = "", TXT = "", SEM = 0, C = null, B = null, tto;
+  try{ VUE = localStorage.getItem("tigerflow-chantiers-vue") || "cols"; }catch(x){}
+  var PLUS = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>', ICO = '<span class="pgico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 18h20M4 18v-3a8 8 0 0116 0v3M10 7.3V13M14 7.3V13"/></svg></span>';
+  window.toast = function(t){ var o = $("toast"); o.textContent = t; o.classList.add("show"); clearTimeout(tto); tto = setTimeout(function(){ o.classList.remove("show"); }, 3200); };
+  function stc(b){ return '<span class="stc ' + b.st + '">' + CH.ST[b.st] + '</span>'; }
+  function nb(n, m){ return n + " " + m + (n > 1 ? "s" : ""); }
+  function num(v){ var n = parseFloat(String(v).replace(/[\s€]/g, "").replace(",", ".")); return isFinite(n) && n > 0 ? CH.r2(n) : 0; }
+  function sauve(t){ if(CH.garder(C)){ if(t) toast(t); return true; } toast("Impossible d’enregistrer : la mémoire du navigateur est pleine"); return false; }
+
+  /* ═══ LISTE ═══ */
+  function liste(){
+    document.title = "TigerFlow — Chantiers";
+    $("top").innerHTML = '<div class="crumbs">' + ICO + '<span class="cur">Chantiers</span></div><div class="title-m">' + ICO + 'Chantiers</div><div class="spacer"></div><button class="btn primary" data-a="nouveau">' + PLUS + 'Nouveau chantier</button>';
+    var tout = CH.tous().map(function(c){ CH.relire(c); return {c:c, b:CH.bilan(c)}; });
+    var n = function(s){ return tout.filter(function(x){ return x.b.st === s; }).length; }, som = function(k){ return tout.reduce(function(t, x){ return t + x.b[k]; }, 0); };
+    var tu = function(f, cl, ic, l, v){ return '<button class="kpi ' + cl + '" data-a="filtre" data-v="' + f + '" aria-pressed="' + (FIL === f) + '"' + (FIL === f ? ' style="box-shadow:0 0 0 2px var(--marine)"' : "") + '><span class="kico"><svg viewBox="0 0 24 24" aria-hidden="true">' + ic + '</svg></span><span class="lbl">' + l + '</span><span class="num">' + v + '</span></button>'; };
+    $("page").innerHTML = '<div class="kpis">'
+      + tu("planifier", "k-amber", '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', "À planifier", n("planifier"))
+      + tu("cours", "k-blue", '<path d="M2 18h20M4 18v-3a8 8 0 0116 0v3M10 7.3V13M14 7.3V13"/>', "En cours", n("cours"))
+      + tu("reste", "k-cash", '<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zM14 2v6h6M9 15h6"/>', "Reste à facturer (TTC)", eur(som("reste")))
+      + tu("du", "k-cash", '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>', "Reste à encaisser (TTC)", eur(som("du"))) + '</div>'
+      + '<div class="toolrow"><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg><input id="q" aria-label="Rechercher un chantier" placeholder="Chantier, client ou adresse" value="' + e(TXT) + '"></div>'
+      + (FIL ? '<button class="lien" data-a="filtre" data-v="' + FIL + '">Retirer le filtre</button>' : "")
+      + '<div class="seg" role="group" aria-label="Affichage">' + [["cols","Colonnes"],["liste","Liste"],["plan","Planning"]].map(function(v){ return '<button data-a="vue" data-v="' + v[0] + '" aria-pressed="' + (VUE === v[0]) + '">' + v[1] + '</button>'; }).join("") + '</div></div><div id="corps"></div>';
+    var peint = function(){
+      var t = TXT.toLowerCase(), L = tout.filter(function(x){ return (!FIL || (FIL === "reste" || FIL === "du" ? x.b[FIL] > 0 : x.b.st === FIL)) && (!t || [x.c.nom, x.c.client, x.c.adresse, x.c.ref].join(" ").toLowerCase().indexOf(t) > -1); });
+      $("corps").innerHTML = !tout.length ? '<div class="vide">Aucun chantier pour l’instant. <button class="lien" data-a="nouveau">Créer le premier chantier</button></div>'
+        : !L.length ? '<div class="vide">Aucun chantier ne correspond.</div>' : VUE === "liste" ? vListe(L) : VUE === "plan" ? vPlan(L) : vCols(L);
+    };
+    peint(); $("q").oninput = function(){ TXT = this.value.trim(); peint(); };
+  }
+  function url(c, o){ return "chantiers.html?ref=" + encodeURIComponent(c.ref) + (o ? "&o=" + o : ""); }
+  function vCols(L){
+    return '<div class="cols">' + Object.keys(CH.ST).map(function(s){
+      var l = L.filter(function(x){ return x.b.st === s; });
+      return '<section class="col"><h2>' + CH.ST[s] + '<span>' + l.length + '</span></h2>' + (l.map(function(x){
+        return '<a class="cc" href="' + url(x.c) + '"><b>' + e(x.c.nom) + '</b><div class="q">' + e(x.c.client || "Client à ajouter") + '</div><div class="n">' + e(x.b.act.t) + '</div><div class="bas"><span>' + (x.b.total ? nb(x.b.faits, "passage") + " sur " + x.b.total : "Aucun passage") + '</span><b style="font-size:inherit">' + (x.b.signe ? eur(x.b.signe) : "") + '</b></div></a>'; }).join("") || '<div class="vide">Rien ici</div>') + '</section>'; }).join("") + '</div>';
+  }
+  function vListe(L){
+    return '<div class="tablecard"><table class="dt"><thead><tr><th>Chantier</th><th>Statut</th><th>Passages</th><th class="num">Devis signé</th><th class="num">Reste à facturer</th><th class="num">Reste à encaisser</th><th class="num">Marge prévue HT</th></tr></thead><tbody>' + L.map(function(x){ var b = x.b;
+      return '<tr data-h="' + url(x.c) + '"><td><a class="nom" href="' + url(x.c) + '">' + e(x.c.nom) + '</a><small>' + e(x.c.client || "Client à ajouter") + ' · ' + x.c.ref + '</small></td><td>' + stc(b) + '</td><td>' + b.faits + ' sur ' + b.total + '</td><td class="num">' + (b.signe ? eur(b.signe) : "–") + '</td><td class="num">' + (b.signe ? eur(b.reste) : "–") + '</td><td class="num">' + (b.facture ? eur(b.du) : "–") + '</td><td class="num">' + (b.signe ? eur(b.marge) : "–") + '</td></tr>'; }).join("") + '</tbody></table></div>';
+  }
+  function vPlan(L){
+    var d0 = new Date(); d0.setHours(12, 0, 0, 0); d0.setDate(d0.getDate() - (d0.getDay() + 6) % 7 + SEM * 7);
+    var J = [], auj = CH.iso(new Date()); for(var i = 0; i < 14; i++){ var d = new Date(d0); d.setDate(d0.getDate() + i); J.push({d:CH.iso(d), we:d.getDay() % 6 === 0, l:["dim","lun","mar","mer","jeu","ven","sam"][d.getDay()], n:d.getDate()}); }
+    return '<div class="gnav"><button class="btn sec" data-a="sem" data-v="-1" aria-label="Semaine précédente">←</button><button class="btn sec" data-a="sem" data-v="0">Aujourd’hui</button><button class="btn sec" data-a="sem" data-v="1" aria-label="Semaine suivante">→</button><b>Du ' + dfr(J[0].d) + ' au ' + dfr(J[13].d) + '</b></div><div class="gan"><table><thead><tr><th>Chantier</th>' + J.map(function(j){ return '<th class="' + (j.d === auj ? "auj" : j.we ? "we" : "") + '">' + j.l + '<br>' + j.n + '</th>'; }).join("") + '</tr></thead><tbody>'
+      + L.filter(function(x){ return x.b.st !== "termine" || x.c.passages.some(function(p){ return p.date >= J[0].d && p.date <= J[13].d; }); }).map(function(x){ var s = x.c.passages.filter(function(p){ return !p.fait && !p.date; }).length;
+        return '<tr><td><a href="' + url(x.c, "passages") + '">' + e(x.c.nom) + '</a><small>' + (s ? nb(s, "passage") + " à planifier" : e(x.c.client)) + '</small></td>' + J.map(function(j){ return '<td class="' + (j.d === auj ? "auj" : j.we ? "we" : "") + '">' + x.c.passages.filter(function(p){ return p.date === j.d; }).map(function(p){ var t = p.nom + ", " + CH.heure(p.h) + (p.techs.length ? ", " + p.techs.join(" et ") : "") + (p.fait ? ", fait" : ""); return '<a class="pa' + (p.fait ? " ok" : "") + '" href="' + url(x.c, "passages") + '" title="' + e(t) + '" aria-label="' + e(t) + '">' + (p.fait ? "✓ " : "") + CH.heure(p.h) + '</a>'; }).join("") + '</td>'; }).join("") + '</tr>'; }).join("") + '</tbody></table></div>';
+  }
+
+  /* ═══ FICHE ═══ */
+  function fiche(){
+    C = CH.lire(REF);
+    if(!C){ $("top").innerHTML = '<div class="crumbs">' + ICO + '<span class="cur">Chantiers</span></div>'; $("page").innerHTML = '<div class="vide">Ce chantier n’existe pas ou a été supprimé. <a class="lien" href="chantiers.html">Voir tous les chantiers</a></div>'; return; }
+    CH.relire(C); B = CH.bilan(C); document.title = C.nom + " — TigerFlow";
+    $("top").innerHTML = '<div class="crumbs"><a href="chantiers.html" style="font-weight:600">← Tous les chantiers</a></div><div class="title-m"><a href="chantiers.html">← Chantiers</a></div><div class="spacer"></div>';
+    var pay = "", R = CH.A(CH.J("tigerflow-relations", [])).filter(function(r){ return r && r.b === C.client; }), r = R.find(function(x){ return x.def; }) || R[0]; if(r) pay = r.a;
+    var et = [["Devis signé", B.accord], ["Préparation", C.prep.every(function(p){ return p.ok; }) || B.travaux], ["Travaux", B.travaux], ["PV signé", B.fini], ["Payé", B.solde]], ici = et.findIndex(function(x){ return !x[1]; }), a = B.act;
+    if(C.sansDevis && !B.nSig) et[0][0] = "Sans devis"; if(C.sansDevis && !B.facture) et[4][0] = "Terminé";
+    var reste = C.prep.filter(function(p){ return !p.ok; }).length;
+    var pp = (a.k === "plan" || a.k === "attend") && reste ? " Préparation : " + nb(reste, "point") + " à finir." : "";
+    $("page").innerHTML = '<div class="tete"><div><div class="lg"><h1>' + e(C.nom) + '</h1>' + stc(B) + '</div><p>' + C.ref + (C.client ? ' · <a href="client.html?c=' + encodeURIComponent(C.client) + '">' + e(C.client) + '</a>' : ' · <button class="lien" data-a="modifier">Ajouter le client</button>') + (pay ? ', payé par ' + e(pay) : '') + (C.adresse ? '<br><a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(C.adresse) + '" target="_blank" rel="noopener">' + e(C.adresse) + '</a>' : '') + '</p></div><div class="acts"><button class="btn sec" data-a="lien">Lien client</button><button class="btn sec" data-a="modifier">Modifier</button></div></div>'
+      + '<div class="etp">' + et.map(function(x, i){ return '<div class="' + (x[1] ? "ok" : i === ici ? "ici" : "") + '">' + (x[1] ? "✓ " : "") + x[0] + '</div>'; }).join("") + '</div>'
+      + '<div class="afaire' + (a.k === "fini" ? " fini" : "") + '"><div><b>' + e(a.t) + '</b><p>' + e(a.s + pp) + '</p></div>' + (a.k === "devis" ? '<button class="lien" data-a="sansdevis">Pas besoin de devis</button><button class="btn sec" data-a="lierdevis">Lier un devis</button>' : '') + (a.b ? '<button class="btn primary" data-a="suite">' + a.b + '</button>' : '') + '</div>'
+      + '<div class="ongl" role="tablist">' + [["resume","Résumé"],["passages","Passages"],["argent","Devis et factures"],["depenses","Dépenses"],["photos","Photos et PV"]].map(function(o){ return '<button role="tab" id="t-' + o[0] + '" aria-controls="pan" aria-selected="' + (ONG === o[0]) + '" tabindex="' + (ONG === o[0] ? 0 : -1) + '" data-a="onglet" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join("") + '</div><div id="pan" role="tabpanel" aria-labelledby="t-' + ONG + '">' + ({passages:oPass, argent:oArg, depenses:oDep, photos:oPho}[ONG] || oRes)() + '</div>';
+  }
+  function bx(t, h, act){ return '<section class="bx"><div class="hh"><h2>' + t + '</h2>' + (act || "") + '</div>' + h + '</section>'; }
+  function kv(l, v, c){ return '<div class="kv ' + (c || "") + '"><span>' + l + '</span><b>' + v + '</b></div>'; }
+  function ligP(p, court){
+    var q = p.fait ? dfr(p.date) + " · " + CH.dureeTxt(p.reel) + " passées au total" : p.date ? dfr(p.date) + " à " + CH.heure(p.h) + " · " + CH.dureeTxt(p.dur) : CH.dureeTxt(p.dur) + " prévues";
+    return '<div class="pas"><div><b>' + e(p.nom) + '</b><small>' + q + (p.techs.length ? " · " + e(p.techs.join(" et ")) : p.date ? " · Technicien à choisir" : "") + (p.note && !court ? "<br>" + e(p.note) : "") + '</small></div><div class="dr">'
+      + (p.fait ? '<span class="stc ok">Fait</span>' : p.date ? '<span class="stc">Planifié</span>' : '<span class="stc att">À planifier</span>')
+      + (court ? "" : p.fait ? '<button class="lien" data-a="refaire" data-id="' + p.id + '">Annuler</button>' : (p.date ? '<button class="btn sec" data-a="fait" data-id="' + p.id + '">Marquer comme fait</button>' : "") + '<button class="btn sec" data-a="plan" data-id="' + p.id + '">' + (p.date ? "Modifier" : "Planifier") + '</button>')
+      + '</div></div>'; }
+  function argent(){ return kv("Devis signé", B.signe ? eur(B.signe) : "Aucun") + kv("Facturé", eur(B.facture)) + kv("Payé", eur(B.paye)) + kv("Reste à facturer", eur(B.reste), "tot"); }
+  function oRes(){
+    return '<div class="duo"><div>'
+      + bx("Passages : " + B.faits + " sur " + B.total, C.passages.map(function(p){ return ligP(p, 1); }).join("") || '<p class="vide">Aucun passage.</p>', '<button class="lien" data-a="onglet" data-v="passages">Gérer</button>')
+      + bx("Préparation : " + B.prets + " sur " + C.prep.length, C.prep.map(function(p){ return '<div class="chk' + (p.ok ? " ok" : "") + '"><label><input type="checkbox" data-c="prep" data-id="' + p.id + '"' + (p.ok ? " checked" : "") + '>' + e(p.t) + '</label><button class="xx" data-a="xprep" data-id="' + p.id + '" aria-label="Retirer : ' + e(p.t) + '">✕</button></div>'; }).join("") || '<p class="vide">Rien à préparer.</p>', '<button class="lien" data-a="prep">Ajouter</button>')
+      + '</div><div>' + bx("Argent (TTC)", argent(), '<button class="lien" data-a="onglet" data-v="argent">Détail</button>')
+      + bx("Rentabilité (HT)", B.signe ? kv("Coût prévu", eur(B.coutPrev)) + kv("Dépensé", eur(B.coutReel)) + kv(B.travaux ? "Marge réelle" : "Marge prévue", eur(B.travaux ? B.margeReel : B.marge), "tot") : '<p class="vide">La marge s’affiche dès que le devis est signé.</p>', '<button class="lien" data-a="onglet" data-v="depenses">Détail</button>')
+      + bx("Infos d’accès", '<textarea class="note" id="note" aria-label="Infos d’accès" placeholder="Code, clé, nacelle, gardien">' + e(C.note) + '</textarea>')
+      + bx("Historique", C.histo.slice(0, 6).map(function(h){ return kv(e(h.t), dfr(h.d)); }).join("")) + '</div></div>';
+  }
+  function oPass(){ return bx("Passages", (C.passages.map(function(p){ return ligP(p); }).join("") || '<p class="vide">Aucun passage. Ajoutez la première venue sur place.</p>') + '<p style="color:var(--muted);font-size:.84rem;margin-top:12px">Un passage daté apparaît aussi dans le <a href="calendrier.html" style="text-decoration:underline">calendrier</a>.</p>', '<button class="btn sec" data-a="ajout">Ajouter un passage</button>'); }
+  var SD = {brouillon:"Brouillon", envoye:"Envoyé", attente:"En attente", gagne:"Signé", perdu:"Refusé", expire:"Expiré", payee:"Payée", envoyee:"Envoyée", retard:"En retard", annulee:"Annulée", partielle:"Payée en partie", proforma:"Proforma"};
+  function doc(d, pg, paye){ return '<a class="lig" href="' + pg + '?ref=' + encodeURIComponent(d.ref) + '"><span><b style="font-weight:600">' + e(d.titre || d.ref) + '</b><small>' + e(d.ref) + ' · ' + dfr(d.date, 1) + '</small></span><span style="text-align:right;white-space:nowrap"><b>' + eur(d.ttc) + '</b><small><span class="stc ' + (/gagne|payee/.test(paye || d.st) ? "ok" : "") + '">' + e(SD[paye || d.st] || d.st) + '</span></small></span></a>'; }
+  function oArg(){
+    return '<div class="duo"><div>' + bx("Devis", B.devis.map(function(d){ return doc(d, "devis-detail.html"); }).join("") || '<p class="vide">Aucun devis lié à ce chantier.</p>', '<div><button class="lien" data-a="lierdevis" style="margin-right:12px">Lier un devis</button><button class="btn sec" data-a="newdevis">Nouveau devis</button></div>')
+      + bx("Factures", B.fac.map(function(f){ return doc(f, "facture-detail.html", f.compte && f.paye >= f.ttc ? "payee" : ""); }).join("") || '<p class="vide">Aucune facture pour l’instant.</p>', B.nSig ? '<button class="btn sec" data-a="facturer">Facturer depuis le devis</button>' : '<button class="btn sec" data-a="newfac">Nouvelle facture</button>') + '</div><div>' + bx("Argent (TTC)", argent() + kv("Reste à encaisser", eur(B.du))) + '</div></div>';
+  }
+  function oDep(){
+    var ch = function(d, k, l){ return '<input class="fld" inputmode="decimal" data-c="dep" data-k="' + k + '" data-id="' + d.id + '" value="' + String(d[k]).replace(".", ",") + '" aria-label="' + l + ' : ' + e(d.t) + '">'; };
+    return '<div class="duo"><div>' + bx("Dépenses (HT)", '<div style="overflow-x:auto"><table class="dept"><thead><tr><th>Dépense</th><th>Prévu €</th><th>Réel €</th><th></th></tr></thead><tbody>'
+      + '<tr><td>Main-d’œuvre<br><small style="color:var(--muted)">' + CH.dureeTxt(B.hPrev) + ' prévues, ' + CH.dureeTxt(B.hReel) + ' passées</small></td><td>' + eur(B.hPrev * C.taux) + '</td><td>' + eur(B.hReel * C.taux) + '</td><td></td></tr>'
+      + C.dep.map(function(d){ return '<tr><td><input class="fld" data-c="dep" data-k="t" data-id="' + d.id + '" value="' + e(d.t) + '" aria-label="Nom de la dépense"></td><td>' + ch(d, "prevu", "Prévu") + '</td><td>' + ch(d, "reel", "Réel") + '</td><td><button class="xx" data-a="xdep" data-id="' + d.id + '" aria-label="Retirer : ' + e(d.t) + '">✕</button></td></tr>'; }).join("")
+      + '</tbody><tfoot><tr><td>Total</td><td>' + eur(B.coutPrev) + '</td><td>' + eur(B.coutReel) + '</td><td></td></tr></tfoot></table></div>', '<button class="btn sec" data-a="dep">Ajouter une dépense</button>') + '</div><div>'
+      + bx("Rentabilité (HT)", B.signe ? kv("Devis signé", eur(B.signeHT)) + kv("Coût prévu", eur(B.coutPrev)) + kv("Marge prévue", eur(B.marge) + (B.signeHT ? " (" + Math.round(B.marge / B.signeHT * 100) + " %)" : ""), "tot") + (B.travaux ? kv("Marge réelle", eur(B.margeReel) + (B.signeHT ? " (" + Math.round(B.margeReel / B.signeHT * 100) + " %)" : ""), "tot") : kv("Marge réelle", "À la fin des travaux")) : '<p class="vide">La marge s’affiche dès que le devis est signé.</p>')
+      + bx("Coût d’une heure", '<label style="display:flex;align-items:center;gap:12px;font-size:.9rem"><input class="fld" style="width:100px" inputmode="decimal" data-c="taux" value="' + String(C.taux).replace(".", ",") + '">€ HT par technicien</label>') + '</div></div>';
+  }
+  function oPho(){
+    var g = function(k, t){ var L = C.photos.filter(function(p){ return p.k === k; });
+      return bx(t, L.length ? '<div class="phs">' + L.map(function(p){ return '<figure class="ph1"><img src="' + p.src + '" alt="' + t + '"><figcaption><label><input type="checkbox" data-c="vis" data-id="' + p.id + '"' + (p.vis ? " checked" : "") + '>Visible par le client</label><button class="xx" data-a="xphoto" data-id="' + p.id + '" aria-label="Supprimer la photo">✕</button></figcaption></figure>'; }).join("") + '</div>' : '<p class="vide">Aucune photo.</p>', '<label class="btn sec fichier">Ajouter des photos<input type="file" accept="image/*" multiple data-c="photo" data-k="' + k + '" aria-label="Ajouter des photos : ' + t + '"></label>'); };
+    return g("avant", "Photos avant") + g("apres", "Photos après") + bx("PV de réception", C.pv ? kv("Signé par", e(C.pv.nom)) + kv("Date", dfr(C.pv.d, 1)) + kv("Réserves", e(C.pv.res || "Aucune")) : '<p style="color:var(--ink-2);font-size:.9rem;line-height:1.5">Le client confirme que les travaux sont faits, avec ou sans réserves.</p>', C.pv ? '<div><button class="lien" data-a="rouvrir" style="margin-right:12px">Rouvrir le chantier</button><button class="btn sec" data-a="voirpv">Voir le PV</button></div>' : '<button class="btn sec" data-a="pv">Faire signer le PV</button>');
+  }
+
+  /* ═══ FENÊTRES ═══ */
+  var D = $("dlg");
+  function ouvre(t, h, ok, f){
+    D.innerHTML = '<form method="dialog" novalidate><h2 id="dlgt">' + t + '</h2><button type="button" class="fer" data-a="ferme" aria-label="Fermer">✕</button>' + h + (ok ? '<div class="pied"><button type="button" class="btn sec" data-a="ferme">Annuler</button><button class="btn primary">' + ok + '</button></div>' : "") + '</form>';
+    D.querySelector("form").onsubmit = function(ev){ ev.preventDefault(); if(f) f(this); };
+    if(!D.open) D.showModal(); var x = D.querySelector("[autofocus]"); if(x) x.focus();
+  }
+  function ferme(){ document.body.classList.remove("pvp1"); if(D.open) D.close(); }
+  function ch(id, l, h, aide){ return '<div class="g"><label for="' + id + '">' + l + '</label>' + h + (aide || "") + '<div class="err" id="' + id + '-e" role="alert" hidden></div></div>'; }
+  function erreur(id, t){ var x = $(id + "-e"); x.textContent = t; x.hidden = false; $(id).setAttribute("aria-invalid", "true"); $(id).focus(); }
+  function clients(){ var m = {}; CH.A(CH.J("tigerflow-inbox-clients", [])).concat(CH.A(CH.J("tigerflow-clients-cache", []))).forEach(function(c){ if(c && c.nom && !m[c.nom]) m[c.nom] = [c.adresse || c.adr || "", [c.cp, c.ville].filter(Boolean).join(" ")].filter(Boolean).join(", "); }); return m; }
+  function champsClient(c, a){ return ch("f-cli", "Client", '<input class="fld" id="f-cli" list="f-clis" autocomplete="off" placeholder="Choisir ou taper un nom" value="' + e(c) + '"><datalist id="f-clis">' + Object.keys(clients()).sort().map(function(n){ return '<option value="' + e(n) + '">'; }).join("") + '</datalist>') + ch("f-adr", "Adresse du chantier", '<input class="fld" id="f-adr" autocomplete="off" placeholder="Rue, code postal et ville" value="' + e(a) + '">'); }
+  function branche(){ var m = clients(), auto = ""; $("f-cli").oninput = function(){ var a = m[this.value.trim()], z = $("f-adr"); if(a && (!z.value || z.value === auto)){ z.value = auto = a; } }; }
+  /* un client tapé à la main rejoint la liste des clients, comme depuis un devis */
+  function gardeClient(n, a){ if(!n || clients()[n] !== undefined) return; var x = /^(.*?),?\s*(\d{5})\s+(.+)$/.exec(a || ""), L = CH.A(CH.J("tigerflow-inbox-clients", [])); L.unshift({nom:n, type:"pro", adresse:x ? x[1] : a || "", cp:x ? x[2] : "", ville:x ? x[3] : "", tel:"", mail:""}); CH.W("tigerflow-inbox-clients", L); }
+  function nouveau(){
+    ouvre("Nouveau chantier", '<fieldset><legend>Type de chantier</legend><div class="mods">' + Object.keys(CH.MODELES).map(function(k, i){ var m = CH.MODELES[k]; return '<label><input type="radio" name="mod" value="' + k + '"' + (i ? "" : " checked") + '><span>' + m.n + '<small>' + m.s + '</small></span></label>'; }).join("") + '</div></fieldset>'
+      + ch("f-nom", "Nom du chantier", '<input class="fld" id="f-nom" autofocus autocomplete="off" placeholder="Filets cour intérieure">') + champsClient("", "")
+      + '<p style="color:var(--muted);font-size:.84rem;line-height:1.5">Seul le nom est obligatoire. Les passages et la liste de préparation sont remplis selon le type.</p>', "Créer le chantier", function(f){
+      var n = $("f-nom").value.trim(); if(!n) return erreur("f-nom", "Donnez un nom au chantier.");
+      var c = CH.creer({nom:n, modele:f.mod.value, client:$("f-cli").value.trim(), adresse:$("f-adr").value.trim()}); if(!c) return erreur("f-nom", "Impossible d’enregistrer : la mémoire du navigateur est pleine.");
+      gardeClient(c.client, c.adresse); location.href = url(c); });
+    branche();
+  }
+  function modifier(){
+    ouvre("Modifier le chantier", ch("f-nom", "Nom du chantier", '<input class="fld" id="f-nom" autocomplete="off" value="' + e(C.nom) + '">') + champsClient(C.client, C.adresse) + '<button type="button" class="btn dng" data-a="suppr">Supprimer le chantier</button>', "Enregistrer", function(){
+      var n = $("f-nom").value.trim(); if(!n) return erreur("f-nom", "Donnez un nom au chantier.");
+      C.nom = n; C.client = $("f-cli").value.trim(); C.adresse = $("f-adr").value.trim(); gardeClient(C.client, C.adresse);
+      C.passages.forEach(function(p){ if(p.date && !p.fait) CH.poser(C, p); }); ferme(); sauve("Chantier modifié"); fiche(); });
+    branche();
+  }
+  function passage(id){
+    var p = C.passages.find(function(x){ return x.id === id; }), neuf = !p, force = ""; if(neuf) p = {id:CH.uid(), nom:"", dur:2, date:"", h:9, techs:[], note:"", fait:false, reel:0, uids:[]};
+    var hv = String(Math.floor(p.h)).padStart(2, "0") + ":" + String(Math.round(p.h % 1 * 60)).padStart(2, "0");
+    ouvre(neuf ? "Ajouter un passage" : e(p.nom), ch("f-pn", "Nom du passage", '<input class="fld" id="f-pn" autocomplete="off" placeholder="Pose du filet" value="' + e(p.nom) + '"' + (neuf ? " autofocus" : "") + '>')
+      + '<div class="deux">' + ch("f-pd", "Date", '<input class="fld" type="date" id="f-pd" value="' + p.date + '">') + ch("f-ph", "Heure", '<input class="fld" type="time" id="f-ph" value="' + hv + '">') + ch("f-pu", "Durée en heures", '<input class="fld" id="f-pu" inputmode="decimal" value="' + String(p.dur).replace(".", ",") + '">') + '</div>'
+      + '<fieldset><legend>Techniciens</legend><div class="tcs">' + TECHS.map(function(t){ return '<label><input type="checkbox" name="tc" value="' + t + '"' + (p.techs.indexOf(t) > -1 ? " checked" : "") + '><span>' + t + '</span></label>'; }).join("") + '</div></fieldset>'
+      + ch("f-pt", "Note pour le technicien", '<textarea class="note" id="f-pt" style="min-height:64px" placeholder="Matériel, accès, consignes">' + e(p.note) + '</textarea>') + '<div id="f-av" role="alert"></div>' + (neuf ? "" : '<button type="button" class="btn dng" data-a="xpass" data-id="' + p.id + '">Supprimer ce passage</button>'), "Enregistrer", function(f){
+      var n = $("f-pn").value.trim(), d = $("f-pd").value, hh = /^(\d+):(\d+)/.exec($("f-ph").value), h = hh ? +hh[1] + hh[2] / 60 : 9, u = num($("f-pu").value), t = [].filter.call(f.querySelectorAll("[name=tc]"), function(x){ return x.checked; }).map(function(x){ return x.value; });
+      if(!n) return erreur("f-pn", "Donnez un nom au passage."); if(!u || u > 24) return erreur("f-pu", "Entre 0,5 et 24 heures.");
+      var x = d && CH.conflit(C, p, d, h, u, t), cle = [d, h, u, t].join();
+      if(x && force !== cle){ force = cle; $("f-av").innerHTML = '<div class="avis">' + e(x.tech) + ' a déjà une intervention ce jour-là à ' + CH.heure(+x.start) + (x.client ? ' chez ' + e(x.client) : '') + '. Enregistrez encore une fois pour garder quand même.</div>'; $("f-av").scrollIntoView({block:"nearest"}); return; }
+      p.nom = n; p.date = d; p.h = h; p.dur = u; p.techs = t; p.note = $("f-pt").value.trim();
+      if(neuf) C.passages.push(p); CH.poser(C, p); CH.noter(C, d ? "Passage planifié : " + n + ", " + dfr(d) : "Passage enregistré : " + n);
+      ferme(); sauve(d ? "Passage planifié, il est aussi dans le calendrier" : "Passage enregistré"); fiche(); });
+  }
+  function fait(id){
+    var p = C.passages.find(function(x){ return x.id === id; }); if(!p) return; var n = Math.max(1, p.techs.length);
+    ouvre("Passage fait : " + e(p.nom), ch("f-hr", "Heures passées, toute l’équipe comprise", '<input class="fld" id="f-hr" inputmode="decimal" autofocus value="' + String(CH.r2(p.dur * n)).replace(".", ",") + '">', n > 1 ? '<p style="color:var(--muted);font-size:.84rem;margin-top:7px">' + n + ' techniciens, ' + CH.dureeTxt(p.dur) + ' chacun étaient prévues.</p>' : ""), "Confirmer", function(){
+      var h = num($("f-hr").value); if(!h) return erreur("f-hr", "Indiquez les heures passées.");
+      p.fait = true; p.reel = h; if(!p.date) p.date = CH.iso(new Date()); CH.noter(C, "Passage fait : " + p.nom); ferme(); sauve("Passage noté comme fait"); fiche(); });
+  }
+  function un(t, l, ex, f){ ouvre(t, ch("f-un", l, '<input class="fld" id="f-un" autofocus autocomplete="off" placeholder="' + ex + '">'), "Ajouter", function(){ var v = $("f-un").value.trim(); if(!v) return erreur("f-un", "Écrivez quelques mots."); f(v); ferme(); sauve(); fiche(); }); }
+  function lierDevis(){
+    var tousd = CH.A(CH.J("tigerflow-inbox-devis", [])), pris = {}; CH.tous().forEach(function(c){ if(c.ref !== C.ref) c.docs.forEach(function(r){ pris[r] = 1; }); });
+    var deja = B.devis.map(function(d){ return d.ref; }), L = tousd.filter(function(d){ return d && d.ref && !d.chantier && !pris[d.ref] && deja.indexOf(d.ref) < 0; }), moi = function(d){ return C.client && (d.client === C.client || d.payeur === C.client) ? 0 : 1; }; L.sort(function(x, y){ return moi(x) - moi(y); });
+    ouvre("Lier un devis", L.slice(0, 12).map(function(d){ return '<button type="button" class="lig" data-a="lie" data-v="' + e(d.ref) + '"><span><b style="font-weight:600">' + e(d.titre || d.ref) + '</b><small>' + e(d.client) + ' · ' + e(d.ref) + '</small></span><b style="white-space:nowrap">' + eur(d.montant) + '</b></button>'; }).join("") || '<p class="vide">Tous vos devis sont déjà liés à un chantier.</p>');
+  }
+  function pv(){
+    ouvre("PV de réception", '<p style="line-height:1.55;font-size:.94rem;margin-bottom:16px">Je confirme que les travaux du chantier « ' + e(C.nom) + ' » sont terminés.</p>' + (B.travaux ? "" : '<div class="avis" style="margin-bottom:16px">Il reste ' + nb(B.total - B.faits, "passage") + ' à faire sur ce chantier.</div>') + ch("f-sn", "Nom du client qui signe", '<input class="fld" id="f-sn" autofocus autocomplete="off">') + ch("f-sr", "Réserves", '<textarea class="note" id="f-sr" style="min-height:60px" placeholder="Laisser vide s’il n’y en a pas"></textarea>') + ch("f-sg", "Signature", '<canvas class="sig" id="f-sg" tabindex="0" aria-label="Zone de signature"></canvas>', '<button type="button" class="lien" id="f-ef">Effacer</button>'), "Signer le PV", function(){
+      var n = $("f-sn").value.trim(); if(!n) return erreur("f-sn", "Indiquez le nom de la personne."); if(!trait) return erreur("f-sg", "Il manque la signature.");
+      C.pv = {nom:n, d:CH.iso(new Date()), res:$("f-sr").value.trim(), sig:cv.toDataURL("image/png")}; CH.noter(C, "PV de réception signé par " + n); ferme(); sauve("PV signé, le chantier est terminé"); fiche(); });
+    var cv = $("f-sg"), g, trait = false, bas = false, pose = function(){ cv.width = cv.clientWidth; cv.height = cv.clientHeight; g = cv.getContext("2d"); g.lineWidth = 2.4; g.lineCap = g.lineJoin = "round"; g.strokeStyle = "#1E3350"; trait = false; }, pt = function(ev){ var r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+    pose(); $("f-ef").onclick = pose;
+    cv.onpointerdown = function(ev){ bas = true; try{ cv.setPointerCapture(ev.pointerId); }catch(x){} var p = pt(ev); g.beginPath(); g.moveTo(p[0], p[1]); };
+    cv.onpointermove = function(ev){ if(!bas) return; var p = pt(ev); g.lineTo(p[0], p[1]); g.stroke(); trait = true; }; cv.onpointerup = cv.onpointercancel = function(){ bas = false; };
+  }
+  function voirPv(){
+    var i = (CH.J("tigerflow-reglages", {}) || {}).info || {}, soc = String(i["f-reglage-1"] || "").trim() || "Agence Antinuisible";
+    ouvre("PV de réception", '<div class="pvp"><p><b>' + e(soc) + '</b><br>Chantier : ' + e(C.nom) + ' (' + C.ref + ')<br>Client : ' + e(C.client || "–") + '<br>Adresse : ' + e(C.adresse || "–") + '</p><p style="margin-top:14px">Le client confirme que les travaux sont terminés.<br>Réserves : ' + e(C.pv.res || "aucune") + '</p><p style="margin-top:14px">Signé par ' + e(C.pv.nom) + ' le ' + dfr(C.pv.d, 1) + '</p>' + (C.pv.sig ? '<img src="' + C.pv.sig + '" alt="Signature du client">' : "") + '</div><div class="pied"><button type="button" class="btn primary" data-a="imprime">Imprimer ou enregistrer en PDF</button></div>');
+    document.body.classList.add("pvp1");
+  }
+  function lien(){ var u = new URL("chantier-client.html?ref=" + encodeURIComponent(C.ref), location.href).href;
+    ouvre("Lien client", '<p style="line-height:1.55;font-size:.94rem;margin-bottom:16px">Le client voit l’avancement, les dates et les photos que vous partagez. Il ne voit jamais vos dépenses ni votre marge.</p><div class="g"><input class="fld" id="f-li" readonly aria-label="Lien client" value="' + e(u) + '"></div><p style="color:var(--muted);font-size:.84rem;line-height:1.5">Dans la maquette, le lien marche seulement sur cet ordinateur.</p><div class="pied"><a class="btn sec" href="' + e(u) + '" target="_blank" rel="noopener">Voir la page</a><button type="button" class="btn primary" data-a="copie">Copier le lien</button></div>'); }
+  function photos(inp){
+    var F = [].slice.call(inp.files || []), k = inp.dataset.k, n = 0, fin = 0; if(!F.length) return;
+    var un1 = function(){ if(++fin < F.length) return; if(!n) return toast("Ces fichiers ne sont pas des images"); CH.noter(C, nb(n, "photo") + (n > 1 ? " ajoutées" : " ajoutée")); if(!sauve(nb(n, "photo") + (n > 1 ? " ajoutées" : " ajoutée"))) C = CH.lire(REF); fiche(); };
+    F.forEach(function(f){ var im = new Image(), u = URL.createObjectURL(f); im.onerror = function(){ URL.revokeObjectURL(u); un1(); }; im.onload = function(){ var r = Math.min(1, 900 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * r); c.height = Math.round(im.height * r); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); C.photos.push({id:CH.uid(), k:k, vis:true, src:c.toDataURL("image/jpeg", .72)}); n++; un1(); }; im.src = u; });
+  }
+  function versDevis(){ try{ sessionStorage.removeItem("tigerflow-devis-ref"); }catch(x){} var a = /(\d{5})\s+(.+)$/.exec(C.adresse || ""); location.href = "devis.html?" + (C.client ? "c=" + encodeURIComponent(C.client) + "&" : "") + (a ? "cp=" + a[1] + "&ville=" + encodeURIComponent(a[2]) + "&" : "") + "chantier=" + encodeURIComponent(C.ref); }
+  function versDoc(p, r){ location.href = p + "?ref=" + encodeURIComponent(r); }
+  function onglet(o){ ONG = o; history.replaceState(null, "", url(C, o === "resume" ? "" : o)); fiche(); $("t-" + o).focus(); }
+
+  var ACT = {
+    nouveau:nouveau, modifier:modifier, ferme:ferme, lien:lien, pv:pv, voirpv:voirPv, lierdevis:lierDevis, newdevis:versDevis,
+    filtre:function(v){ FIL = FIL === v ? "" : v; if(FIL === "reste" || FIL === "du") VUE = "liste"; liste(); },
+    vue:function(v){ VUE = v; try{ localStorage.setItem("tigerflow-chantiers-vue", v); }catch(x){} liste(); }, sem:function(v){ SEM = +v ? SEM + +v : 0; liste(); },
+    onglet:onglet, ajout:function(){ passage(); }, plan:function(v, id){ passage(id); }, fait:function(v, id){ fait(id); },
+    refaire:function(v, id){ var p = C.passages.find(function(x){ return x.id === id; }); p.fait = false; p.reel = 0; CH.poser(C, p); sauve("Le passage est de nouveau à faire"); fiche(); },
+    xpass:function(v, id){ var p = C.passages.find(function(x){ return x.id === id; }); CH.retirer(p); C.passages = C.passages.filter(function(x){ return x !== p; }); CH.noter(C, "Passage supprimé : " + p.nom); ferme(); sauve("Passage supprimé"); fiche(); },
+    prep:function(){ un("Ajouter un point à préparer", "À préparer", "Réserver la nacelle", function(t){ C.prep.push({id:CH.uid(), t:t, ok:false}); }); }, xprep:function(v, id){ C.prep = C.prep.filter(function(x){ return x.id !== id; }); sauve(); fiche(); },
+    dep:function(){ un("Ajouter une dépense", "Dépense", "Location de nacelle", function(t){ C.dep.push({id:CH.uid(), t:t, prevu:0, reel:0}); }); }, xdep:function(v, id){ C.dep = C.dep.filter(function(x){ return x.id !== id; }); sauve(); fiche(); },
+    xphoto:function(v, id){ C.photos = C.photos.filter(function(x){ return x.id !== id; }); sauve("Photo supprimée"); fiche(); },
+    sansdevis:function(){ C.sansDevis = true; CH.noter(C, "Chantier sans devis"); sauve("Chantier sans devis"); fiche(); },
+    lie:function(v){ C.docs.push(v); CH.noter(C, "Devis " + v + " lié"); ferme(); sauve("Devis lié au chantier"); fiche(); },
+    newfac:function(){ try{ sessionStorage.removeItem("tigerflow-facture-ref"); }catch(x){} location.href = "facture.html?" + (C.client ? "c=" + encodeURIComponent(C.client) + "&" : "") + "chantier=" + encodeURIComponent(C.ref); },
+    facturer:function(){ versDoc("devis-detail.html", B.devis.find(function(x){ return x.st === "gagne"; }).ref); },
+    rouvrir:function(){ ouvre("Rouvrir le chantier ?", '<p style="line-height:1.55;font-size:.94rem">Le PV signé par ' + e(C.pv.nom) + ' sera effacé. Il faudra le faire signer de nouveau.</p>', "Rouvrir", function(){ C.pv = null; CH.noter(C, "Chantier rouvert"); ferme(); sauve("Chantier rouvert"); fiche(); }); },
+    suppr:function(){ ouvre("Supprimer ce chantier ?", '<p style="line-height:1.55;font-size:.94rem">« ' + e(C.nom) + ' » sera effacé, avec ses photos et ses dépenses. Ses passages à venir seront retirés du calendrier. Les devis et les factures sont gardés.</p>', "Supprimer", function(){ CH.oter(C.ref); location.href = "chantiers.html"; }); },
+    copie:function(){ var i = $("f-li"); i.select(); var ok = function(){ toast("Lien copié"); ferme(); }; if(navigator.clipboard) navigator.clipboard.writeText(i.value).then(ok, function(){ document.execCommand("copy"); ok(); }); else { document.execCommand("copy"); ok(); } },
+    imprime:function(){ window.print(); },
+    suite:function(){ var a = B.act; ({fait:function(){ fait(a.id); }, devis:versDevis, voirdevis:function(){ versDoc("devis-detail.html", a.ref); }, voirfac:function(){ versDoc("facture-detail.html", a.ref); }, ajout:function(){ passage(); }, plan:function(){ passage(a.id); }, attend:function(){ onglet("passages"); }, pv:pv, facturer:ACT.facturer}[a.k])(); }
+  };
+  document.addEventListener("click", function(ev){
+    var b = ev.target.closest("[data-a]"); if(b){ ACT[b.dataset.a](b.dataset.v, b.dataset.id); return; }
+    var tr = ev.target.closest("tr[data-h]"); if(tr && !ev.target.closest("a")) location.href = tr.dataset.h;
+  });
+  document.addEventListener("change", function(ev){
+    var t = ev.target, k = t.dataset && t.dataset.c, id = t.dataset && t.dataset.id;
+    if(t.id === "note"){ C.note = t.value.trim(); C.passages.forEach(function(p){ if(p.date && !p.fait) CH.poser(C, p); }); sauve("Infos d’accès enregistrées"); return; }
+    if(!k) return; if(k === "photo") return photos(t);
+    if(k === "prep") C.prep.find(function(x){ return x.id === id; }).ok = t.checked;
+    if(k === "vis") C.photos.find(function(x){ return x.id === id; }).vis = t.checked;
+    if(k === "taux") C.taux = num(t.value) || C.taux;
+    if(k === "dep"){ var d = C.dep.find(function(x){ return x.id === id; }); d[t.dataset.k] = t.dataset.k === "t" ? t.value.trim() || d.t : num(t.value); }
+    sauve(); setTimeout(function(){ var f = document.activeElement, s = f && f.dataset && f.dataset.c ? '[data-c="' + f.dataset.c + '"]' + (f.dataset.id ? '[data-id="' + f.dataset.id + '"]' : "") + (f.dataset.k ? '[data-k="' + f.dataset.k + '"]' : "") : ""; fiche(); var z = s && document.querySelector(s); if(z){ z.focus(); if(z.select && z.type !== "checkbox") z.select(); } }, 0);
+  });
+  document.addEventListener("keydown", function(ev){ if(ev.target.getAttribute && ev.target.getAttribute("role") === "tab" && /^Arrow(Left|Right)$/.test(ev.key)){ var T = [].slice.call(document.querySelectorAll('[role=tab]')), i = T.indexOf(ev.target) + (ev.key === "ArrowRight" ? 1 : -1); onglet(T[(i + T.length) % T.length].dataset.v); } });
+  D.addEventListener("close", function(){ document.body.classList.remove("pvp1"); });
+  D.addEventListener("click", function(ev){ if(ev.target === D && !D.querySelector("input:not([readonly]),textarea")) ferme(); });
+  if(!REF) try{ if(localStorage.getItem("tigerflow-beta-chantiers") === "0") toast("Chantiers est coupé dans Réglages, Fonctions bêta"); }catch(x){}
+  window.addEventListener("pageshow", function(ev){ if(ev.persisted) location.reload(); });
+  if(REF) fiche(); else { liste(); if(Q.get("nouveau")) nouveau(); }
+})();
+</script>
+
+</body>
+</html>

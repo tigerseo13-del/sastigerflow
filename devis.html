@@ -2214,6 +2214,11 @@ if(!DREF){
   DREF = "DEV-2026-" + String(10000 + Math.floor(Math.random() * 89999));
   try{ sessionStorage.setItem("tigerflow-devis-ref", DREF); }catch(e){}
 }
+/* 22/12 : ?chantier=CH-… posé par chantiers.html ; un devis repris garde le sien */
+function chantierDe(k){
+  try{ const q = new URLSearchParams(location.search).get("chantier"); if(q) return q;
+    return ((JSON.parse(localStorage.getItem(k)) || []).find(x => x && x.ref === DREF) || {}).chantier; }catch(e){}
+}
 function pushDevisInbox(){
   try{
     const cli = document.getElementById("v-client").value;
@@ -2239,6 +2244,7 @@ function pushDevisInbox(){
       /* 29/08 : le payeur voyage avec le document — le client verra
          « Facturé à : <payeur> » et « Intervention chez : <client> ». */
       paiement: paOn() ? PA.regle : undefined,
+      chantier: chantierDe("tigerflow-inbox-devis"),   /* 22/12 : le chantier (bêta) d'où vient le devis */
       payeur: (document.getElementById("v-payeur") || {value:""}).value || undefined};
     paGarde();
     const box = JSON.parse(localStorage.getItem("tigerflow-inbox-devis") || "[]").filter(x => x.ref !== DREF);
