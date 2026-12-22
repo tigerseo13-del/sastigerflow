@@ -1078,7 +1078,7 @@ body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}b
     <div class="sfld"><label for="s-obj">Objet *</label><input id="s-obj"></div>
     <div class="sfld"><label for="s-body">Message</label><textarea id="s-body" rows="8"></textarea></div>
     <div class="tgl"><div><b>Joindre le RIB</b><small>Coordonnées bancaires pour le règlement par virement</small></div><div class="sw on" id="sw-rib" onclick="this.classList.toggle('on')"></div></div>
-    <div class="tgl"><div><b>Paiement en ligne</b><small>Carte / Apple Pay en 2 clics</small></div><div class="sw on" id="sw-pay" onclick="this.classList.toggle('on')"></div></div>
+    <div class="tgl"><div><b>Paiement en ligne</b><small>Ajoute le lien « Payer par carte » dans l'e-mail</small></div><div class="sw on" id="sw-pay" onclick="this.classList.toggle('on');payLien()"></div></div>
     <div class="sacts">
       <button class="btn2" onclick="sendClose()">Annuler</button>
       <button class="btn2 primary" onclick="sendConfirm()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>Envoyer maintenant</button>
@@ -1750,6 +1750,18 @@ function recuPrint(){
   setTimeout(done, 1500);
   toast("Reçu de paiement prêt — enregistre-le en PDF");
 }
+/* 22/12 (patron) : le lien de paiement DANS l'e-mail. Il suit l'interrupteur « Paiement en ligne »
+   et la bêta « Paiement acompte CB » ; retiré si on coupe, remis si on rallume. */
+function payLien(){
+  const b = document.getElementById("s-body"), sw = document.getElementById("sw-pay"); if(!b || !sw) return;
+  let beta = true; try{ beta = localStorage.getItem("tigerflow-beta-paiement-acompte") !== "0"; }catch(e){}
+  if(!beta) return;
+  const l = "\n\nPayer par carte : " + new URL("paiement-facture.html?ref=" + encodeURIComponent(REF), location.href).href;
+  const avec = " ou par carte avec le lien ci-dessous", on = sw.classList.contains("on") && !false;
+  let t = b.value.replace(l, "").replace(avec, "").replace(" ou en ligne via le lien inclus", "");
+  if(on){ t = t.replace(/(par virement \(RIB joint[^)]*\))/, "$1" + avec); const i = t.lastIndexOf("\n\nBien cordialement"); t = i < 0 ? t + l : t.slice(0, i) + l + t.slice(i); }
+  b.value = t;
+}
 let RELMODE = false;
 function relancer(){
   RELMODE = true;
@@ -1768,6 +1780,7 @@ function relancer(){
     "Nous vous remercions de bien vouloir procéder à son règlement par virement (RIB joint, référence " + REF + " en libellé) ou en ligne via le lien inclus.\n" +
     "Si votre règlement s'est croisé avec ce message, merci de ne pas en tenir compte.\n\n" +
     "Bien cordialement,\nL'équipe TigerFlow 3D";
+  payLien();
   g('sendveil').classList.add('open');
   setTimeout(() => { const f = g('s-to'); if(f){ f.focus(); f.select(); } }, 120);
 }
@@ -2401,6 +2414,7 @@ function envoyer(){
     (REC.bc ? "Référence bon de commande : " + REC.bc + "\n" : "") +
     "\nElle est payable avant le " + fdate(REC.valid) + ", par virement (RIB joint) ou en ligne via le lien inclus. Merci de rappeler la référence dans le libellé.\n\n" +
     "Bien cordialement,\nL'équipe TigerFlow 3D";
+  payLien();
   g('sendveil').classList.add('open');
   setTimeout(() => { const f = g('s-to'); if(f){ f.focus(); f.select(); } }, 120);
 }

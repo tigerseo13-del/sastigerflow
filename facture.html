@@ -1346,6 +1346,18 @@ function calc(){
 }
 
 /* ================= ENVOI ================= */
+/* 22/12 (patron) : le lien de paiement DANS l'e-mail. Il suit l'interrupteur « Paiement en ligne »
+   et la bêta « Paiement acompte CB » ; retiré si on coupe, remis si on rallume. */
+function payLien(){
+  const b = document.getElementById("s-body"), sw = document.getElementById("sw-pay"); if(!b || !sw) return;
+  let beta = true; try{ beta = localStorage.getItem("tigerflow-beta-paiement-acompte") !== "0"; }catch(e){}
+  if(!beta) return;
+  const l = "\n\nPayer par carte : " + new URL("paiement-facture.html?ref=" + encodeURIComponent(DREF), location.href).href;
+  const avec = " ou par carte avec le lien ci-dessous", on = sw.classList.contains("on") && !PFMODE;
+  let t = b.value.replace(l, "").replace(avec, "").replace(" ou en ligne via le lien inclus", "");
+  if(on){ t = t.replace(/(par virement \(RIB joint[^)]*\))/, "$1" + avec); const i = t.lastIndexOf("\n\nBien cordialement"); t = i < 0 ? t + l : t.slice(0, i) + l + t.slice(i); }
+  b.value = t;
+}
 function sendV2(){
   const cli = g("v-client").value;
   if(!cli){ toast("⚠️ Choisis d'abord le client"); g("v-client").focus(); return; }
@@ -1366,6 +1378,7 @@ function sendV2(){
 ((document.getElementById("v-contrat") || {value:""}).value.trim() ? "Contrat rattaché : " + document.getElementById("v-contrat").value.trim() + "\n" : "") + "\n" +
 "Elle est payable " + (+g("v-valid").value ? "sous " + g("v-valid").value + " jours" : "à réception") + ", par virement (RIB joint) ou en ligne via le lien inclus. Merci de rappeler la référence dans le libellé.\n\n" +
 "Bien cordialement,\nL'équipe TigerFlow 3D";
+  payLien();
   document.getElementById("sendveil").classList.add("open");
   setTimeout(() => { const f = document.getElementById("s-to"); if(f){ f.focus(); f.select(); } }, 120);
 }
@@ -2018,7 +2031,7 @@ async function sbSaveDevis(statut, silent){
     <div class="sfld"><label for="s-body">Message</label><textarea id="s-body" rows="8"></textarea></div>
     <div class="spj">📎 Le PDF du devis sera joint automatiquement à cet e-mail.</div>
     <div class="tgl"><div><b>🏦 Joindre le RIB</b><small>Coordonnées bancaires incluses pour le règlement par virement</small></div><div class="sw on" id="sw-sign" onclick="this.classList.toggle('on')"></div></div>
-    <div class="tgl"><div><b>💳 Paiement en ligne</b><small>Carte / Apple Pay en 2 clics</small></div><div class="sw on" id="sw-pay" onclick="this.classList.toggle('on')"></div></div>
+    <div class="tgl"><div><b>💳 Paiement en ligne</b><small>Ajoute le lien « Payer par carte » dans l'e-mail</small></div><div class="sw on" id="sw-pay" onclick="this.classList.toggle('on');payLien()"></div></div>
     <div class="sbtns">
       <button class="btn2" onclick="sendClose()">Annuler</button>
       <button class="btn2 primary" onclick="sendConfirm()">📤 Envoyer maintenant</button>

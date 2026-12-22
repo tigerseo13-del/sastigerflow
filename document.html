@@ -89,6 +89,8 @@ tr.rem small{display:block;color:var(--green);font-weight:500;opacity:.85;font-s
 .tot .ttc b{font:800 19px Sora,sans-serif;color:#C2410C}
 .tot .reste{display:flex;justify-content:space-between;padding:9px 12px;margin-top:6px;border:1.5px solid var(--line);border-radius:8px;font-weight:700;font-size:12.5px}
 .tot .reste.ok{border-color:#A7E3C9;color:var(--green);background:var(--greensoft)}
+.payer{display:block;margin-top:10px;background:#D9550B;color:#fff;border-radius:8px;padding:12px;text-align:center;text-decoration:none;font-weight:700;font-size:13.5px;break-inside:avoid}
+.payer small{display:block;font-weight:500;font-size:10px;margin-top:2px}
 .sig{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:14px}
 .sig .z{height:70px;border:1px dashed #CBD0DA;border-radius:8px;margin-top:6px;display:flex;align-items:flex-end;padding:6px 8px;font-size:10px;color:var(--mut)}
 .pied{margin-top:auto;padding-top:16px;border-top:1px solid var(--line);text-align:center;font-size:9.5px;color:var(--mut);line-height:1.6}
@@ -188,6 +190,16 @@ tr.rem small{display:block;color:var(--green);font-weight:500;opacity:.85;font-s
   }
   var reste = Math.max(0, Math.round((ttc - paye - avoirs) * 100) / 100);
 
+  /* 22/12 (patron) : « Payer par carte » dans le PDF. Vrai lien, il reste cliquable une fois le PDF
+     enregistré. Jamais sur une pro forma, une facture payée ou annulée. Montant = le reste dû. */
+  var lienPay = "", duPay = 0;
+  if(estFac){
+    var stF = (J("tigerflow-factures-statuts", {}) || {})[rec.ref] || rec.statut || "brouillon", betaPay = true;
+    try{ betaPay = S.getItem("tigerflow-beta-paiement-acompte") !== "0"; }catch(e){}
+    duPay = Math.round(((+rec.montant || ttc) - paye - avoirs) * 100) / 100;
+    if(betaPay && duPay > 0 && ["brouillon", "proforma", "payee", "annulee"].indexOf(stF) < 0) lienPay = new URL("paiement-facture.html?ref=" + encodeURIComponent(rec.ref), location.href).href;
+  }
+
   /* ── les dates ── */
   var nj = 30;
   try{ if(rec.date && rec.valid){ var x = Math.round((new Date(rec.valid) - new Date(rec.date)) / 86400000); if(x > 0 || (estFac && x === 0)) nj = x; } }catch(e){}
@@ -256,6 +268,7 @@ tr.rem small{display:block;color:var(--green);font-weight:500;opacity:.85;font-s
     + '<div class="ttc"><span>Total TTC</span><b>' + eur(ttc) + '</b></div>'
     + (estFac && (paye || avoirs) ? '<div class="l"><span>Déjà réglé</span><b>− ' + eur(paye + avoirs) + '</b></div>'
         + '<div class="reste' + (reste === 0 ? " ok" : "") + '"><span>' + (reste === 0 ? "Facture réglée ✓" : "Reste à payer") + '</span><b>' + eur(reste) + '</b></div>' : "")
+    + (lienPay ? '<a class="payer" href="' + esc(lienPay) + '">Payer ' + eur(duPay) + ' par carte<small>Paiement en ligne sécurisé</small></a>' : "")
     + (!estFac ? '<div class="sig"><h3>Bon pour accord</h3><div class="z">Date, nom et signature du client</div></div>' : "")
     + '</div></div>'
     + '<div class="pied"><b>' + esc(SOC.nom) + (SOC.forme ? " — " + esc(SOC.forme) : "") + '</b> · ' + esc(SOC.adr) + ', ' + esc(ville(SOC))
