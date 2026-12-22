@@ -132,7 +132,7 @@ var CH = (function(){
   var ST = {chiffrer:"À chiffrer", planifier:"À planifier", cours:"En cours", termine:"Terminé"};
 
   /* ── écriture ── */
-  function eur(n){ return (Math.round((+n || 0) * 100) / 100).toLocaleString("fr-FR", {minimumFractionDigits:(+n || 0) % 1 ? 2 : 0, maximumFractionDigits:2}) + " €"; }
+  function eur(n){ return (Math.round((+n || 0) * 100) / 100).toLocaleString("fr-FR", {minimumFractionDigits:2, maximumFractionDigits:2}) + " €"; }
   function dfr(d, an){ if(!d) return ""; var x = new Date(d + "T12:00:00"); return x.toLocaleDateString("fr-FR", an ? {day:"numeric", month:"long", year:"numeric"} : {weekday:"short", day:"numeric", month:"short"}); }
   function heure(h){ var m = Math.round((h % 1) * 60); return Math.floor(h) + "h" + (m ? p2(m) : ""); }
   function dureeTxt(d){ return heure(+d || 0).replace("h", " h ").trim(); }
