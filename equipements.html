@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<link rel="preload" as="image" href="logo-tigre.png">
+<meta charset="UTF-8">
+<script src="exemple-client.js"></script>
+<script src="equipements.js?v=2"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light only">
+<title>TigerFlow — Équipements</title>
+<meta name="theme-color" content="#FF5A1F">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light only}
+html{background:#F7F8FA}
+
+:root{
+  --orange:#FF5A1F; --orange-deep:#EA4A10; --orange-soft:#FFF1EA;
+  --ink:#171A20; --ink-2:#3D434E; --muted:#6C7285;
+  --line:#EBECF1; --bg:#F4F5F8; --card:#FFFFFF;
+  --green:#10B981; --green-d:#047857; --green-bg:#ECFDF5;
+  --amber:#A16207; --amber-bg:#FBF3D9;
+  --blue:#2E5CE6; --blue-bg:#EBF1FE;
+  --red:#D63B33; --red-bg:#FCECEA;
+  --shadow:0 1px 2px rgba(23,26,32,.04),0 8px 24px -12px rgba(23,26,32,.12);
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{font-size:15px}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer;border:0;background:none;-webkit-tap-highlight-color:transparent}
+h1{font-family:'Sora',sans-serif}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--orange);outline-offset:2px;border-radius:8px}
+
+.app{display:flex;min-height:100vh}
+.sidebar{width:238px;background:#101216;color:#C7CBD4;display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;z-index:60;overflow-y:auto}
+.sidebar::-webkit-scrollbar{width:0}
+.brand{display:flex;align-items:center;gap:11px;padding:24px 20px 20px;position:sticky;top:0;background:#101216;z-index:2}
+.brand .logo{width:46px;height:46px;border-radius:50%;background:#0A0B0E;border:1.5px solid #262A32;display:grid;place-items:center}
+.brand .logo svg{width:20px;height:20px}
+.brand .name{font-family:'Sora';font-weight:800;font-size:1.28rem;color:#fff}
+.brand .name em{font-style:normal;color:var(--orange)}
+/* 31/08 (patron : « enlève le mot Général, ça sert à rien ») : la puce de
+   section a disparu du menu. La règle reste pour l'air qu'elle donnait. */
+.nav-label{display:none}
+.nav a:first-of-type{margin-top:12px}
+.nav{display:flex;flex-direction:column;gap:4px;padding:0 12px 14px}
+.nav a{display:flex;align-items:center;gap:12px;padding:12px 13px;border-radius:10px;font-size:.9rem;font-weight:500;color:#AEB4C0;transition:.13s}
+/* 02/09 : le raccourci vers les fonctions en beta, sous Connexion. Volontairement
+   plus petit et plus gris que les vraies rubriques : c'est un atelier, pas une
+   page du produit. */
+.nav a.nbeta{font-size:.78rem;padding:8px 13px;color:#7E8593;gap:10px}
+.nav a.nbeta svg{width:15px;height:15px;opacity:.85}
+.nav a.nbeta:hover{color:#FFB68F;background:#1D2027}
+.nav a.nbeta .nbt{margin-left:auto;font-size:.6rem;font-weight:800;letter-spacing:.06em;
+  background:#2A2E38;color:#FF8A5B;border-radius:6px;padding:2px 7px}
+.nav a:hover{background:#1B1E24;color:#fff}
+.nav a.active{background:var(--orange);color:#fff;font-weight:600}
+.nav svg{width:17px;height:17px;flex:none;opacity:.9}
+.side-user{display:flex;align-items:center;gap:11px;padding:16px 20px;border-top:1px solid #1F222A;margin-top:auto}
+.ph{border-radius:50%;background:#2A2E36;display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
+.side-user .ph{width:38px;height:38px;font-size:.8rem}
+.side-user b{color:#fff;font-size:.88rem;display:block}
+.side-user span{font-size:.74rem;color:#7E838F}
+
+.main{flex:1;margin-left:238px;min-width:0}
+.topbar{display:flex;align-items:center;gap:12px;padding:12px 26px;position:sticky;top:0;z-index:50;
+  /* 05/08 (patron) : « trop blanche — un petit peu plus, pas comme avant ». Le
+     voile revient a un tiers de son ancienne force, halos compris. Le filet
+     orange de 3 px reste : c'est lui qui signe la page.
+     01/09 : essai « barre blanche » (commit 0170744) ANNULE le meme jour —
+     « c'etait pas plus joli avant ? remets comme avant ». On revient au voile
+     exactement comme il etait. */
+  background:radial-gradient(circle at 8% 140%, rgba(255,90,31,.07) 0, transparent 45%),
+  radial-gradient(circle at 92% -60%, rgba(255,90,31,.05) 0, transparent 45%),
+  linear-gradient(115deg,#FFFCFB,#FFF9F6 55%,#FFFBF8);
+  border-bottom:1px solid #F7EDE6;
+  box-shadow:inset 0 3px 0 -1px var(--orange);backdrop-filter:blur(12px)}
+/* 05/08 : le quadrillage orange partait avec le voile — il n'a plus de sens
+   sur un fond blanc. */
+.topbar::before{display:none}
+.topbar>*{position:relative}
+
+.crumbs{font-size:.88rem;color:var(--muted)}
+/* icone de page dans la barre du haut (27/07) : inline-grid + vertical-align
+   pour ne pas casser l'ellipse du titre ni son alignement. */
+.pgico{display:inline-grid;place-items:center;vertical-align:middle;width:26px;height:26px;border-radius:8px;background:var(--orange-soft);color:var(--orange-deep);margin-right:9px;flex:none}
+.pgico svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+
+.crumbs .cur{font-family:'Sora';font-size:1.05rem;font-weight:800;color:var(--ink);letter-spacing:-.2px}
+.title-m{display:none;font-weight:700;font-size:1.02rem}
+.spacer{flex:1}
+.bell{position:relative;width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink-2)}
+.bell svg{width:18px;height:18px}
+.bell .dot{position:absolute;top:-5px;right:-5px;background:var(--red);color:#fff;font-size:.62rem;font-weight:700;min-width:17px;height:17px;border-radius:9px;display:grid;place-items:center;padding:0 4px;border:2px solid var(--bg)}
+.top-user .ph{width:38px;height:38px;font-size:.78rem}
+.btn.primary{display:inline-flex;align-items:center;gap:8px;background:var(--orange);color:#fff;font-weight:700;font-size:.85rem;padding:11px 17px;border-radius:12px;transition:.15s}
+.btn.primary:hover{background:var(--orange-deep)}
+.btn.primary svg{width:15px;height:15px}
+.page{padding:24px 30px 90px}
+
+/* 27/07 : une seule zone chaude par page, et elle est en haut. Depuis que
+   la barre du haut porte l'orange, ce bandeau le rend : deux bandes orange
+   qui se touchent, on ne sait plus laquelle est la navigation. */
+.cover{position:relative;border-radius:20px;overflow:hidden;border:1px solid var(--line,#E7E9EF);padding:20px 24px;margin-bottom:22px;
+  background:#fff}
+.cover::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(23,26,32,.035) 1px,transparent 1px),linear-gradient(rgba(23,26,32,.035) 1px,transparent 1px);background-size:27px 27px}
+.cover h1{font-family:'Sora';font-size:1.35rem;letter-spacing:-.4px;position:relative}
+.cover .csub{font-size:.84rem;color:var(--ink-2);margin-top:3px;position:relative}
+.kpi{transition:.13s}
+
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px}
+.kpi{border-radius:18px;padding:16px 18px;border:1px solid transparent}
+/* 20/08 (patron : « sur contrat les cartouches ne sont pas cliquables ? ») —
+   non, et c'etait la SEULE liste du logiciel dans ce cas : Devis, Factures et
+   Paiements filtrent toutes au clic. Une cartouche qui donne un nombre sans
+   mener a ce nombre laisse chercher a la main. Memes regles que les 3 autres. */
+.kpi[role="button"]{cursor:pointer}
+.kpi[role="button"]:hover{transform:translateY(-1px);box-shadow:0 8px 20px -10px rgba(23,26,32,.28)}
+.kpi[role="button"]:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.kpi.k-orange{background:var(--orange-soft);border-color:#FFD9C4}
+.kpi.k-green{background:var(--green-bg);border-color:#BFE5D8}
+/* ── 04/08 (patron GO GO GO) — GRAMMAIRE DES CARTOUCHES, la même partout :
+   BLANC = le stock (totaux, compteurs neutres) · VERT = le gagné ·
+   AMBRE = ça attend quelqu'un · BLEU = ça roule · ROUGE = ça brûle, en dernier. */
+.kpi.k-cash{background:#fff;border-color:var(--line,#E7E9EF)}
+.kpi.k-cash .num{color:var(--ink,#171A20)}
+.kpi.k-cash .kico{background:#F1F2F6;color:#3D434E}
+.kpi.k-cash .kico svg{stroke:#3D434E}
+.kpi.k-red{background:#FCECEA;border-color:#F5C6C1}
+.kpi.k-red .num{color:#C63B33}
+.kpi.k-red .kico{background:#FADDD9;color:#C63B33}
+.kpi .ksub{font-size:.72rem;font-weight:600;color:var(--muted,#8A90A0);margin-top:3px}
+
+.kpi.k-amber{background:var(--amber-bg);border-color:#EEDFAE}
+.kpi.k-blue{background:var(--blue-bg);border-color:#C9DAFB}
+.kpi .lbl{font-size:.78rem;font-weight:600;color:var(--ink-2)}
+.kpi .num{font-size:1.55rem;font-weight:800;letter-spacing:-.5px;margin-top:6px;font-family:'Sora'}
+.kpi small{font-size:.73rem;color:var(--ink-2);font-weight:500;display:block;margin-top:4px}
+
+
+.toolrow{display:flex;align-items:center;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.expbtn{display:inline-flex;align-items:center;gap:7px;margin-left:auto;background:#fff;border:1px solid var(--line);border-radius:11px;padding:9px 14px;font-size:.8rem;font-weight:700;color:var(--ink-2);white-space:nowrap;transition:.13s;font-family:inherit;cursor:pointer}
+.expbtn:hover{border-color:var(--orange);color:var(--orange-deep)}
+.expbtn svg{width:14px;height:14px;flex:none}
+
+.search{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:13px;padding:0 13px;flex:1;min-width:220px;max-width:420px}
+.search svg{width:15px;height:15px;stroke:var(--muted);flex:none}
+.search input{border:0;flex:1;padding:12px 0;font-size:.85rem;background:transparent;font-family:inherit;color:var(--ink)}
+.search input:focus{outline:none}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:10px 15px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:.8rem;font-weight:700;color:var(--ink-2);transition:.13s}
+.chip:hover{border-color:#D8DAE1}
+.chip.on{border-color:var(--orange);color:var(--orange-deep);background:var(--orange-soft)}
+.chip .n{font-size:.7rem;color:var(--muted);font-weight:600}
+.chip.on .n{color:var(--orange-deep)}
+
+/* 02/09 (patron) : la colonne « Actions » n'etait pas seulement hors champ —
+   la carte etait en overflow:hidden, donc AUCUN defilement n'etait possible
+   et les boutons devenaient INATTEIGNABLES. Mesure a 1440 px : Devis coupe a
+   187 px, Factures 119, Contrats 14. Clients et Techniciens avaient deja le
+   bon reglage (overflow-x:auto) : on aligne les quatre autres dessus. */
+.tablecard{background:var(--card);border-radius:18px;box-shadow:var(--shadow);border:1px solid #F0F1F4;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+.dt{width:100%;border-collapse:collapse}
+.dt th{text-align:left;font-size:.68rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700;padding:13px 17px;border-bottom:1px solid var(--line);background:#FAFBFC}
+.dt td{padding:14px 17px;border-bottom:1px solid var(--line);font-size:.86rem;vertical-align:middle}
+.dt tbody tr{cursor:pointer;transition:background .12s}
+.dt tbody tr:hover{background:#FAFBFC}
+.dt tbody tr:hover .cl b{color:var(--orange-deep)}
+.dt tbody tr:hover .arrgo{color:var(--orange-deep)}
+.dt tbody tr:last-child td{border-bottom:0}
+.ref{font-family:ui-monospace,monospace;font-size:.68rem!important;color:#9CA1AD!important;white-space:nowrap;font-weight:400}
+.cl b{display:block;font-size:.87rem}
+.cl small{color:var(--muted);font-size:.74rem}
+.amt{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;font-family:'Sora';font-size:.82rem}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:.7rem;font-weight:800;padding:5px 11px;border-radius:9px;white-space:nowrap}
+.dte{color:var(--muted);font-size:.8rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.expchip{display:inline-block;margin-left:8px;font-size:.62rem;font-weight:800;background:var(--amber-bg);color:var(--amber);padding:3px 8px;border-radius:8px}
+.expchip.hau{background:#FCECEA;color:#D63B33}
+.expchip.loin{background:#EEF0F3;color:#6C7285}
+.cl b{font-weight:700}
+.acti{white-space:nowrap;text-align:right}
+.aic{width:31px;height:31px;border-radius:9px;border:1px solid transparent;background:#F1F2F5;color:var(--ink-2);display:inline-grid;place-items:center;margin-left:5px;transition:.12s;cursor:pointer;font-size:.72rem;font-weight:800}
+.aic:hover{color:var(--orange-deep);background:var(--orange-soft);transform:scale(1.08)}
+.aic.del:hover{border-color:var(--red);color:var(--red);background:var(--red-bg)}
+.aic.del.arm{opacity:1;width:auto;padding:0 10px;background:var(--red);border-color:var(--red);color:#fff}
+.aic svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(pointer:coarse){.aic{opacity:1;min-width:40px;min-height:40px}}
+.empty-row{text-align:center;color:var(--muted);padding:38px 16px!important;font-size:.88rem;line-height:1.8}
+
+.cards{display:none;flex-direction:column;gap:11px}
+.ccard{background:#fff;border:1px solid #F0F1F4;border-radius:15px;box-shadow:var(--shadow);padding:14px 15px;display:block}
+.ccard .l1{display:flex;justify-content:space-between;align-items:center;gap:9px;margin-bottom:7px}
+.ccard .ref{font-size:.76rem;color:var(--muted)}
+.ccard .t{font-size:.9rem;display:block}
+.ccard .cl2{font-size:.77rem;color:var(--muted);margin:3px 0 8px}
+.ccard .l2{display:flex;justify-content:space-between;align-items:center}
+.ccard .amt{font-size:.95rem}
+
+.toast{position:fixed;left:50%;bottom:calc(30px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;font-size:.85rem;font-weight:600;padding:12px 20px;border-radius:13px;box-shadow:0 10px 30px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:.25s;z-index:99}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(pointer:coarse){.bell,.chip{min-height:42px}}
+@media(max-width:1080px){.kpis{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.tablecard{display:none}.cards{display:flex}}
+@media(max-width:760px){
+  html{font-size:15.5px}
+  .sidebar{display:none}
+  .main{margin-left:0}
+  .topbar{padding:10px 14px}
+  .crumbs{display:none}
+  .title-m{display:block}
+  .page{padding:14px 13px calc(40px + var(--safe-b))}
+  .kpis{gap:9px}
+  .kpi{padding:13px 14px}
+  .kpi .num{font-size:1.25rem}
+  input,select,textarea{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.gsbtn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 13px;border-radius:12px;background:#fff;border:1px solid var(--line,var(--line));color:var(--muted,var(--muted));font-size:.82rem;font-weight:500;cursor:pointer;font-family:inherit}
+.gsbtn:hover{border-color:#D5D8DF;color:var(--ink-2,var(--ink-2))}
+.gsbtn svg{width:15px;height:15px;flex:none}
+.gsbtn kbd{font-family:inherit;font-size:.66rem;font-weight:700;background:#F1F2F5;border-radius:6px;padding:2px 6px;color:var(--muted,var(--muted))}
+@media(max-width:760px){.gsbtn{width:40px;padding:0;justify-content:center}.gsbtn > :not(svg){display:none}}
+.toolrow{position:sticky;top:60px;z-index:24;background:linear-gradient(var(--bg) 82%,transparent);padding:6px 0 10px;margin-bottom:8px}
+@media(max-width:760px){.toolrow{top:52px}}
+a,button,input,select,textarea,label,summary{touch-action:manipulation}
+.crumbs{font-size:.95rem}
+.crumbs .cur{font-family:'Sora';font-size:1.05rem;font-weight:800;color:var(--ink);letter-spacing:-.2px}
+.crumbs a{font-weight:600}
+.title-m{font-size:1.08rem}
+
+/* ===== recherche : champ visible + touche / ===== */
+@media(min-width:980px){
+  .gsbtn{min-width:250px;justify-content:flex-start;background:#fff}
+  .gsbtn span{flex:1;text-align:left}
+  .gsbtn kbd.slash{margin-left:0}
+}
+/* ===== tiroir aperçu ===== */
+.qveil{position:fixed;inset:0;background:rgba(16,18,22,.42);backdrop-filter:blur(2px);z-index:120;opacity:0;pointer-events:none;transition:.2s}
+.qveil.open{opacity:1;pointer-events:auto}
+.qdrawer{position:fixed;top:0;right:0;bottom:0;width:480px;max-width:100%;background:var(--bg);z-index:125;transform:translateX(105%);transition:transform .26s cubic-bezier(.2,.85,.25,1);overflow-y:auto;padding:12px 14px 24px}
+.qdrawer.open{transform:none}
+.qbar{position:sticky;top:-12px;z-index:5;display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #F0F1F4;border-left:5px solid var(--orange);border-radius:14px;padding:14px 16px;margin-bottom:11px;box-shadow:0 4px 14px -8px rgba(23,26,32,.14)}
+.qbar b{font-family:'Sora';font-size:1rem}
+.qx{width:36px;height:36px;border-radius:10px;background:var(--bg);border:0;cursor:pointer;font-size:.9rem;color:var(--ink-2)}
+.qcard{background:#fff;border:1px solid #F0F1F4;border-radius:15px;padding:17px 18px;margin-bottom:11px}
+.qcli{font-family:'Sora';font-weight:800;font-size:1.08rem}
+.qcli small{display:block;font-family:'Inter';font-weight:500;font-size:.74rem;color:var(--muted);margin-top:2px}
+.qobj{font-size:.85rem;color:var(--ink-2);margin:10px 0 4px}
+.qamt{font-family:'Sora';font-weight:800;font-size:1.7rem;letter-spacing:-.6px;color:var(--orange-deep);margin:6px 0 10px}
+.qamt small{font-size:.8rem;color:var(--muted);font-weight:600}
+.qrow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.qkv{display:flex;justify-content:space-between;font-size:.8rem;padding:8px 0;border-bottom:1px dashed #F0F1F4}
+.qkv:last-child{border-bottom:0}
+.qkv span{color:var(--muted)}
+.qacts{display:flex;flex-direction:column;gap:8px}
+.qbig{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--orange);color:#fff;font-weight:700;font-size:.88rem;padding:13px;border-radius:12px;text-decoration:none;box-shadow:0 6px 16px -6px rgba(255,90,31,.5)}
+.qsec{display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;border:1.5px solid var(--line);color:var(--ink-2);font-weight:600;font-size:.84rem;padding:12px;border-radius:12px;cursor:pointer;font-family:inherit}
+.qsec:hover{border-color:#D5D8DF}
+@media(max-width:760px){.qdrawer{width:100%}}
+
+/* ===== polissage UX transversal ===== */
+/* 1. focus clavier visible : accessibilité + navigation Tab */
+:focus-visible{outline:2.5px solid var(--orange,var(--orange));outline-offset:2px;border-radius:6px}
+button:focus:not(:focus-visible), a:focus:not(:focus-visible){outline:none}
+/* 2. retour tactile universel : tout ce qui se presse se comprime */
+button:active, .chip:active, .fchip:active, .skchip:active, .rchip:active, .bcat:active,
+a.btn:active, .btn:active, .qbig:active, .qsec:active, .dbig:active, .addline:active{transform:scale(.97)}
+/* 3. les lignes cliquables se déclarent : curseur + fond au survol */
+tbody tr[onclick]{cursor:pointer;transition:background .12s}
+tbody tr[onclick]:hover{background:#FAFAFC}
+tbody tr[onclick]:hover td:first-child{box-shadow:inset 3px 0 0 var(--orange,var(--orange))}
+/* 4. les chiffres s'alignent en colonnes (tableaux, montants, KPI) */
+td, .amt, .num, .qamt, .kpi, .dte{font-variant-numeric:tabular-nums}
+/* 5. pas de surlignage accidentel sur l'interactif */
+button, .chip, .fchip, .skchip, .rchip, .seg, .bnv, .bcat, .st{-webkit-user-select:none;user-select:none}
+/* sélection de texte aux couleurs de la maison */
+::selection{background:#FFD9C4;color:var(--ink)}
+/* 6. barres de défilement fines et discrètes partout */
+*{scrollbar-width:thin;scrollbar-color:#D8DAE1 transparent}
+*::-webkit-scrollbar{width:6px;height:6px}
+*::-webkit-scrollbar-thumb{background:#D8DAE1;border-radius:5px}
+*::-webkit-scrollbar-thumb:hover{background:#C2C6CE}
+*::-webkit-scrollbar-track{background:transparent}
+/* respect du mode « réduire les animations » du système */
+@media(prefers-reduced-motion:reduce){
+  *, *::before, *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+.navbot{margin-top:auto;padding-top:10px;border-top:1px solid rgba(255,255,255,.07)}
+.side-user{margin-top:0!important}
+
+/* ===== rythme des en-têtes + tableaux raffinés ===== */
+.hero h1, .page > .hello h1{font-family:'Sora'!important;font-size:1.32rem!important;letter-spacing:-.4px!important;font-weight:800!important}
+tbody tr:nth-child(even){background:#FBFBFD}
+tbody tr[onclick]:hover{background:#F6F7FA!important}
+tbody td{padding-top:14px!important;padding-bottom:14px!important}
+thead th{position:sticky;top:0;background:#fff;z-index:3;box-shadow:0 1.5px 0 var(--line)}
+
+/* ===== ergonomie : anti-zoom iOS · hitbox 44px · densité ===== */
+@media(max-width:760px){
+  input, select, textarea{font-size:16px!important}
+}
+@media(pointer:coarse){
+  .ncx, .ipx, .qx, .cmx, .dclose, .ldel, .bfav, .qty button, .acc, .ac, .dnbtn, .helpbtn, .act{position:relative}
+  .ncx::after, .ipx::after, .qx::after, .cmx::after, .dclose::after, .ldel::after, .bfav::after,
+  .qty button::after, .acc::after, .ac::after, .dnbtn::after, .helpbtn::after, .act::after{
+    content:"";position:absolute;inset:-8px}
+}
+
+/* ===== anti-saut entre les pages : la gouttière de défilement est réservée ===== */
+html{overflow-y:scroll;scrollbar-gutter:stable}
+
+/* ===== raffinements de la liste ===== */
+td.amt{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+thead /* aligne par NOM de colonne, plus par position : un reordonnancement
+   ne peut plus decaler l'en-tete de sa colonne. */
+.dt th.h-amt{text-align:right}
+tbody .dt td.obj{max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-2)}
+tr.torenew{box-shadow:inset 3px 0 0 #D9A408}
+.icq.on{background:#FFF1E9;border-color:var(--orange);color:#D63B05}
+
+/* 28/07 : les statuts etaient tous ecrits en gris fonce — il fallait LIRE
+   chaque ligne. Memes familles que les devis et les factures, et une couleur
+   par ACTION a mener, pas par mot :
+     vert   = tout va bien          (actif)
+     ambre  = a faire bientot       (a renouveler)
+     bleu   = en pause              (suspendu)
+     rouge  = delai depasse         (expire)
+     gris   = dossier clos ou a finir (resilie, brouillon) */
+.st-actif      {color:var(--green-d);background:var(--green-bg)}
+.st-renouveler {color:var(--amber);background:var(--amber-bg)}
+.st-suspendu   {color:var(--blue);background:#EBF1FE}
+.st-expire     {color:var(--red);background:var(--red-bg)}
+.st-resilie    {color:#6C7285;background:#F1F2F5}
+.st-brouillon  {color:#6C7285;background:#F1F2F5}
+
+/* ============================================================
+   TÉLÉPHONE (≤ 640 px) — 15/08. Mesuré sur iPhone 390 × 844.
+   Les quatre chiffres du haut sont bons, mais empilés en 2 × 2 ils poussaient
+   la liste hors de l'écran : 310 px avant la première ligne. Ils passent en
+   bande qui défile du doigt — les quatre restent, on en voit deux à la fois.
+   Même chose pour les pastilles de filtre, qui bouclaient sur deux rangs.
+   ============================================================ */
+@media(max-width:640px){
+  /* 1. les chiffres défilent au lieu de s'empiler */
+  .kpis{display:flex;gap:9px;overflow-x:auto;-webkit-overflow-scrolling:touch;
+    scroll-snap-type:x proximity;padding-bottom:3px;scrollbar-width:none}
+  .kpis::-webkit-scrollbar{display:none}
+  .kpis > *{flex:0 0 62%;scroll-snap-align:start;min-width:0}
+  .kpi{padding:12px 13px}
+
+  /* 2. les filtres sur UN seul rang qui défile */
+  .chips{display:flex;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;
+    gap:7px;padding-bottom:3px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chips > *{flex:none;white-space:nowrap}
+
+  /* 3. le bouton « Nouveau… » du haut est un doublon du bouton flottant
+        orange (.fab), à 700 px de distance sur le même écran. */
+  .topbar .btn.primary,.abar .btn2.primary,.abar .newbtn,.topbar .newbtn{display:none}
+
+  /* 4. le tri et l'export prenaient deux lignes pleines pour deux commandes
+        qu'on utilise une fois par mois : ils partagent un rang. */
+  .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .filters select,.filters .sortsel{flex:1;min-width:0}
+  .filters .expbtn,.filters [onclick*="xport"]{flex:none;margin-left:0}
+}
+
+/* ============================================================
+   15/08 — UNE SEULE GRAISSE POUR LE NOM D'UNE LIGNE.
+   Relevé avant : 500 sur les devis, factures et contrats, 700 sur les
+   paiements et les techniciens, 800 sur les clients, 400 sur les tâches.
+   Quatre poids pour la même chose — le nom qui identifie la ligne.
+   Règle du produit : ce nom est en 700. Ce qui le complète reste en 400.
+   ============================================================ */
+tbody td b{font-weight:700}
+tbody td small,tbody td .sub,tbody td em{font-weight:400}
+
+/* ── AUDIT GRAS 28/08 : la règle des listes, suite du tour ── */
+.expchip{font-weight:600!important}
+
+/* logo complet (patron 04/10 : « ce logo partout ») */
+.brand .bl{display:block;line-height:0}.brand .blogo{height:38px;width:auto;display:block}.brand .bmini{display:none;width:40px;height:40px;border-radius:50%}
+body.mini .brand .blogo{display:none}body.mini .brand .bmini{display:block}
+@media (max-width:980px){.brand .blogo{height:30px}}
+
+/* LP 1 · 2 · 3 côte à côte (patron 04/10) */
+.lprow{display:flex;align-items:center;gap:7px;padding:8px 13px;color:#AEB4C0;font-size:.9rem;font-weight:500}
+.lprow svg{width:18px;height:18px;flex:none;margin-right:6px}.lprow .lpl{margin-right:4px}
+.lprow a{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:28px;padding:0 9px;white-space:nowrap;border-radius:8px;background:rgba(255,255,255,.07);color:#fff;font-size:.74rem;font-weight:800;text-decoration:none;transition:.13s}
+.lprow a:hover{background:var(--orange)}
+body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}body.mini .lprow svg,body.mini .lprow .lpl{display:none}body.mini .lprow a{min-width:30px;padding:0 4px;font-size:.66rem}
+.dt .af{color:#3D434E;font-size:.82rem;max-width:300px}.ouv{color:#D9480F;font-weight:700;font-size:.82rem;white-space:nowrap;text-decoration:none}.dt .cl small{display:block;color:var(--muted);font-size:.76rem}.ccard .af{font-size:.8rem;color:#3D434E}@media(max-width:760px){.toolrow{display:grid;grid-template-columns:1fr 1fr}.toolrow .search{grid-column:1/-1}.toolrow .fsel{width:100%;min-width:0}#f-cli{grid-column:1/-1}}
+</style>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20width%3D%2224%22%20height%3D%2224%22%20rx%3D%226%22%20fill%3D%22%23FF5A1F%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20transform%3D%22translate%281.2%2C1.2%29%20scale%280.9%29%22%3E%3Cpath%20d%3D%22M7.4%206.5%20L5.4%203.6%20C7%202.9%208.4%202.8%209.6%203.4%22%2F%3E%3Cpath%20d%3D%22M16.6%206.5%20L18.6%203.6%20C17%202.9%2015.6%202.8%2014.4%203.4%22%2F%3E%3Cpath%20d%3D%22M12%2021.2%20C9.1%2021.2%206.5%2019.4%205.7%2016.6%20C5.1%2014.4%205.2%2011.9%206%209.8%20C6.5%208.4%207.5%207.1%208.9%206.3%20C9.9%205.8%2010.9%205.5%2012%205.5%20C13.1%205.5%2014.1%205.8%2015.1%206.3%20C16.5%207.1%2017.5%208.4%2018%209.8%20C18.8%2011.9%2018.9%2014.4%2018.3%2016.6%20C17.5%2019.4%2014.9%2021.2%2012%2021.2%20Z%22%2F%3E%3Cpath%20d%3D%22M12%205.7%20V8.1%22%2F%3E%3Cpath%20d%3D%22M10.1%206.2%20L10.5%208.2%22%2F%3E%3Cpath%20d%3D%22M13.9%206.2%20L13.5%208.2%22%2F%3E%3Cpath%20d%3D%22M8.1%2011.1%20L10.2%2011.9%22%2F%3E%3Cpath%20d%3D%22M15.9%2011.1%20L13.8%2011.9%22%2F%3E%3Cpath%20d%3D%22M5.8%2012.6%20L7.5%2012.9%22%2F%3E%3Cpath%20d%3D%22M6%2014.7%20L7.6%2014.6%22%2F%3E%3Cpath%20d%3D%22M18.2%2012.6%20L16.5%2012.9%22%2F%3E%3Cpath%20d%3D%22M18%2014.7%20L16.4%2014.6%22%2F%3E%3Cpath%20d%3D%22M10.8%2014.5%20H13.2%20L12%2015.9%20Z%22%2F%3E%3Cpath%20d%3D%22M12%2015.9%20V17.3%22%2F%3E%3Cpath%20d%3D%22M12%2017.3%20C11%2017.4%2010.1%2017%209.5%2016.3%22%2F%3E%3Cpath%20d%3D%22M12%2017.3%20C13%2017.4%2013.9%2017%2014.5%2016.3%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+</head>
+<body>
+<div class="app">
+
+<aside class="sidebar">
+  <div class="brand">
+    <a href="index.html" class="bl" title="TigerFlow"><img class="blogo" src="logo-tigerflow.png" alt="TigerFlow"><img class="bmini" src="logo-tigre.png" alt=""></a>
+  </div>
+  <nav class="nav">
+    <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10"/></svg>Tableau de bord</a>
+    <a href="calendrier.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Calendrier</a>
+    <a href="clients.html" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>Clients</a>
+    <a href="devis-liste.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg>Devis</a>
+    <a href="facture-liste.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>Factures</a>
+    <a href="paiements.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M14.8 9A3.5 3.5 0 008 12a3.5 3.5 0 006.8 3M7 10.5h5M7 13.5h5"/></svg>Paiements</a>
+    <a href="contrats-liste.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zM14 2v6h6M9 15l2 2 4-4"/></svg>Contrats</a>
+    <a href="techniciens.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 005.4-5.4l-2.4 2.4-2.3-.7-.7-2.3z"/></svg>Techniciens</a>
+    <a href="taches.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>Tâches</a>
+    <a href="reglages.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33h0a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51h0a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82v0a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>Réglages</a>
+  </nav>
+  <nav class="nav navbot">
+    <a href="tech-mobile.html" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18.5h2"/></svg>Appli mobile<span style="font-size:.62rem;font-weight:800;background:rgba(255,255,255,.22);color:#fff;border-radius:6px;padding:2px 6px;margin-left:auto;letter-spacing:.05em">TEC</span></a>
+    <a href="inscription.html" title="Tenant : inscription d'une société (l'avant)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V5a2 2 0 012-2h8a2 2 0 012 2v16M16 9h2a2 2 0 012 2v10M8 7h4M8 11h4M8 15h4M2.5 21h19"/></svg>Tenant connexion</a>
+    <a href="espace-societe.html" title="Tenant : espace société (l'intérieur)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Tenant intérieur</a>
+    <div class="lprow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><a href="https://tigerflowteam-art.github.io/landing/" title="Landing page" style="background:var(--orange)">LP</a></div><a href="backoffice.html" title="Back-office éditeur (équipe TigerFlow)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h4M8 17h8"/></svg>Back-office</a>
+    <!-- 02/09 (patron) : « marre d'aller chercher la bêta dans Réglages a chaque
+         fois » — un raccourci sous Connexion. Discret : petit, gris, il ouvre
+         directement la boite « Fonctions en beta » (reglages.html#beta). -->
+    <a href="reglages.html#beta" class="nbeta" title="Les fonctions en bêta — Version 2 et Version 3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 2h6M10 2v6.5L5.2 18a2 2 0 001.8 3h10a2 2 0 001.8-3L14 8.5V2"/><path d="M7.5 14h9"/></svg>Bêta<span class="nbt">V2</span></a>
+  </nav>
+  <div class="side-user" id="side-user" onclick="userMenu(event)" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false" title="Mon compte">
+    <span class="ph">JJ</span>
+    <div><b>Jo Jo</b><span>Administrateur</span></div>
+    <svg class="uchev" viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/></svg>
+    <div class="umenu" id="umenu">
+      <button type="button" onclick="event.stopPropagation();location.href='reglages.html?moi=1'">
+        <span class="uic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 016-6h4a6 6 0 016 6v1"/></svg></span>Mon compte</button>
+      <button type="button" onclick="event.stopPropagation();location.href='espace-societe.html'" title="Abonnement, utilisateurs, factures, support">
+        <span class="uic"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/><path d="M9 11h.01M15 11h.01M9 15h.01M15 15h.01"/></svg></span>Espace société</button>
+      <button type="button" class="udanger" onclick="event.stopPropagation();logout()">
+        <span class="uic"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></span>Déconnexion</button>
+    </div>
+  </div>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <div class="crumbs"><span class="pgico" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zM14 2v6h6M9 15l2 2 4-4"/></svg></span><a href="clients.html" style="color:inherit;text-decoration:none">Clients</a> <span style="opacity:.5">›</span> <span class="cur">Équipements</span></div>
+    <div class="title-m"><span class="pgico" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zM14 2v6h6M9 15l2 2 4-4"/></svg></span>Équipements</div>
+    <div class="spacer"></div>
+    <div class="gsbtn" onclick="gsTap()" role="search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input class="gsq" id="gs-top" type="text" autocomplete="off" placeholder="Client, adresse, devis…" aria-label="Recherche globale">
+      <kbd class="slash">/</kbd><kbd>⌘K</kbd>
+      <div class="gsdrop" id="gs-drop"></div>
+    </div>
+    
+    
+    <button class="bell" aria-label="Notifications">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg>
+      <span class="dot">2</span>
+    </button>
+  </div>
+
+  <div class="page">
+
+    
+
+
+    <div class="kpis">
+      <div class="kpi k-cash" role="button" tabindex="0" title="Voir tous les équipements" onclick="etat('')"><div class="kico"><svg viewBox="0 0 24 24"><path d="M12 21s-7-5.5-7-11a7 7 0 0114 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div><div class="lbl">Équipements suivis</div><div class="num" id="k-tot">0</div><div class="ksub" id="k-cli"></div></div>
+      <div class="kpi k-green" role="button" tabindex="0" title="Filtrer la liste" onclick="etat('ok')"><div class="kico"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div><div class="lbl">Conformes</div><div class="num" id="k-ok">0</div></div>
+      <div class="kpi k-amber" role="button" tabindex="0" title="Filtrer la liste" onclick="etat('conso')"><div class="kico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div class="lbl">À surveiller</div><div class="num" id="k-conso">0</div></div>
+      <div class="kpi k-red" role="button" tabindex="0" title="Filtrer la liste" onclick="etat('alerte')"><div class="kico"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg></div><div class="lbl">À traiter</div><div class="num" id="k-alerte">0</div></div>
+    </div>
+
+    <div class="toolrow">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="q" placeholder="Équipement, client, emplacement" oninput="render()">
+      </div>
+      <select class="fsel" id="f-etat" onchange="render()"><option value="">Tous les états</option><option value="alerte">À traiter</option><option value="retard">Contrôle en retard</option><option value="rem">À remplacer bientôt</option><option value="conso">À surveiller</option><option value="ok">Conformes</option></select>
+      <select class="fsel" id="f-type" onchange="render()"></select>
+      <select class="fsel" id="f-cli" onchange="render()"></select>
+    </div>
+
+    <div class="tablecard">
+      <table class="dt">
+        <thead><tr><th>Équipement</th><th>Client</th><th>État</th><th>À faire</th><th>Prochain contrôle</th><th></th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="cards" id="cards"></div>
+
+  </div>
+
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+/* 23/12 : tous les équipements de tous les plans, le rouge et les retards en premier (données et règles : equipements.js) */
+(function(){
+  var $ = function(i){ return document.getElementById(i); }, esc = tfEq.esc, P = {}, L = [], C = {ok: "st-actif", conso: "st-renouveler", alerte: "st-expire"};
+  try{ P = JSON.parse(localStorage.getItem("tigerflow-plans")) || {}; }catch(e){}
+  var NT = {}; tfEq.tous().forEach(function(t){ NT[t.id] = t; });
+  Object.keys(P).forEach(function(k){ var i = k.indexOf("|"); ((P[k] || {}).postes || []).forEach(function(x){
+    if(x.retire) return; var t = x.eq || NT[x.type || "pa"] || {nom: "Équipement", ic: "🔧"}, a = tfEq.afaire(x, P[k].freq);
+    L.push({k: k, id: x.id, cli: k.slice(0, i), site: k.slice(i + 1), zone: x.zone || "", nom: t.nom, ic: t.ic, n: x.nom || x.id.split("-")[1], st: C[x.statut] ? x.statut : "ok", a: a, e: a.ech, inf: tfEq.infosTxt(x),
+      o: x.statut === "alerte" ? 0 : a.ech.passe ? 1 : a.ech.tard ? 2 : a.ech.du ? 3 : x.statut === "conso" ? 4 : 5}); }); });
+  L.sort(function(a, b){ return a.o - b.o || (a.e.ctl || 0) - (b.e.ctl || 0) || a.cli.localeCompare(b.cli, "fr"); });
+  var liste = function(id, tous, c){ var v = {}; L.forEach(function(q){ v[q[c]] = 1; }); $(id).innerHTML = '<option value="">' + tous + '</option>' + Object.keys(v).sort(function(a, b){ return a.localeCompare(b, "fr"); }).map(function(z){ return '<option>' + esc(z) + '</option>'; }).join(""); return Object.keys(v).length; };
+  liste("f-type", "Tous les types", "nom"); var nc = liste("f-cli", "Tous les clients", "cli");
+  $("k-tot").textContent = L.length; $("k-cli").textContent = nc ? "chez " + nc + " client" + (nc > 1 ? "s" : "") : "";
+  ["ok", "conso", "alerte"].forEach(function(s){ $("k-" + s).textContent = L.filter(function(q){ return q.st === s; }).length; });
+  window.etat = function(s){ $("f-etat").value = $("f-etat").value === s ? "" : s; render(); };
+  window.vide = function(){ $("q").value = ""; ["f-etat", "f-type", "f-cli"].forEach(function(i){ $(i).value = ""; }); render(); };
+  window.render = function(){
+    var q = $("q").value.toLowerCase().trim(), e = $("f-etat").value, t = $("f-type").value, c = $("f-cli").value;
+    var R = L.filter(function(x){ return (!e || x.st === e || (e === "retard" && x.e.tard) || (e === "rem" && x.e.du)) && (!t || x.nom === t) && (!c || x.cli === c) && (!q || (x.nom + " " + x.n + " " + x.cli + " " + x.site + " " + x.zone + " " + x.inf).toLowerCase().indexOf(q) > -1); });
+    var url = function(x){ return "plan-appatage.html?plan=" + encodeURIComponent(x.k) + "&poste=" + encodeURIComponent(x.id); };
+    var st = function(x){ return '<span class="st ' + C[x.st] + '">' + tfEq.LIB[x.st] + '</span>'; };
+    var ctl = function(x){ return !x.e.ctl ? "—" : x.e.tard ? '<b style="color:#C63B33">En retard</b>' : tfEq.jj(x.e.ctl); };
+    var af = function(x){ return x.a.txt && x.a.txt !== "À contrôler" ? esc(x.a.txt) : ""; };
+    var rien = L.length ? 'Aucun équipement ne correspond.<div class="emptyacts"><button type="button" class="ebtn" onclick="vide()">Effacer les filtres</button></div>' : 'Aucun équipement posé pour l’instant.<div class="emptyacts"><a class="ebtn primary" href="plan-appatage.html">Ouvrir un plan</a><a class="ebtn" href="plan-appatage.html?exemple=incendie">Voir un exemple</a></div>';
+    $("tbody").innerHTML = R.length ? R.map(function(x){ return '<tr onclick="location.href=\'' + url(x).replace(/'/g, "%27") + '\'"><td><span class="eqty"><i>' + x.ic + '</i><span><b>' + esc(x.nom) + ' n° ' + esc(x.n) + '</b><small>' + esc(x.inf) + '</small></span></span></td><td class="cl"><b>' + esc(x.cli) + '</b><small>' + esc([x.site, x.zone].filter(Boolean).join(" · ")) + '</small></td><td>' + st(x) + '</td><td class="af">' + af(x) + '</td><td class="dte">' + ctl(x) + '</td><td style="text-align:right"><a class="ouv" href="' + url(x) + '">Ouvrir ›</a></td></tr>'; }).join("") : '<tr><td colspan="6" class="empty-row">' + rien + '</td></tr>';
+    $("cards").innerHTML = R.length ? R.map(function(x){ return '<a class="ccard" href="' + url(x) + '"><div class="l1"><b class="t">' + x.ic + ' ' + esc(x.nom) + ' n° ' + esc(x.n) + '</b>' + st(x) + '</div><div class="cl2">' + esc([x.cli, x.site, x.zone].filter(Boolean).join(" · ")) + '</div><div class="l2"><span class="af">' + af(x) + '</span><span class="dte">' + ctl(x) + '</span></div></a>'; }).join("") : '<div class="ccard empty-row">' + rien + '</div>';
+  };
+  render();
+})();
+</script>
+<!-- ===== Recherche globale (⌘K) ===== -->
+<style>
+.gsbtn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 13px;border-radius:12px;background:#fff;border:1px solid var(--line,var(--line));color:var(--muted,var(--muted));font-size:.82rem;font-weight:500;cursor:pointer;font-family:inherit}
+.gsbtn:hover{border-color:#D5D8DF;color:var(--ink-2,var(--ink-2))}
+.gsbtn svg{width:15px;height:15px;flex:none}
+.gsbtn kbd{font-family:inherit;font-size:.66rem;font-weight:700;background:#F1F2F5;border-radius:6px;padding:2px 6px;color:var(--muted,var(--muted))}
+/* ===== recherche directe dans la barre (27/07) =====
+   On ecrit dans la barre du haut, les resultats tombent dessous. La fenetre
+   centrale ne sert plus que sur telephone, ou la barre se reduit a une icone
+   de 40px : il n'y a pas la place d'un champ de saisie. C'est la regle
+   .gsbtn > :not(svg){display:none} du bloc telephone qui masque le champ,
+   la liste et les raccourcis en dessous de 760px. */
+.gsbtn{position:relative;cursor:text;z-index:130}
+.gsbtn:focus-within{border-color:var(--orange,#FF5A1F)}
+.gsbtn .gsq{flex:1;min-width:0;border:0;background:none;padding:0;font-family:inherit;font-size:.8rem;font-weight:600;color:var(--ink,#171A20)}
+.gsbtn .gsq:focus{outline:none;box-shadow:none}
+.gsbtn .gsq::placeholder{color:var(--muted,#8A90A0);font-weight:500}
+.gsdrop{position:absolute;top:calc(100% + 7px);left:0;right:0;background:#fff;border:1px solid var(--line,#E7E9EF);
+  border-radius:14px;box-shadow:0 18px 44px rgba(16,18,22,.16);max-height:52vh;overflow-y:auto;padding:8px;
+  display:none;z-index:130;text-align:left;cursor:default}
+.gsdrop.open{display:block}
+/* ☠️ 07/09 (patron) : « c'est coupé, on voit rien » sur l'adresse d'un resultat.
+   MESURE a 1440 px : les TROIS elements d'une ligne faisaient 121 px CHACUN —
+   y compris l'icone censee faire 32 px — et l'adresse avait besoin de 175 px.
+   CAUSE : « .topbar .gsbtn span{flex:1} » (specificite 0,2,1) vise la barre de
+   recherche elle-meme, mais le panneau de resultats vit DANS .gsbtn : la regle
+   attrape donc aussi les span des lignes et ecrase le « flex:none » de
+   .gs-r .gi et .gs-r .go (0,2,0). Les trois se partageaient la largeur.
+   Ces quatre lignes rendent sa place a chacun. Elles doivent rester APRES la
+   regle coupable et hors de toute media query. */
+.gsdrop .gs-r > *{flex:0 0 auto}
+.gsdrop .gs-r > span:not(.gi):not(.go){flex:1 1 auto;min-width:0;overflow:hidden;text-align:left}
+.gsdrop .gs-r b,.gsdrop .gs-r small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.gsdrop .gs-r .go{margin-left:auto;padding-left:8px}
+.gs-veil{display:none;position:fixed;inset:0;background:rgba(16,18,22,.45);z-index:120;backdrop-filter:blur(2px)}
+.gs-veil.open{display:block}
+.gs-pal{position:fixed;top:12vh;left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 26px));background:#fff;border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.35);z-index:121;overflow:hidden;display:none}
+.gs-pal.open{display:block}
+.gs-in{display:flex;align-items:center;gap:11px;padding:15px 18px;border-bottom:1px solid var(--line)}
+.gs-in svg{width:18px;height:18px;stroke:var(--muted);flex:none}
+.gs-in input{flex:1;border:0;font-family:inherit;font-size:1rem;color:var(--ink);background:none;padding:0}
+.gs-in input:focus{outline:none;box-shadow:none}
+.gs-res{max-height:52vh;overflow-y:auto;padding:8px}
+.gs-g{font-size:.6rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:9px 12px 4px}
+.gs-r{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:11px;cursor:pointer;font-size:.88rem}
+.gs-r:hover,.gs-r.sel{background:var(--orange-soft)}
+.gs-r .gi{width:32px;height:32px;border-radius:10px;background:#F1F2F5;display:grid;place-items:center;font-size:.95rem;flex:none}
+.gs-r b{display:block;font-weight:600;color:var(--ink)}
+.gs-r small{display:block;font-size:.73rem;color:var(--muted)}
+.gs-r .go{margin-left:auto;font-size:.68rem;color:#C4C8D2;flex:none}
+.gs-r.sel .go{color:var(--orange-deep);font-weight:700}
+.gs-empty{padding:26px;text-align:center;color:var(--muted);font-size:.86rem}
+@media(max-width:760px){.gsbtn span,.gsbtn kbd{display:none}.gsbtn{width:40px;justify-content:center;padding:0}}
+</style>
+<div class="gs-veil" id="gs-veil" onclick="gsClose()"></div>
+<div class="gs-pal" id="gs-pal">
+  <div class="gs-in">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+    <input id="gs-q" placeholder="Client, téléphone, devis, facture, page…" autocomplete="off">
+  </div>
+  <div class="gs-res" id="gs-res"></div>
+</div>
+<script>
+(function(){
+  /* 28/07 — lit les vraies donnees, plus une liste de demonstration en dur.
+     Bloc recopie sur 23 pages : garder ce commentaire court, chaque octet y
+     compte 23 fois. Detail dans le commit. PG (navigation) reste en dur. */
+  /* adresses des clients modeles — repli de l'index de recherche (voir plus bas) */
+  var ADRM = {
+    "Boulangerie Dupont":"4 rue de la Mairie, 92600 Asnières",
+    "Pharmacie Centrale":"88 rue du Commerce, 75015 Paris",
+    "Hôtel du Parc":"2 avenue du Château, 94300 Vincennes",
+    "Restaurant Le Baobab":"27 rue Ordener, 75018 Paris",
+    "M. Diallo":"15 rue des Rosiers, 93400 Saint-Ouen",
+    "Mme Perrin":"9 place d’Italie, 75013 Paris",
+    "Mme Ferreira":"31 rue Molière, 94200 Ivry-sur-Seine",
+    "Syndic Foncia Lilas":"60 rue des Lilas, 75020 Paris",
+    "Entrepôt Central":"7 rue Cartier-Bresson, 93500 Pantin",
+    "Camping Val de Seine":"Chemin des Mousseaux, 91210 Draveil",
+    "Restaurant Chez Marcel":"52 avenue Jean Jaurès, 75019 Paris",
+    "Crèche Les Lutins":"18 rue de la Révolution, 93100 Montreuil",
+    "Tabac de la Mairie":"1 place de la Mairie, 92600 Asnières"
+  };
+  var CL = [], DOC = [];
+  (function(){
+    var J = function(k){ try{ return JSON.parse(localStorage.getItem(k)) || []; }catch(e){ return []; } };
+    var vu = {};
+    J("tigerflow-inbox-clients").concat(J("tigerflow-clients-cache")).forEach(function(c){
+      if(!c || !c.nom || vu[c.nom]) return;   /* un client est dans les deux stocks */
+      vu[c.nom] = 1;
+      /* 07/09 (patron) : « la barre marche pas si tu cherches par adresse ».
+         « k » = ce qu'on CHERCHE (tout) · « s » = ce qu'on AFFICHE (court).
+         Sans cette separation la ligne de resultat devenait un pave illisible.
+         ☠️ MESURE DANS SON NAVIGATEUR : « 52 avenue » ne trouvait toujours pas
+         Restaurant Chez Marcel. Son entree locale est {nom,type,cp,ville,tel,
+         mail} — SANS adresse — et il n'y a AUCUNE session Supabase ouverte.
+         L'adresse vue sur la fiche vient d'une table ecrite en dur dans
+         client.html. Elle n'etait donc dans aucun des deux stocks lus ici.
+         ADRM comble ce trou. Il ne REMPLACE jamais une adresse saisie :
+         c.adresse passe toujours en premier. */
+      var _adr = c.adresse || ADRM[c.nom] || "";
+      var _lieu = [c.cp, c.ville].filter(Boolean).join(" ");
+      /* 07/09 (patron) : « fait afficher l'adresse complete, on voit que la rue ».
+         La table modele porte DEJA le code postal et la ville
+         (« 52 avenue Jean Jaures, 75019 Paris ») alors qu'une adresse saisie a
+         la main ne porte que la rue (« 12 RUE DES DAMES »). Sans ce test on
+         obtenait « ... 75019 Paris, 75019 Paris ». */
+      var _plein = _adr ? (/\d{5}/.test(_adr) ? _adr : [_adr, _lieu].filter(Boolean).join(", ")) : _lieu;
+      CL.push({n:c.nom,
+               s:_plein,
+               k:[c.nom, _adr, c.cp, c.ville, c.tel, c.mail, c.email].filter(Boolean).join(" "),
+               h:"client.html?c=" + encodeURIComponent(c.nom)});
+    });
+    /* ☠️ 07/09 (patron, EN NAVIGATION PRIVEE) : « ça marche pas les adresses ».
+       MESURE : en navigation privee le stockage local est VIDE, donc les deux
+       boucles ci-dessus ne poussent RIEN et l'index n'a aucun client — il n'y
+       avait donc rien que ADRM puisse completer. Les listes, elles, affichent
+       les clients modeles ecrits en dur dans les pages : la recherche etait le
+       seul endroit du SaaS a ne pas les voir. Meme effet le tout premier jour,
+       ou apres un vidage du cache, ou sur un poste neuf.
+       On les ajoute ici. « vu » garde la main : un client REEL portant le meme
+       nom a deja ete pousse et n'est jamais double ni ecrase. */
+    Object.keys(ADRM).forEach(function(nom){
+      if(vu[nom]) return;
+      vu[nom] = 1;
+      CL.push({n:nom, s:ADRM[nom], k:nom + " " + ADRM[nom],
+               h:"client.html?c=" + encodeURIComponent(nom)});
+    });
+    var piece = function(cle, mot, page, param){
+      J(cle).forEach(function(x){
+        if(!x || !x.ref) return;
+        DOC.push({n:x.ref, s:mot + (x.client ? " - " + x.client : ""),
+                  h:page + "?" + param + "=" + encodeURIComponent(x.ref)});
+      });
+    };
+    piece("tigerflow-inbox-devis",    "Devis",    "devis-detail.html", "ref");
+    piece("tigerflow-inbox-contrats", "Contrat",  "contrat.html",      "n");
+    piece("tigerflow-inbox-factures", "Facture",  "facture-detail.html","ref");
+    J("tigerflow-added-interventions").forEach(function(i){
+      if(!i || !i.client) return;
+      DOC.push({n:i.client + " - intervention", s:[i.date, i.ville].filter(Boolean).join(" - "),
+                h:"calendrier.html"});
+    });
+  })();
+  var PG = [
+    {n:"Tableau de bord", i:"🏠", h:"index.html"},{n:"Calendrier / Agenda", i:"📅", h:"calendrier.html"},{n:"Tournees", i:"🗺️", h:"tournee.html"},
+    {n:"Clients", i:"👥", h:"clients.html"},{n:"Nouveau client", i:"➕", h:"client-nouveau.html"},
+    {n:"Nouvelle intervention", i:"🗓️", h:"intervention-nouvelle.html"},{n:"Devis", i:"🧾", h:"devis-liste.html"},
+    {n:"Nouveau devis", i:"✏️", h:"devis.html"},{n:"Factures", i:"💶", h:"facture-liste.html"},
+    {n:"Taches", i:"✅", h:"taches.html"},{n:"Techniciens", i:"👷", h:"techniciens.html"},
+    {n:"Rapports", i:"📊", h:"rapports.html"},{n:"Connexion", i:"🔒", h:"connexion.html"},{n:"Reglages", i:"⚙️", h:"reglages.html"}
+  ];
+  var SEL = 0, RES = [];
+  var norm = function(x){ return x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[\s.\-]/g,""); };
+  function search(q){
+    var nq = norm(q);
+    if(!nq) return [];
+    var out = [];
+    /* on cherche dans « k » (nom + adresse + CP + ville + tel + mail).
+       Repli sur n + s pour une entree ecrite par une version anterieure. */
+    CL.forEach(function(c){ if(norm(c.k || (c.n + " " + c.s)).indexOf(nq) > -1) out.push({g:"Clients", i:"👤", n:c.n, s:c.s, h:c.h}); });
+    DOC.forEach(function(d){ if(norm(d.n).indexOf(nq) > -1 || norm(d.s).indexOf(nq) > -1) out.push({g:"Documents", i:"📄", n:d.n, s:d.s, h:d.h}); });
+    PG.forEach(function(p){ if(norm(p.n).indexOf(nq) > -1) out.push({g:"Pages", i:p.i, n:p.n, s:"", h:p.h}); });
+    return out.slice(0, 9);
+  }
+  function draw(){
+    var box = document.getElementById("gs-res");
+    if(!RES.length){
+      var q = document.getElementById("gs-q").value.trim();
+      box.innerHTML = q ? '<div class="gs-empty">Aucun resultat pour « ' + q + ' »</div>'
+        : '<div class="gs-empty">Tape un nom de client, un numero de telephone,<br>une reference de devis/facture ou une page…</div>';
+      return;
+    }
+    var html = "", lastG = "";
+    RES.forEach(function(r, i){
+      if(r.g !== lastG){ html += '<div class="gs-g">' + r.g + '</div>'; lastG = r.g; }
+      html += '<div class="gs-r ' + (i === SEL ? "sel" : "") + '" onclick="location.href=\'' + r.h + '\'" onmousemove="gsSel(' + i + ')">'
+        + '<span class="gi">' + r.i + '</span><span><b>' + r.n + '</b>' + (r.s ? '<small>' + r.s + '</small>' : '') + '</span>'
+        + '<span class="go">Entree ↵</span></div>';
+    });
+    box.innerHTML = html;
+  }
+  window.gsSel = function(i){ SEL = i; draw(); };
+  window.gsOpen = function(){
+    /* Sur ordinateur la barre est un vrai champ : / et Cmd+K y placent le
+       curseur au lieu d'ouvrir la fenetre. La fenetre reste pour le telephone. */
+    var ch = document.getElementById("gs-top");
+    if(ch && window.innerWidth > 760){ ch.focus(); ch.select(); return; }
+    document.getElementById("gs-veil").classList.add("open");
+    document.getElementById("gs-pal").classList.add("open");
+    var inp = document.getElementById("gs-q");
+    inp.value = ""; RES = []; SEL = 0; draw();
+    setTimeout(function(){ inp.focus(); }, 30);
+  };
+  window.gsClose = function(){
+    document.getElementById("gs-veil").classList.remove("open");
+    document.getElementById("gs-pal").classList.remove("open");
+  };
+  /* ===== resultats sous la barre (27/07) : meme moteur que la fenetre ===== */
+  var IRES = [], ISEL = 0;
+  function gsInPaint(){
+    var box = document.getElementById("gs-drop"), ch = document.getElementById("gs-top");
+    if(!box || !ch) return;
+    var q = ch.value.trim();
+    if(!q){ box.classList.remove("open"); box.innerHTML = ""; return; }
+    box.classList.add("open");
+    if(!IRES.length){ box.innerHTML = '<div class="gs-empty">Aucun resultat pour \u00ab ' + q + ' \u00bb</div>'; return; }
+    var html = "", lastG = "";
+    IRES.forEach(function(r, i){
+      if(r.g !== lastG){ html += '<div class="gs-g">' + r.g + '</div>'; lastG = r.g; }
+      html += '<div class="gs-r ' + (i === ISEL ? "sel" : "") + '" onclick="location.href=\'' + r.h + '\'" onmousemove="gsInSel(' + i + ')">'
+        + '<span class="gi">' + r.i + '</span><span><b>' + r.n + '</b>' + (r.s ? '<small>' + r.s + '</small>' : '') + '</span>'
+        + '<span class="go">Entree \u21b5</span></div>';
+    });
+    box.innerHTML = html;
+  }
+  window.gsInPaint = gsInPaint;
+  window.gsInSel = function(i){ ISEL = i; gsInPaint(); };
+  window.gsInClose = function(){ var b = document.getElementById("gs-drop"); if(b){ b.classList.remove("open"); } };
+  /* sur telephone le champ est masque : un appui rouvre la fenetre */
+  window.gsTap = function(){
+    /* clic n'importe ou dans la barre = curseur dans le champ, comme une vraie
+       barre de recherche. Sur telephone le champ est masque : on rouvre la fenetre. */
+    if(window.innerWidth <= 760){ gsOpen(); return; }
+    var ch = document.getElementById("gs-top");
+    if(ch) ch.focus();
+  };
+  (function(){
+    var ch = document.getElementById("gs-top");
+    if(!ch) return;
+    ch.addEventListener("input", function(){ IRES = search(this.value); ISEL = 0; gsInPaint(); });
+    ch.addEventListener("focus", function(){ if(this.value.trim()){ IRES = search(this.value); gsInPaint(); } });
+    ch.addEventListener("keydown", function(e){
+      if(e.key === "Escape"){ gsInClose(); this.blur(); return; }
+      if(!IRES.length) return;
+      if(e.key === "ArrowDown"){ e.preventDefault(); ISEL = Math.min(IRES.length - 1, ISEL + 1); gsInPaint(); }
+      else if(e.key === "ArrowUp"){ e.preventDefault(); ISEL = Math.max(0, ISEL - 1); gsInPaint(); }
+      else if(e.key === "Enter" && IRES[ISEL]){ location.href = IRES[ISEL].h; }
+    });
+    document.addEventListener("click", function(e){ if(!e.target.closest || !e.target.closest(".gsbtn")) gsInClose(); });
+  })();
+  document.getElementById("gs-q").addEventListener("input", function(){
+    RES = search(this.value); SEL = 0; draw();
+  });
+  document.addEventListener("keydown", function(e){
+    var open = document.getElementById("gs-pal").classList.contains("open");
+    if((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"){ e.preventDefault(); open ? gsClose() : gsOpen(); return; }
+    if(e.key === "/" && !open){
+      const t = e.target;
+      if(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      e.preventDefault(); gsOpen(); return;
+    }
+    if(!open) return;
+    if(e.key === "Escape"){ gsClose(); }
+    else if(e.key === "ArrowDown"){ e.preventDefault(); SEL = Math.min(RES.length - 1, SEL + 1); draw(); }
+    else if(e.key === "ArrowUp"){ e.preventDefault(); SEL = Math.max(0, SEL - 1); draw(); }
+    else if(e.key === "Enter" && RES[SEL]){ location.href = RES[SEL].h; }
+  });
+})();
+
+/* ===== KPI + répartition (le design devis) ===== */
+function statsT(){
+  /* Le corps de cette fonction venait d'une autre page et visait des éléments qui
+     n'existent pas ici (TASKS, k-todo, pipe…). Il était déjà neutralisé par un
+     return ; il est retiré pour de bon le 26/07. */
+}
+if(typeof render === "function"){ const _r0 = render; render = function(){ _r0(); statsT(); }; }
+statsT();
+</script>
+
+<style>
+.bnv{display:none}
+@media(max-width:760px){
+  .bnv{position:fixed;left:0;right:0;bottom:0;z-index:70;display:flex;align-items:stretch;
+    background:rgba(255,255,255,.96);backdrop-filter:blur(14px);border-top:1px solid var(--line,var(--line));
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+  .bnv a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;
+    font-size:.6rem;font-weight:700;color:#8A8F9C;border-radius:11px;text-decoration:none;min-height:48px;justify-content:center}
+  .bnv a svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .bnv a.on{color:var(--orange-deep,var(--orange-deep))}
+  .bnv a.ctr{margin-top:-24px;color:var(--orange-deep,var(--orange-deep))}
+  .bnv a.ctr .dsc{width:52px;height:52px;border-radius:50%;background:var(--orange,var(--orange));display:grid;place-items:center;
+    box-shadow:0 8px 20px -6px rgba(255,90,31,.55);border:4px solid var(--bg,var(--bg))}
+  .bnv a.ctr .dsc svg{width:22px;height:22px;stroke:#fff;stroke-width:2.2}
+  .main{padding-bottom:86px}
+}
+.bnvsheet{position:fixed;inset:0;background:rgba(16,18,22,.55);z-index:80;display:none;align-items:flex-end}
+.bnvsheet.open{display:flex}
+.bnvcard{background:#fff;border-radius:22px 22px 0 0;width:100%;padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px));animation:bnvup .22s ease}
+@keyframes bnvup{from{transform:translateY(40px);opacity:.4}to{transform:translateY(0);opacity:1}}
+.bnvcard h3{font-family:'Sora',sans-serif;font-size:.95rem;margin:0 0 13px;padding-left:4px}
+.bnvgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.bnvgrid a{display:flex;flex-direction:column;align-items:center;gap:7px;padding:14px 6px;border-radius:14px;background:var(--bg,var(--bg));
+  font-size:.68rem;font-weight:700;color:var(--ink-2,var(--ink-2));text-decoration:none;text-align:center}
+.bnvgrid a span.i{font-size:1.25rem}
+@media(prefers-reduced-motion:reduce){.bnvcard{animation:none}}
+.bnv a:active{transform:scale(.93);transition:transform .08s}
+.bnv a.ctr:active .dsc{transform:scale(.93);transition:transform .08s}
+.bnvgrid a:active{transform:scale(.95);transition:transform .08s}
+.bnvgrid a.here{background:var(--orange-soft,var(--orange-soft));color:var(--orange-deep,var(--orange-deep))}
+
+/* ===== référence/N°/ID : police et taille UNIQUES sur tout le SaaS ===== */
+.ref,td.ref,.dt .ref,.pid,td.pid{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace!important;font-size:.78rem!important;font-weight:600!important;color:var(--ink-2)!important;letter-spacing:.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* ── 28/08 HARMONIE DU GRAS (patron : « trop de gras, je suis perdu ») ──
+   Une ligne de liste n'a QU'UN vrai gras : le MONTANT (700).
+   Le client tient la ligne (600), les numéros sont de la plomberie (500 gris),
+   le statut parle par sa COULEUR (600), les actions restent des boutons. */
+.dt .cl b, .cl b, tbody td .cl b, tbody td.cl b{font-weight:600!important}
+.ref, td.ref, .dt .ref, .pid, td.pid{font-weight:500!important;color:var(--muted)!important}
+.st{font-weight:600!important}
+.exp{font-weight:600!important}
+td.amt, .dt .amt{font-weight:700!important}
+
+
+/* ===== boutons d'action de ligne — STYLE UNIQUE DU SaaS (25/07) ===== */
+button.act,a.act,button.aic,a.aic{width:32px;height:32px;min-width:32px;min-height:32px;border-radius:10px;border:1px solid transparent;background:#F1F2F5;color:var(--ink-2);display:inline-grid;place-items:center;cursor:pointer;transition:.12s;padding:0;font-size:.8rem;font-weight:800;opacity:1}
+button.act:hover,a.act:hover,button.aic:hover,a.aic:hover{background:#FFF1E9;color:var(--orange-deep);border-color:var(--orange)}
+button.act:active,a.act:active,button.aic:active,a.aic:active{transform:scale(.94)}
+button.act svg,a.act svg,button.aic svg,a.aic svg{width:15px!important;height:15px!important;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+button.act.vdel:hover,button.aic.del:hover,a.act.vdel:hover,a.aic.del:hover{background:var(--red-bg);color:var(--red);border-color:var(--red)}
+
+/* ===== UX : retour tactile + focus clavier (25/07) ===== */
+tr:active,.row:active,.card:active,.line:active,.itm:active,.tdrow:active{background:#F5F6F9}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--orange);outline-offset:2px;border-radius:8px}
+
+/* ===== menu du compte (bas du menu latéral) ===== */
+.side-user{position:relative;cursor:pointer;transition:background .12s}
+.side-user:hover{background:#1B1E25}
+.side-user .uchev{width:15px;height:15px;stroke:#7E838F;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;margin-left:auto;flex:none;transition:transform .18s}
+.side-user.open .uchev{transform:rotate(180deg)}
+.umenu{display:none;position:absolute;left:12px;right:12px;bottom:calc(100% + 6px);background:#fff;border-radius:14px;padding:6px;box-shadow:0 18px 44px -12px rgba(0,0,0,.45);z-index:80}
+.side-user.open .umenu{display:block}
+.umenu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;font-family:inherit;font-size:.84rem;font-weight:700;color:var(--ink);padding:10px 11px;border-radius:10px;cursor:pointer;transition:background .1s}
+.umenu button:hover{background:var(--bg)}
+.umenu .uic{width:28px;height:28px;border-radius:9px;background:#F3F4F7;display:grid;place-items:center;flex:none}
+.umenu .uic svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.umenu .udanger{color:#B3261E}
+.umenu .udanger:hover{background:var(--red-bg)}
+.umenu .udanger .uic{background:var(--red-bg)}
+
+/* ===== recherche globale : POSITION FIXE, identique sur toutes les pages =====
+   la barre du haut n'a pas la même hauteur partout (6 paddings différents),
+   donc on ne se cale plus dessus : la barre est ancrée à l'écran. */
+.topbar{position:relative;min-height:64px}
+@media(min-width:761px){
+  /* La recherche n'est plus centrée : elle se range à droite, juste avant les boutons.
+     Le padding vertical de la barre est neutralisé ici (il valait de 6 à 15 px selon
+     les pages) pour qu'elle reste à la même hauteur à l'écran partout, ce que la
+     position fixe assurait avant. */
+  .topbar{padding-top:0;padding-bottom:0}
+  .topbar .gsbtn{width:min(430px, calc(100vw - 660px));margin-left:auto}
+  .topbar .gsbtn span{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .topbar .title-d,.topbar .title-m,.topbar .crumbs{max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media(min-width:761px) and (max-width:1180px){
+  .topbar .gsbtn{width:min(320px, calc(100vw - 580px))}
+}
+
+/* ===== grilles repliées sur téléphone ===== */
+@media(max-width:760px){
+  .kpis{grid-template-columns:1fr 1fr}
+}
+@media(max-width:420px){
+  .kpis{grid-template-columns:1fr}
+}
+
+/* menu de tri, même recette que Devis et Factures (26/07) */
+.filters select, select.sortsel{font-family:inherit;font-size:.88rem;color:var(--ink);border:1px solid var(--line);
+  border-radius:11px;padding:10px 13px;background:#fff;cursor:pointer}
+.sortsel{margin-left:auto}
+.filters .expbtn{margin-left:auto}
+@media(max-width:760px){ .sortsel{margin-left:0;width:100%} }
+
+/* ===== état vide utile (26/07) : un cul-de-sac devient une porte ===== */
+.emptyacts{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.ebtn{display:inline-flex;align-items:center;justify-content:center;font-family:inherit;font-size:.82rem;font-weight:700;
+  color:var(--ink-2);background:#fff;border:1.5px solid var(--line);border-radius:11px;padding:9px 15px;cursor:pointer;
+  transition:.13s;min-height:44px;text-decoration:none}
+.ebtn:hover{border-color:var(--orange);color:var(--orange-deep)}
+.ebtn.primary{background:var(--orange);border-color:var(--orange);color:#fff}
+.ebtn.primary:hover{background:var(--orange-deep)}
+/* Fond de la barre de recherche (charte TigerFlow, 28/07) : un degrade qui
+   part du blanc et se rechauffe vers la droite, pour s'accorder au fond
+   orange de la barre du haut sans devenir orange lui-meme. */
+.gsbtn{background:linear-gradient(90deg,#FFFFFF 0%,#FFFCFA 25%,#FFF8F4 55%,#FFF5EF 100%);
+  border:1px solid #E8EDF2;border-radius:14px;box-shadow:0 1px 3px rgba(15,23,42,.04)}
+.gsbtn:hover{border-color:#DCE3EB}
+.gsbtn:focus-within{border-color:var(--orange,#FF5A1F);box-shadow:0 0 0 3px rgba(255,90,31,.10)}
+.fsel{font-size:.79rem;font-weight:600;padding:9px 12px;border-radius:11px;background:#fff;border:1px solid var(--line);color:var(--ink-2);cursor:pointer;font-family:inherit}
+.fsel:focus{outline:none;border-color:var(--orange)}
+.fdate{position:relative;display:inline-block}
+.fdatepop{position:absolute;top:calc(100% + 6px);left:0;z-index:40;background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px;box-shadow:0 16px 36px -18px rgba(23,26,32,.5);display:none;min-width:200px}
+.fdatepop.open{display:block}
+.fdatepop label{display:block;font-size:.72rem;font-weight:700;color:var(--ink-2);margin-bottom:9px}
+.fdatepop input{width:100%;margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;font-family:inherit;font-size:.82rem;color:var(--ink)}
+.fdateclr{font-size:.72rem;color:var(--muted);background:none;border:0;cursor:pointer;padding:3px 0;font-weight:600}
+/* Option en beta : discrete, teintee ambre, toujours placee en dernier. */
+.act.beta, .aic.beta{position:relative;color:#A16207}
+.act.beta:hover, .aic.beta:hover{background:#FEF6E7;border-color:#F3D28B;color:#8A5406}
+.act.beta::after, .aic.beta::after{content:"β";position:absolute;top:1px;right:2px;font-size:.52rem;font-weight:800;line-height:1;color:#A16207}
+/* Cartouches : une icone a gauche, comme sur la liste clients. */
+.kpi{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center}
+.kpi > *{grid-column:2}
+.kpi .kico{grid-column:1;grid-row:1 / span 99;align-self:center;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:rgba(255,255,255,.72)}
+.kpi .kico svg{width:18px;height:18px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.kpi.k-orange .kico svg{stroke:#FF6A1A}
+.kpi.k-green  .kico svg{stroke:#16A34A}
+.kpi.k-amber  .kico svg{stroke:#D97706}
+.kpi.k-blue   .kico svg{stroke:#2E5CE6}
+.kpi.k-red    .kico svg{stroke:#D6453E}
+.kpi.k-slate  .kico svg{stroke:#64748B}
+
+/* 30/07 audit */
+tbody td:first-child{min-width:150px}
+tbody td:last-child, tbody td:nth-last-child(2){white-space:nowrap}
+
+/* ── 30/07 (patron : « on voit pas la liste sur mobile ») : les 4 tuiles
+   passaient en pleine largeur et mangeaient tout le premier ecran — la LISTE
+   commencait sous le pli. Tuiles compactes 2x2, la liste remonte. ── */
+@media(max-width:760px){
+  .kpis{grid-template-columns:1fr 1fr!important;gap:8px!important;margin-bottom:12px!important}
+  .kpi{padding:10px 12px!important;border-radius:14px!important}
+  .kpi b,.kpi .num{font-size:1.02rem!important}
+  .fab{display:none!important}   /* le + central de la barre du bas cree deja */
+}
+
+/* menu ⋯ des lignes (mu-contrats valide) */
+.rmdd2{position:fixed;z-index:140;background:#fff;border:1px solid #EBECF1;border-radius:13px;box-shadow:0 14px 34px -12px rgba(23,26,32,.28);padding:6px;min-width:204px}
+.rmi{display:flex;align-items:center;gap:9px;padding:9px 12px;font-size:.8rem;font-weight:600;color:var(--ink-2);border-radius:9px;cursor:pointer}
+.rmi:hover{background:#F6F7FA;color:var(--ink)}
+.rmi.del{color:#C63B33}
+.rmi.del:hover{background:#FCECEA}
+.rmi.arm2{background:#FCECEA;font-weight:800}
+</style>
+<nav class="bnv" aria-label="Navigation mobile">
+  <a class="bn" href="index.html"><svg viewBox="0 0 24 24"><path d="M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10"/></svg>Accueil</a>
+  <a class="bn" href="calendrier.html"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Agenda</a>
+  <a class="ctr" href="contrat.html"><span class="dsc"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>Créer</a>
+  <a class="bn" href="devis-liste.html"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg>Devis</a>
+  <a class="bn" href="#" onclick="bnvPlus(event)"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Plus</a>
+</nav>
+<div class="bnvsheet" id="bnvsheet" onclick="if(event.target===this){this.classList.remove('open');document.body.style.overflow=''}">
+  <div class="bnvcard">
+    <h3>Toutes les sections</h3>
+    <div class="bnvgrid">
+      <a href="clients.html"><span class="i">&#128101;</span>Clients</a>
+      <a href="devis-liste.html"><span class="i">&#128221;</span>Devis</a>
+      <a href="facture-liste.html"><span class="i">&#128182;</span>Factures</a>
+      <a href="paiements.html"><span class="i">&#128181;</span>Paiements</a>
+      <a href="contrats-liste.html"><span class="i">&#128196;</span>Contrats</a>
+      <a href="techniciens.html"><span class="i">&#128295;</span>Techniciens</a>
+      <a href="taches.html"><span class="i">&#9989;</span>Tâches</a>
+      <a href="reglages.html"><span class="i">&#9881;&#65039;</span>Réglages</a>
+      <a href="tech-mobile.html"><span class="i">&#128241;</span>Appli mobile</a>
+      <a href="inscription.html"><span class="i">&#127970;</span>Tenant connexion</a>
+      <a href="espace-societe.html"><span class="i">&#127970;</span>Tenant intérieur</a>
+      <div class="lprow" style="color:inherit"><span class="i">&#127760;</span><a href="https://tigerflowteam-art.github.io/landing/" style="background:var(--orange)">LP</a></div><a href="backoffice.html"><span class="i">&#128736;</span>Back-office</a>
+    </div>
+  </div>
+</div>
+<script>
+function bnvPlus(e){ e.preventDefault(); document.getElementById("bnvsheet").classList.add("open"); document.body.style.overflow = "hidden"; } /* bnvLock */
+document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ var s = document.getElementById("bnvsheet"); if(s){ s.classList.remove("open"); document.body.style.overflow = ""; } } });
+</script>
+<script>
+(function(){
+  var p = location.pathname.split("/").pop() || "index.html";
+  document.querySelectorAll(".bnvgrid a").forEach(function(a){
+    if(a.getAttribute("href") === p) a.classList.add("here");
+  });
+})();
+</script>
+
+<script>
+/* ===== raccourcis : « / » et Ctrl+K amènent à la recherche (le header le promet) ===== */
+document.addEventListener("keydown", function(e){
+  var a = document.activeElement, t = a ? a.tagName : "";
+  if(t === "INPUT" || t === "TEXTAREA" || t === "SELECT" || (a && a.isContentEditable)) return;
+  var kk = (e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey);
+  if(e.key !== "/" && !kk) return;
+  var ch = document.getElementById("gs-q") || document.getElementById("q");
+  if(!ch) return;
+  e.preventDefault();
+  var ov = ch.closest(".gsbox, .gswrap, #gs, .palbox");
+  if(ov && getComputedStyle(ov).display === "none") ov.style.display = "";
+  ch.focus(); ch.select();
+});
+
+/* ===== compte : ouvrir le menu, se déconnecter ===== */
+function userMenu(e){
+  if(e) e.stopPropagation();
+  const u = document.getElementById("side-user");
+  if(!u) return;
+  const ouvert = u.classList.toggle("open");
+  u.setAttribute("aria-expanded", ouvert ? "true" : "false");
+}
+document.addEventListener("click", function(){
+  const u = document.getElementById("side-user");
+  if(u && u.classList.contains("open")){ u.classList.remove("open"); u.setAttribute("aria-expanded","false"); }
+});
+document.addEventListener("keydown", function(e){
+  const u = document.getElementById("side-user");
+  if(e.key === "Escape" && u) { u.classList.remove("open"); u.setAttribute("aria-expanded","false"); }
+  if((e.key === "Enter" || e.key === " ") && document.activeElement === u){ e.preventDefault(); userMenu(); }
+});
+function logout(){
+  try{ if(typeof toast === "function") toast("Déconnexion…"); }catch(err){}
+  setTimeout(function(){ location.href = "connexion.html"; }, 350);
+}
+</script>
+<script>
+/* Compte connecté : le bloc en bas à gauche reflète la photo, le nom et le rôle
+   choisis dans Réglages > Utilisateurs (sauvegardés dans le navigateur). */
+(function(){
+  function appliqueCompte(){
+    var c = null;
+    try{ c = JSON.parse(localStorage.getItem("tigerflow-compte")); }catch(e){}
+    if(!c) return;
+    var box = document.getElementById("side-user");
+    if(!box) return;
+    var ph = box.querySelector(".ph");
+    if(ph){
+      if(c.photo){
+        ph.textContent = "";
+        ph.style.backgroundImage = "url(" + c.photo + ")";
+        ph.style.backgroundSize = "cover";
+        ph.style.backgroundPosition = "center";
+      } else {
+        ph.style.backgroundImage = "";
+        if(c.ini) ph.textContent = c.ini;
+      }
+    }
+    var info = null;
+    for(var i = 0; i < box.children.length; i++){
+      var el = box.children[i];
+      if(el.tagName === "DIV" && !el.classList.contains("umenu")){ info = el; break; }
+    }
+    if(info){
+      var b = info.querySelector("b"), r = info.querySelector("span");
+      if(b && c.nom) b.textContent = c.nom;
+      if(r && c.role) r.textContent = c.role;
+    }
+  }
+  window.appliqueCompte = appliqueCompte;
+  if(document.readyState !== "loading") appliqueCompte();
+  else document.addEventListener("DOMContentLoaded", appliqueCompte);
+})();
+</script>
+<script>
+/* 30/07 patron : « on peut pas cliquer sur l'agenda » — cliquer N'IMPORTE OU dans un
+   champ date/heure ouvre le calendrier natif (avant, seule la minuscule icone marchait). */
+document.addEventListener("click", function(e){
+  var el = e.target;
+  if(el && el.matches && el.matches('input[type="date"],input[type="time"],input[type="month"]')){
+    try{ if(el.showPicker) el.showPicker(); }catch(err){}
+  }
+});
+</script>
+<script>
+/* ── TF-INFOBULLES (28/08) : tout texte coupé par « … » montre son texte
+   complet au survol — partout, sans toucher aux infobulles déjà écrites. */
+(function(){
+  function coupe(el){
+    if(!el || el.nodeType !== 1 || el.hasAttribute("title")) return false;
+    var cs = getComputedStyle(el);
+    if(cs.textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth + 1){
+      el.title = el.innerText.trim().replace(/\s+/g, " "); return true;
+    }
+    var lc = cs.webkitLineClamp;
+    if(lc && lc !== "none" && el.scrollHeight > el.clientHeight + 1){
+      el.title = el.innerText.trim().replace(/\s+/g, " "); return true;
+    }
+    return false;
+  }
+  document.addEventListener("mouseover", function(e){
+    var el = e.target, n = 0;
+    while(el && n < 3){ if(coupe(el)) break; el = el.parentElement; n++; }
+  }, true);
+})();
+</script>
+<script>
+/* ===================================================================
+   APPAREILS & PARTAGE DE COMPTE  —  07/09/2026 (demande du patron)
+   TigerFlow est facture PAR UTILISATEUR (69 €/mois, 49 € en annuel).
+   Dix personnes au bureau sur un seul compte = 690 €/mois qui ne
+   rentrent pas. Ce socle COMPTE les appareils ; il ne bloque rien tant
+   que l'interrupteur « Limite d'appareils » n'est pas allume dans
+   Reglages > Bêta.
+
+   ☠️ POURQUOI PAS « UNE SEULE CONNEXION A LA FOIS » : au bureau les
+   collegues se RELAIENT (l'un a 9 h, l'autre a 10 h). Il n'y a jamais
+   deux sessions simultanees : le partage passe inapercu. Et ca
+   couperait le technicien qui a le mobile ET le poste.
+   On compte donc les appareils DISTINCTS sur 14 jours.
+
+   Ce qui sert d'empreinte : famille de navigateur, systeme, taille
+   d'ecran, fuseau, langue. Volontairement PAS de canvas ni de WebGL :
+   c'est explicable au client et proportionne (a mettre dans les CGU).
+   =================================================================== */
+(function(){
+  var KEY = "tigerflow-appareils", FEN = 14 * 864e5;   /* 14 jours */
+
+  function lire(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }
+  function ecrire(o){ try{ localStorage.setItem(KEY, JSON.stringify(o)); }catch(e){} }
+
+  /* nom lisible : « Chrome sur Windows », pas une chaine technique */
+  function nav(){
+    var u = navigator.userAgent;
+    if(/Edg\//.test(u))        return "Edge";
+    if(/OPR\/|Opera/.test(u))  return "Opera";
+    if(/Firefox\//.test(u))    return "Firefox";
+    if(/Chrome\//.test(u))     return "Chrome";
+    if(/Safari\//.test(u))     return "Safari";
+    return "Navigateur";
+  }
+  function sys(){
+    var u = navigator.userAgent;
+    if(/iPhone|iPad|iPod/.test(u)) return /iPad/.test(u) ? "iPad" : "iPhone";
+    if(/Android/.test(u))          return "Android";
+    if(/Windows/.test(u))          return "Windows";
+    if(/Mac OS X|Macintosh/.test(u)) return "Mac";
+    if(/Linux/.test(u))            return "Linux";
+    return "Ordinateur";
+  }
+  function mobile(){ return /iPhone|iPad|iPod|Android|Mobile/.test(navigator.userAgent); }
+
+  /* empreinte : courte, stable, et qui ne survit PAS a un changement de
+     machine. Deux collegues sur deux postes = deux empreintes. */
+  function empreinte(){
+    var brut = [nav(), sys(),
+                (screen.width || 0) + "x" + (screen.height || 0),
+                (window.devicePixelRatio || 1),
+                (navigator.language || ""),
+                (function(){ try{ return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; }catch(e){ return ""; } })(),
+                (navigator.hardwareConcurrency || 0)].join("|");
+    var h = 5381;
+    for(var i = 0; i < brut.length; i++){ h = ((h << 5) + h + brut.charCodeAt(i)) >>> 0; }
+    return "a" + h.toString(36);
+  }
+
+  function qui(){
+    /* l'utilisateur connecte, tel que Reglages l'a enregistre */
+    try{
+      var c = JSON.parse(localStorage.getItem("tigerflow-compte") || "null");
+      if(c && c.nom) return c.nom;
+    }catch(e){}
+    return "Compte principal";
+  }
+
+  /* enregistre le passage. On garde les HORAIRES (pas le detail des pages) :
+     c'est ce qui distingue « une personne, trois appareils » de
+     « cinq collegues, un compte ». */
+  function vu(){
+    var reg = lire(), u = qui(), id = empreinte(), t = Date.now(), lim = t - FEN;
+    if(!reg[u]) reg[u] = {};
+    var a = reg[u][id] || {nom: nav() + " sur " + sys(), mob: mobile(), premier: t, vus: []};
+    a.dernier = t;
+    /* un passage par tranche de 30 min : sinon la liste explose */
+    if(!a.vus.length || t - a.vus[a.vus.length - 1] > 18e5) a.vus.push(t);
+    a.vus = a.vus.filter(function(x){ return x > lim; });
+    reg[u][id] = a;
+    /* purge : un appareil qui n'a rien fait depuis 14 jours sort du calcul */
+    Object.keys(reg[u]).forEach(function(k){
+      if(reg[u][k].dernier < lim && k !== id) delete reg[u][k];
+    });
+    ecrire(reg);
+    return {reg: reg, id: id, u: u};
+  }
+
+  /* --------- ce que Reglages consomme --------- */
+  window.apEmpreinte = empreinte;
+  window.apRegistre  = lire;
+  window.apQui       = qui;
+
+  window.apListe = function(u){
+    var reg = lire()[u] || {}, lim = Date.now() - FEN;
+    return Object.keys(reg).map(function(k){
+      var a = reg[k];
+      return {id:k, nom:a.nom, mob:!!a.mob, premier:a.premier, dernier:a.dernier,
+              passages:(a.vus || []).filter(function(x){ return x > lim; }).length};
+    }).filter(function(a){ return a.dernier > lim; })
+      .sort(function(x, y){ return y.dernier - x.dernier; });
+  };
+
+  /* Indice de partage. Ce n'est PAS le nombre d'appareils : une personne
+     avec PC + telephone + tablette en a trois et ne partage rien.
+     Ce qui trahit le partage, c'est le CHEVAUCHEMENT : plusieurs appareils
+     actifs le MEME jour, aux heures de bureau. */
+  window.apIndice = function(u){
+    var reg = lire()[u] || {}, lim = Date.now() - FEN;
+    var ids = Object.keys(reg).filter(function(k){ return reg[k].dernier > lim; });
+    if(ids.length <= 1) return {n:ids.length, jours:0, max:ids.length, score:0, verdict:"normal"};
+    var parJour = {};
+    ids.forEach(function(k){
+      (reg[k].vus || []).forEach(function(t){
+        if(t <= lim) return;
+        var d = new Date(t);
+        if(d.getHours() < 7 || d.getHours() > 20) return;      /* heures de bureau */
+        var j = d.toISOString().slice(0, 10);
+        (parJour[j] = parJour[j] || {})[k] = 1;
+      });
+    });
+    var jours = 0, max = 1;
+    Object.keys(parJour).forEach(function(j){
+      var n = Object.keys(parJour[j]).length;
+      /* ☠️ TESTE : le seuil etait a 2 et classait « leger doute » le cas le
+         plus HONNETE qui soit — une personne avec son PC le matin et son
+         telephone le soir, 10 jours d'affilee. Deux appareils, c'est la
+         normale ; le croisement commence a TROIS. */
+      if(n >= 3) jours++;
+      if(n > max) max = n;
+    });
+    /* max = le plus grand nombre d'appareils vus le meme jour ouvre */
+    var score = max >= 5 ? 3 : (max >= 4 || (max >= 3 && jours >= 3)) ? 2 : (max >= 3) ? 1 : 0;
+    return {n:ids.length, jours:jours, max:max, score:score,
+            verdict: score >= 3 ? "partage probable" : score === 2 ? "à surveiller" : score === 1 ? "leger doute" : "normal"};
+  };
+
+  /* ⚠️ DEUX interrupteurs, et c'est voulu :
+     - apLimiteOn()  = la fonction EXISTE (bêta V3). Elle montre l'ecran de
+       suivi dans Reglages. Absent = eteint.
+     - apBlocOn()    = on BLOQUE vraiment au-dela de la limite. Exige que la
+       beta soit allumee, et se regle dans l'ecran lui-meme.
+     Sans cette separation, allumer la beta V3 pour REGARDER les chiffres
+     aurait bloque les gens dans la seconde — alors que le bon ordre est :
+     on mesure 4 a 6 semaines, PUIS on bloque en connaissance de cause. */
+  window.apLimiteOn = function(){
+    try{ return localStorage.getItem("tigerflow-beta-appareils") === "1"; }catch(e){ return false; }
+  };
+  window.apBlocOn = function(){
+    try{ return window.apLimiteOn() && localStorage.getItem("tigerflow-appareils-bloque") === "1"; }
+    catch(e){ return false; }
+  };
+  window.apBlocSet = function(v){
+    try{ localStorage.setItem("tigerflow-appareils-bloque", v ? "1" : "0"); }catch(e){}
+  };
+  window.apMax = function(){
+    var v = 2; try{ v = parseInt(localStorage.getItem("tigerflow-appareils-max"), 10) || 2; }catch(e){}
+    return Math.max(1, Math.min(9, v));
+  };
+  window.apOublier = function(u, id){
+    var reg = lire(); if(reg[u] && reg[u][id]){ delete reg[u][id]; ecrire(reg); }
+  };
+
+  /* ☠️ 07/09 (patron) : « en bêta par défaut mais TOUT en inactif ».
+     Le comptage tournait sans condition — il ne demarre plus tant que la
+     bêta V3 « Appareils & partage de compte » n'est pas allumee dans
+     Reglages. Contrepartie assumee et dite au patron : le jour de
+     l'allumage le tableau part de zero, il faut 14 jours pour qu'il ait
+     quelque chose a raconter. Rien ne tourne dans son dos, c'est ce
+     qu'il a demande. */
+  if(window.apLimiteOn && window.apLimiteOn()) vu();
+})();
+</script>
+<script>
+/* ===== Limite d'appareils : l'écran de choix ==========================
+   Ne s'affiche QUE si l'interrupteur « Limite d'appareils » est allumé
+   dans Réglages > Bêta. Et jamais de cul-de-sac : on propose toujours
+   de libérer une place. Un technicien coincé sur le terrain, c'est un
+   rapport d'intervention non signé chez le client. =================== */
+(function(){
+  if(typeof apBlocOn !== "function" || !apBlocOn()) return;
+  var u = apQui(), moi = apEmpreinte(), l = apListe(u), max = apMax();
+  if(l.length <= max) return;
+  /* ☠️ TESTE : je gardais les « max » appareils vus le plus RECEMMENT.
+     Or l'appareil courant vient, par definition, de se connecter — il etait
+     donc toujours dans les gardes et l'ecran ne s'affichait jamais.
+     Ce sont les appareils les plus ANCIENNEMENT connus qui gardent leur
+     place ; c'est au nouveau venu de demander la sienne. */
+  var gardes = l.slice().sort(function(x, y){ return x.premier - y.premier; })
+                .slice(0, max).map(function(a){ return a.id; });
+  if(gardes.indexOf(moi) > -1) return;
+
+  var v = document.createElement("div");
+  v.id = "apveil";
+  v.innerHTML = '<div class="apbox">'
+    + '<div class="aptit">Trop d’appareils sur ce compte</div>'
+    + '<p class="apsub">Un compte TigerFlow vaut <b>' + max + ' appareil' + (max > 1 ? "s" : "") + '</b>. '
+    + 'Pour continuer ici, libérez une place — ou ajoutez un utilisateur dans Réglages.</p>'
+    + '<div class="aplst">' + l.slice(0, max).map(function(a){
+        return '<button class="apone" onclick="apLiberer(\'' + a.id + '\')">'
+             + '<span>' + (a.mob ? "📱" : "💻") + ' ' + a.nom + '</span>'
+             + '<em>Déconnecter</em></button>';
+      }).join("") + '</div>'
+    + '<a class="apadd" href="reglages.html">Ajouter un utilisateur →</a></div>';
+  var st = document.createElement("style");
+  st.textContent = '#apveil{position:fixed;inset:0;z-index:9999;background:rgba(16,18,22,.62);display:grid;place-items:center;padding:20px}'
+    + '#apveil .apbox{background:#fff;border-radius:18px;padding:26px 26px 22px;max-width:440px;width:100%;box-shadow:0 24px 60px rgba(16,18,22,.3);font-family:Inter,system-ui,sans-serif}'
+    + '#apveil .aptit{font-family:Sora,sans-serif;font-weight:800;font-size:1.12rem;color:#171A20;margin-bottom:7px}'
+    + '#apveil .apsub{font-size:.84rem;color:#3D434E;line-height:1.55;margin:0 0 16px}'
+    + '#apveil .aplst{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}'
+    + '#apveil .apone{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 14px;border-radius:11px;border:1px solid #EBECF1;background:#F7F8FA;cursor:pointer;font-family:inherit;font-size:.82rem;font-weight:600;color:#171A20;text-align:left}'
+    + '#apveil .apone:hover{border-color:#FF5A1F;background:#FFF1EA}'
+    + '#apveil .apone em{font-style:normal;font-size:.74rem;font-weight:700;color:#FF5A1F;flex:none}'
+    + '#apveil .apadd{display:block;text-align:center;font-size:.78rem;font-weight:700;color:#3D434E;text-decoration:none;padding:9px}';
+  document.head.appendChild(st);
+  document.body.appendChild(v);
+  window.apLiberer = function(id){ apOublier(u, id); location.reload(); };
+})();
+</script>
+</body>
+</html>

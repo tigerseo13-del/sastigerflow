@@ -18,20 +18,42 @@
     ["phe", "Piège phéromones", "🦋", "Captures, capsule changée"],
     ["mon", "Monitoring", "📊", "Grignotage en %, bloc remplacé"]];
   var MOD = T.MOD = {
-    incendie: {nom: "Sécurité incendie", t: [
+    incendie: {nom: "Sécurité incendie", ic: "🧯", t: [
       ["extincteur", "Extincteur", "🧯", ["Agent|choix|Eau + additif,Poudre ABC,CO2", "Capacité|texte", "Année de fabrication|nombre"], ["Accessible et signalé|ouinon", "Goupille et plombage en place|ouinon", "Pression correcte|ouinon", ETAT]],
       ["bloc", "Bloc de secours", "💡", ["Marque|texte", "Puissance|texte"], ["S'allume au test|ouinon", "Autonomie correcte|ouinon", ETAT]],
       ["ria", "Robinet d'incendie armé", "💧", ["Diamètre|texte", "Longueur du tuyau|texte"], ["Accessible et signalé|ouinon", "Pression|nombre||bar", "Dévidoir et tuyau en bon état|ouinon"]],
       ["fumee", "Détecteur de fumée", "🚨", ["Marque|texte", "Alimentation|choix|Pile,Secteur"], ["Test sonore réussi|ouinon", "Tête propre|ouinon"]],
       ["declencheur", "Déclencheur manuel", "🔔", ["Zone d'alarme|texte"], ["Accessible et signalé|ouinon", "Test de déclenchement réussi|ouinon"]]]},
-    clim: {nom: "Chauffage et clim", t: [
+    plomberie: {nom: "Plomberie", ic: "🚿", t: [
+      ["chauffeeau", "Chauffe-eau", "🚿", ["Marque|texte", "Capacité|texte", "Année de pose|nombre"], ["Groupe de sécurité fonctionne|ouinon", "Aucune fuite|ouinon", "Température de l'eau|nombre||°C", ETAT]],
+      ["adoucisseur", "Adoucisseur", "🧂", ["Marque|texte", "Volume de résine|texte"], ["Niveau de sel|pct", "Dureté de l'eau|nombre||°f", "Réglage correct|ouinon"]],
+      ["reducteur", "Réducteur de pression", "🧭", ["Diamètre|texte"], ["Pression après réducteur|nombre||bar", "Aucune fuite|ouinon"]],
+      ["disconnecteur", "Disconnecteur", "🔩", ["Marque|texte", "Diamètre|texte", "N° de série|texte"], ["Test d'étanchéité réussi|ouinon", "Vidange libre|ouinon", ETAT]],
+      ["vanne", "Vanne d'arrêt", "🚰", ["Diamètre|texte", "Ce qu'elle coupe|texte"], ["Accessible et repérée|ouinon", "Se manœuvre bien|ouinon", "Aucune fuite|ouinon"]]]},
+    clim: {nom: "Chauffage et clim", ic: "🔥", t: [
       ["chaudiere", "Chaudière", "🔥", ["Marque|texte", "Modèle|texte", "Année de pose|nombre"], ["Allumage correct|ouinon", "Aucune fuite|ouinon", "Pression du circuit|nombre||bar", ETAT]],
       ["climatiseur", "Climatiseur", "❄️", ["Marque|texte", "Fluide|texte", "Puissance|texte"], ["Filtres propres|ouinon", "Évacuation des condensats correcte|ouinon", "Température de soufflage|nombre||°C", ETAT]],
       ["vmc", "VMC", "🌀", ["Type|choix|Simple flux,Double flux"], ["Aspiration correcte|ouinon", "Bouches propres|ouinon", "Bruit normal|ouinon"]]]},
-    assain: {nom: "Assainissement", t: [
+    assain: {nom: "Assainissement", ic: "🛢️", t: [
       ["bac", "Bac à graisse", "🛢️", ["Volume|texte"], ["Remplissage|pct", "Couvercle en place|ouinon", "Écoulement normal|ouinon"]],
       ["pompe", "Pompe de relevage", "⚙️", ["Marque|texte", "Puissance|texte"], ["Démarre au test|ouinon", "Flotteur libre|ouinon", ETAT]],
-      ["fosse", "Fosse septique", "🕳️", ["Volume|texte"], ["Hauteur de boues|pct", "Préfiltre propre|ouinon", "Écoulement normal|ouinon"]]]}
+      ["fosse", "Fosse septique", "🕳️", ["Volume|texte"], ["Hauteur de boues|pct", "Préfiltre propre|ouinon", "Écoulement normal|ouinon"]]]},
+    elec: {nom: "Électricité", ic: "⚡", t: [
+      ["tableau", "Tableau électrique", "⚡", ["Marque|texte", "Puissance|texte", "Année de pose|nombre"], ["Différentiels testés|ouinon", "Circuits repérés|ouinon", "Aucun échauffement|ouinon", ETAT]],
+      ["borne", "Prise de recharge", "🔌", ["Marque|texte", "Puissance|texte", "N° de série|texte"], ["Charge au test|ouinon", "Câble et prise en bon état|ouinon", "Protection testée|ouinon"]],
+      ["groupe", "Groupe électrogène", "🔋", ["Marque|texte", "Puissance|texte"], ["Démarre au test|ouinon", "Niveau de carburant|pct", "Batterie correcte|ouinon", ETAT]]]},
+    ascenseurs: {nom: "Ascenseurs", ic: "🛗", t: [
+      ["ascenseur", "Ascenseur", "🛗", ["Marque|texte", "Charge maximale|texte", "Niveaux desservis|nombre", "Année de pose|nombre"], ["Portes fonctionnent|ouinon", "Arrêt précis aux étages|ouinon", "Appel de secours testé|ouinon", "Éclairage de cabine correct|ouinon", ETAT]],
+      ["montecharge", "Monte-charge", "📦", ["Marque|texte", "Charge maximale|texte"], ["Portes fonctionnent|ouinon", "Arrêt d'urgence testé|ouinon", ETAT]],
+      ["escalier", "Escalier mécanique", "↗️", ["Marque|texte", "Hauteur|texte"], ["Arrêt d'urgence testé|ouinon", "Main courante synchrone|ouinon", "Marches et peignes en bon état|ouinon"]]]},
+    portes: {nom: "Portes et portails", ic: "🚪", t: [
+      ["porteauto", "Porte piétonne automatique", "🚪", ["Marque|texte", "Année de pose|nombre"], ["Ouverture et fermeture correctes|ouinon", "Détection de présence testée|ouinon", "Ouverture de secours testée|ouinon", ETAT]],
+      ["portail", "Portail motorisé", "🚧", ["Marque|texte", "Type|choix|Battant,Coulissant"], ["Cellules testées|ouinon", "Arrêt sur obstacle|ouinon", "Déverrouillage manuel correct|ouinon", ETAT]],
+      ["rideau", "Rideau métallique", "🏪", ["Marque|texte", "Dimensions|texte"], ["Monte et descend bien|ouinon", "Arrêt antichute en bon état|ouinon", "Manœuvre de secours correcte|ouinon"]]]},
+    piscines: {nom: "Piscines", ic: "🏊", t: [
+      ["filtration", "Pompe et filtre", "🌀", ["Marque|texte", "Débit|texte"], ["Pression du filtre|nombre||bar", "Aucune fuite|ouinon", "Panier propre|ouinon", ETAT]],
+      ["eau", "Qualité de l'eau", "🏊", ["Volume du bassin|texte", "Traitement|choix|Chlore,Sel,Brome"], ["pH|nombre", "Chlore libre|nombre||mg/L", "Température|nombre||°C", "Eau claire|ouinon"]],
+      ["localpiscine", "Local technique", "🧰", ["Emplacement de la clé|texte"], ["Propre et ventilé|ouinon", "Produits rangés|ouinon", "Coffret électrique en bon état|ouinon"]]]}
   };
   var ICONES = "🧯 💡 💧 🚨 🔔 🚪 🔧 🔥 ❄️ 🌀 ⚙️ 🛢️ 🕳️ ⚡ 📷 🔒 🛗 🌿 🐀 🪤 🧰".split(" ");
   /* une réponse « À surveiller » passe en orange, « À remplacer » en rouge ; l'utilisateur peut changer la couleur */
@@ -131,7 +153,7 @@
     var pid = D.pid; D = null; T.enregistre({id: pid, st: b.st, txt: b.txt, r: b.r});
   };
   T.nonacc = function(){ var pid = D.pid; D = null; T.enregistre({id: pid, st: "", txt: "Équipement non accessible ce jour", r: []}); };
-  T.applique = function(x, o){ if(!o.st) return; x.statut = o.st; x.conso = 0; x.rep = o.r; };
+  T.applique = function(x, o){ if(!o.st) return; x.statut = o.st; x.conso = 0; x.rep = o.r; if(o.st === "ok") delete x.devis; };
   T.repHTML = function(x){ return (x.rep || []).map(function(q){ return '<div class="d-row"><span class="k">' + esc(q[0]) + '</span><span class="v" style="color:' + (q[2] === "ok" ? "inherit" : COUL[q[2]]) + '">' + esc(q[1]) + '</span></div>'; }).join(""); };
 
   /* ---------- le constructeur : panneau de droite, dans Réglages et sur le plan ---------- */
@@ -146,16 +168,16 @@
   var tete = function(t, s){ return '<div class="eqc tt"><div><h2>' + t + '</h2><p>' + s + '</p></div><button type="button" class="eqx" onclick="tfEq.ferme()" aria-label="Fermer">✕</button></div>'; };
   T.nouveau = function(fin){
     FIN = fin || FIN; W = null; var la = {}; T.tous().forEach(function(t){ la[t.id] = !t.off; });
-    panneau(tete("Nouveau type d’équipement", "Pars d’un modèle de ton métier, ou de zéro.")
+    panneau(tete("Nouveau type d’équipement", "Ouvre ton métier et choisis un modèle, ou pars de zéro.")
       + '<button type="button" class="eqc zero" onclick="tfEq.zero()"><b>+ Partir de zéro</b><small>Un nom, une icône, tes contrôles.</small></button>'
       + Object.keys(MOD).map(function(k){ var reste = MOD[k].t.some(function(m){ return !la["m_" + m[0]]; });
-        return '<div class="eqc"><div class="eqtop"><b>' + MOD[k].nom + '</b>' + (reste ? '<a onclick="tfEq.prends(\'' + k + '\')">Tout ajouter</a>' : '<em>✓ dans ta liste</em>') + '</div>'
-          + MOD[k].t.map(function(m, i){ var d = la["m_" + m[0]]; return '<a class="eqm" onclick="tfEq.depuis(\'' + k + '\',' + i + ')"><i>' + m[2] + '</i><b>' + m[1] + '</b><small>' + (d ? "dans ta liste" : "") + '</small></a>'; }).join("") + '</div>'; }).join(""));
+        return '<details class="eqc eqmet"><summary><i>' + MOD[k].ic + '</i><b>' + MOD[k].nom + '</b><small>' + (reste ? MOD[k].t.length + ' modèles' : '✓ dans ta liste') + '</small></summary>' + (reste ? '<a class="eqadd" onclick="tfEq.prends(\'' + k + '\')">Tout ajouter</a>' : "")
+          + MOD[k].t.map(function(m, i){ var d = la["m_" + m[0]]; return '<a class="eqm" onclick="tfEq.depuis(\'' + k + '\',' + i + ')"><i>' + m[2] + '</i><b>' + m[1] + '</b><small>' + (d ? "dans ta liste" : "") + '</small></a>'; }).join("") + '</details>'; }).join(""));
   };
   T.prends = function(k){ var n = T.modele(k); T.ferme(); if(FIN) FIN("m_" + MOD[k].t[0][0], n + " type" + (n > 1 ? "s" : "") + " ajouté" + (n > 1 ? "s" : "") + " : " + MOD[k].nom); };
-  T.zero = function(){ W = {id: "", nom: "", ic: "🔧", infos: [], ctrls: [{id: "c0", n: "Bon état", t: "ouinon", o: [], u: ""}], rouge: true}; dessine(); };
-  T.depuis = function(k, i){ var t = duModele(k, MOD[k].t[i]), d = T.est(t.id); W = d || t; if(!d) W.neuf = MOD[k].t[i][1]; dessine(); };
-  T.modifie = function(id, fin){ FIN = fin || FIN; W = T.tous().filter(function(t){ return t.id === id; })[0]; dessine(); };
+  T.zero = function(){ OUV = false; W = {id: "", nom: "", ic: "🔧", infos: [], ctrls: [{id: "c0", n: "Bon état", t: "ouinon", o: [], u: ""}], rouge: true}; dessine(); };
+  T.depuis = function(k, i){ OUV = false; var t = duModele(k, MOD[k].t[i]), d = T.est(t.id); W = d || t; if(!d) W.neuf = MOD[k].t[i][1]; dessine(); };
+  T.modifie = function(id, fin){ OUV = false; FIN = fin || FIN; W = T.tous().filter(function(t){ return t.id === id; })[0]; dessine(); };
   function ligne(L, c, i){
     var ctl = L === "ctrls", ks = Object.keys(REP).filter(function(k){ return ctl || k !== "photo"; }), q = "'" + L + "'," + i, sous = "";
     if(c.t === "choix") sous = '<div class="eqo">' + c.o.map(function(o, j){ return '<span>' + (ctl ? '<i style="background:' + COUL[o.s] + '" title="' + LIB[o.s] + ' : cliquer pour changer" onclick="tfEq.coul(' + i + ',' + j + ')"></i>' : "") + esc(o.v) + '<u onclick="tfEq.oSup(' + q + ',' + j + ')">✕</u></span>'; }).join("")
@@ -172,8 +194,14 @@
         : '<div class="eqc"><label class="eqlb">Infos notées une fois, à la pose</label>' + W.infos.map(function(c, i){ return ligne("infos", c, i); }).join("") + '<a class="eqadd" onclick="tfEq.add(\'infos\')">+ Ajouter une info</a></div>'
         + '<div class="eqc"><label class="eqlb">Contrôles à chaque passage</label>' + W.ctrls.map(function(c, i){ return ligne("ctrls", c, i); }).join("") + '<a class="eqadd" onclick="tfEq.add(\'ctrls\')">+ Ajouter un contrôle</a>'
         + '<p class="eqp">Écris chaque contrôle pour que « Oui » veuille dire que tout va bien.</p><div class="eqt" onclick="tfEq.w(\'rouge\',' + !W.rouge + ',1)"><span>Un « Non » passe l’équipement en rouge sur le plan<small>' + (W.rouge ? "" : "Désactivé : il passe en orange, « À surveiller ».") + '</small></span><i class="' + (W.rouge ? "on" : "") + '"></i></div></div>')
+      + (W.base ? "" : '<details class="eqc eqmet"' + (OUV || +W.prix || +W.pose || +W.tous || +W.ans ? " open" : "") + ' ontoggle="tfEq.ouv(this.open)"><summary><b>Prix et échéances</b><small>facultatif</small></summary>'
+        + '<div class="eqpe"><label>Prix du remplacement (HT)<span><input type="number" min="0" step="any" value="' + esc(W.prix) + '" oninput="tfEq.w(\'prix\',this.value)"> €</span></label><label>Pose et mise en service (HT)<span><input type="number" min="0" step="any" value="' + esc(W.pose) + '" oninput="tfEq.w(\'pose\',this.value)"> €</span></label>'
+        + '<label>À contrôler tous les<select onchange="tfEq.w(\'tous\',this.value)">' + [["", "Comme le site"], [1, "Mois"], [3, "3 mois"], [6, "6 mois"], [12, "12 mois"], [24, "2 ans"]].map(function(o){ return '<option value="' + o[0] + '"' + (String(W.tous || "") === String(o[0]) ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></label>'
+        + '<label>À remplacer après<span><input type="number" min="0" value="' + esc(W.ans) + '" oninput="tfEq.w(\'ans\',this.value)"> ans</span></label><label>Me prévenir avant<select onchange="tfEq.w(\'prev\',this.value)">' + [[30, "1 mois"], [60, "2 mois"], [90, "3 mois"]].map(function(o){ return '<option value="' + o[0] + '"' + ((+W.prev || 30) === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></label></div>'
+        + '<p class="eqp">Le prix remplit le devis tout seul. La durée se compte depuis l’année notée à la pose, sinon depuis la pose. Vérifie les durées obligatoires de ton métier.</p></details>')
       + '<div class="eqal alerte" id="eq-err" style="margin:0"></div><div class="eqft"><button type="button" onclick="tfEq.ferme()">Annuler</button><button type="button" class="p" onclick="tfEq.sauve()">Enregistrer</button></div>');
   }
+  var OUV = false; T.ouv = function(o){ OUV = o; };
   T.w = function(k, v, r){ W[k] = v; if(r) dessine(); };
   T.set = function(L, i, k, v, r){ var c = W[L][i]; c[k] = v; if(r){ if(v === "choix" && !c.o.length) c.o = L === "ctrls" ? opts("Bon,À surveiller,À remplacer") : []; dessine(); } };
   T.sup = function(L, i){ W[L].splice(i, 1); dessine(); };
@@ -209,7 +237,7 @@
           + (act ? gr[k] : []).map(function(t){ var q = "'" + t.id + "'", sup = !t.base && !n[t.id] && !n["r_" + t.id];
             return '<tr onclick="eqModifie(' + q + ')"' + (t.off ? ' style="opacity:.55"' : "") + '><td><span class="eqty"><i>' + t.ic + '</i><span><b>' + esc(t.nom) + '</b><small>' + esc((t.infos || []).map(function(c){ return c.n; }).join(", ")) + '</small></span></span></td><td><span class="bdg ' + (t.off ? "b-off" : "b-on") + '">' + (t.off ? "Masqué" : "Actif") + '</span></td><td>' + (n[t.id] || 0) + '</td><td class="eqres">' + esc(t.res) + '</td>'
               + '<td onclick="event.stopPropagation()"><span class="acti"><button class="aic" title="' + (t.off ? "Réactiver" : "Masquer") + '" onclick="tfEq.masque(' + q + ',' + !t.off + ');spRender()">' + ic.eyeoff + '</button><button class="aic" title="Modifier" onclick="eqModifie(' + q + ')">' + ic.pen + '</button>' + (sup ? '<button class="aic del" title="Supprimer" onclick="arm(this,function(){tfEq.supprime(' + q + ');spRender();toast(\'Type supprimé\')})">' + ic.del + '</button>' : "") + '</span></td></tr>'; }).join(""); }).join("")
-      + '</tbody></table></div><div class="tfoot"><span>Un type masqué ne se propose plus à la pose. Les équipements déjà posés restent.</span></div><span class="xlink" onclick="location.href=\'plan-appatage.html?exemple=incendie\'">Voir un plan d’exemple avec des extincteurs →</span></div>';
+      + '</tbody></table></div><div class="tfoot"><span>Un type masqué ne se propose plus à la pose. Les équipements déjà posés restent.</span></div><span class="xlink" onclick="location.href=\'plan-appatage.html?exemple=incendie\'">Voir un plan d’exemple avec des extincteurs →</span> <span class="xlink" onclick="location.href=\'equipements.html\'">Tous les équipements posés →</span></div>';
   };
   T.supprime = function(id){ var v = lire(); v.types = v.types.filter(function(t){ return t.id !== id; }); ecrire(v); };
 
@@ -231,6 +259,136 @@
     return k;
   };
 
+  /* ---------- 23/12 : échéances, devis, import Excel (les réglages vivent dans le type, tout est facultatif) ----------
+     Sur un type : prix, pose (HT), tous (mois entre deux contrôles), ans (remplacement), prev (jours d'avance).
+     Sur un équipement : devis = référence du devis créé. Sur un plan : aposer = la liste importée qui reste à placer. */
+  var J = 864e5, NEUF = /remplacé par un neuf|^Poste installé/;
+  function jour(s){ var m = /^(\d\d)\/(\d\d)\/(\d{2,4})$/.exec(s || ""); if(m) return new Date(+m[3] < 100 ? 2000 + +m[3] : +m[3], m[2] - 1, +m[1]); m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ""); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; }
+  function jj(d){ var z = function(n){ return ("0" + n).slice(-2); }; return z(d.getDate()) + "/" + z(d.getMonth() + 1) + "/" + String(d.getFullYear()).slice(2); }
+  var AN = T.AN = /ann[ée]e|fabrication|mise en service|date de pose/i, SERIE = T.SERIE = /s[ée]rie|matricule/i;
+  T.jj = jj;
+  T.ech = function(x, f){
+    var t = T.est(x.type) || {}, o = {ctl: null, rem: null}, d = jour(x.releve), n0 = new Date(); n0.setHours(0, 0, 0, 0);
+    if(d){ o.ctl = new Date(d); if(+t.tous) o.ctl.setMonth(d.getMonth() + +t.tous); else o.ctl.setDate(d.getDate() + (+f || 60)); o.tard = o.ctl < n0; }
+    if(+t.ans){
+      var q = (x.infos || []).filter(function(z){ return AN.test(z[0]); })[0], v = q ? String(q[1]).trim() : "", b, p = (+t.prev || 30) * J;
+      /* seule l'année est connue : on prévient dès le début de l'année, en retard seulement quand elle est finie */
+      if(/^\d{4}$/.test(v)){ var an = +v + +t.ans; o.rem = new Date(an, 11, 31); o.quand = "en " + an; o.du = n0 >= new Date(+new Date(an, 0, 1) - p); }
+      else { b = jour(v) || jour(((x.hist || []).filter(function(h){ return NEUF.test(String(h[1] || "")); })[0] || [])[0]);
+        if(b){ o.rem = new Date(b); o.rem.setFullYear(b.getFullYear() + +t.ans); o.quand = "avant le " + jj(o.rem); o.du = +n0 >= +o.rem - p; } }
+      o.passe = !!o.rem && o.rem < n0;
+    }
+    return o;
+  };
+  /* ce qu'il y a à faire sur cet équipement, en une ligne */
+  T.afaire = function(x, f){
+    var e = T.ech(x, f), r = {k: "", txt: "", ech: e};
+    if(x.statut === "alerte"){ r.k = "r"; r.devis = !!x.eq; r.txt = x.eq ? (x.rep || []).filter(function(q){ return q[2] === "alerte"; }).map(function(q){ return q[0] + " : " + q[1]; })[0] || "À traiter" : "À remplacer"; }
+    else if(e.du){ r.k = "o"; r.devis = true; r.txt = e.passe ? "Remplacement dépassé (" + e.quand + ")" : "À remplacer " + e.quand; }
+    else if(!e.ctl || e.tard){ r.k = "o"; r.txt = "À contrôler"; }
+    return r;
+  };
+  var boite = function(){ try{ return JSON.parse(localStorage.getItem("tigerflow-inbox-devis")) || []; }catch(e){ return []; } };
+  T.devisDe = function(x){ return x.devis && boite().some(function(d){ return d && d.ref === x.devis && d.statut !== "perdu"; }) ? x.devis : ""; };
+  T.ouvreDevis = function(ref){ try{ sessionStorage.setItem("tigerflow-devis-ref", ref); }catch(e){} location.href = "devis.html?draft=" + encodeURIComponent(ref); };
+  /* un devis brouillon déjà rempli : une ligne par équipement, puis la pose si son prix est réglé */
+  T.devis = function(cle, ids){
+    var P = JSON.parse(localStorage.getItem("tigerflow-plans")), pl = P[cle], i = cle.indexOf("|"), xs = pl.postes.filter(function(x){ return ids.indexOf(x.id) > -1; }), L = [], pose = {};
+    xs.forEach(function(x){
+      var t = T.est(x.type) || {}, d = (x.infos || []).filter(function(q){ return !AN.test(q[0]) && !SERIE.test(q[0]) && !/marque/i.test(q[0]); }).slice(0, 2).map(function(q){ return T.val(q[1]); }).join(" ");
+      L.push({designation: "Remplacement " + x.eq.nom.charAt(0).toLowerCase() + x.eq.nom.slice(1) + (d ? " " + d : ""), desc: "N° " + (x.nom || x.id.split("-")[1]) + (x.zone ? " · " + x.zone : "") + " · " + T.afaire(x, pl.freq).txt, qte: 1, pu: +t.prix || 0, tva: 20, emo: x.eq.ic, img: ""});
+      if(+t.pose) pose[t.pose] = (pose[t.pose] || 0) + 1;
+    });
+    Object.keys(pose).forEach(function(p){ L.push({designation: "Pose et mise en service", desc: "", qte: pose[p], pu: +p, tva: 20, emo: "🔧", img: ""}); });
+    var ref = "DEV-2026-" + (10000 + Math.floor(Math.random() * 89999)), iso = function(j){ return new Date(Date.now() + j * J).toISOString().slice(0, 10); };
+    var b = boite(); b.unshift({ref: ref, pro: false, client: cle.slice(0, i), ct: "", tech: "", inter: "", titre: xs.length > 1 ? "Remplacement de " + xs.length + " équipements" : L[0].designation, montant: Math.round(L.reduce(function(s, l){ return s + l.qte * l.pu * 1.2; }, 0) * 100) / 100, statut: "brouillon", date: iso(0), valid: iso(30), lignes: L, frais: [], remise: 0, site: cle.slice(i + 1) || undefined});
+    xs.forEach(function(x){ x.devis = ref; });
+    try{ localStorage.setItem("tigerflow-inbox-devis", JSON.stringify(b.slice(0, 30))); localStorage.setItem("tigerflow-plans", JSON.stringify(P)); }catch(e){ return; }
+    T.ouvreDevis(ref);
+  };
+  /* l'équipement a été changé : il repart à neuf, son historique reste */
+  T.neuf = function(x){
+    var n = new Date(); x.statut = "ok"; x.conso = 0; x.rep = []; delete x.devis; x.releve = jj(n);
+    x.infos = (x.infos || []).filter(function(q){ return !SERIE.test(q[0]); }).map(function(q){ return AN.test(q[0]) ? [q[0], /^\d{4}$/.test(q[1]) ? String(n.getFullYear()) : jj(n)] : q; });
+    x.hist = [[jj(n), "Équipement remplacé par un neuf", window.TF_USER || "Jo"]].concat(x.hist || []);
+  };
+
+  /* ---------- importer une liste (.xlsx, .csv ou copier-coller) : on lit, on montre, puis chaque clic sur le plan place le suivant ---------- */
+  var IMP = null;
+  var nor = function(s){ return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim().replace(/s\b/g, ""); };
+  function texteLignes(s){
+    s = s.replace(/^\ufeff/, ""); var l1 = s.split("\n")[0], sep = l1.indexOf("\t") > -1 ? "\t" : l1.indexOf(";") > -1 ? ";" : l1.indexOf(",") > -1 ? "," : "\t", R = [[""]], g = false;
+    for(var i = 0; i < s.length; i++){ var c = s[i], r = R[R.length - 1], k = r.length - 1;
+      if(c === '"' && (g || !r[k])){ if(g && s[i + 1] === '"'){ r[k] += c; i++; } else g = !g; }
+      else if(c === sep && !g) r.push(""); else if(c === "\n" && !g) R.push([""]); else if(c !== "\r") r[k] += c; }
+    return R;
+  }
+  function xlsx(buf){
+    var v = new DataView(buf), e = buf.byteLength - 22, F = {}, de = new TextDecoder(); while(e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+    if(e < 0) return Promise.reject();
+    for(var i = 0, p = v.getUint32(e + 16, true), n = v.getUint16(e + 10, true); i < n; i++){ var nl = v.getUint16(p + 28, true); F[de.decode(new Uint8Array(buf, p + 46, nl))] = {m: v.getUint16(p + 10, true), z: v.getUint32(p + 20, true), o: v.getUint32(p + 42, true)}; p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true); }
+    var lit = function(nom){ var f = F[nom]; if(!f) return Promise.resolve(""); var d = buf.slice(f.o + 30 + v.getUint16(f.o + 26, true) + v.getUint16(f.o + 28, true)).slice(0, f.z);
+      return f.m ? new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text() : Promise.resolve(de.decode(d)); };
+    var tag = function(d, t){ return [].slice.call(d.getElementsByTagNameNS("*", t)); }, xml = function(s){ return new DOMParser().parseFromString(s || "<a/>", "text/xml"); }, txt = function(d){ return tag(d, "t").map(function(t){ return t.textContent; }).join(""); };
+    var f1 = Object.keys(F).filter(function(k){ return /^xl\/worksheets\/[^/]+\.xml$/.test(k); }).sort(function(a, b){ return a.length - b.length || (a < b ? -1 : 1); })[0];
+    return Promise.all([lit("xl/sharedStrings.xml"), lit(f1)]).then(function(q){ var S = tag(xml(q[0]), "si").map(txt);
+      return tag(xml(q[1]), "row").map(function(r){ var L = []; tag(r, "c").forEach(function(c, k){ var a = (c.getAttribute("r") || "").replace(/\d/g, ""), n = 0; for(var z = 0; z < a.length; z++) n = n * 26 + a.charCodeAt(z) - 64; n = a ? n - 1 : k;
+        var w = tag(c, "v")[0], ty = c.getAttribute("t"); L[n] = ty === "s" ? S[+w.textContent] : ty === "inlineStr" ? txt(c) : w ? w.textContent : ""; }); return L; }); });
+  }
+  function trouveType(v){ var n = nor(v), L = T.tous().filter(function(t){ return !t.off; }), m = null; if(!n) return null;
+    Object.keys(MOD).forEach(function(k){ MOD[k].t.forEach(function(q){ if(!L.some(function(t){ return t.id === "m_" + q[0]; })) L.push(duModele(k, q)); }); });
+    L.forEach(function(t){ var a = nor(t.nom); if((n === a || (" " + n + " ").indexOf(" " + a + " ") > -1) && (!m || a.length > nor(m.nom).length)) m = t; }); return m; }
+  function analyse(R){
+    R = R.map(function(r){ var o = []; for(var i = 0; i < r.length; i++) o.push(String(r[i] == null ? "" : r[i]).trim()); return o; }).filter(function(r){ return r.some(Boolean); });
+    if(!R.length) return {L: []};
+    var c = {t: -1, z: -1, n: -1}, reT = /^(type|equipement|designation|materiel|appareil|article)/, reZ = /emplacement|lieu|piece|zone|locali|^local$|endroit|situation/, reN = /^(n|no|numero|repere|num)$/, tet = R[0].map(nor), titres = tet.some(function(h, i){ return !trouveType(R[0][i]) && (reT.test(h) || reZ.test(h)); });
+    if(titres){ tet.forEach(function(h, i){ if(c.z < 0 && reZ.test(h)) c.z = i; else if(c.t < 0 && reT.test(h)) c.t = i; else if(c.n < 0 && reN.test(h)) c.n = i; }); }
+    else { c.t = R[0].map(function(v){ return !!trouveType(v); }).indexOf(true); c.z = c.t === 0 || R[0].length > 1 ? (c.t < 0 ? 0 : c.t === 0 ? 1 : 0) : c.t < 0 ? 0 : -1; }
+    var O = {L: [], sansType: c.t < 0, neufs: {}};
+    (titres ? R.slice(1) : R).forEach(function(r){
+      var v = c.t < 0 ? "" : r[c.t] || "", t = trouveType(v), zone = c.z < 0 ? "" : r[c.z] || ""; if(!v && !zone) return;
+      var inf = []; if(titres) tet.forEach(function(h, i){ if(i !== c.t && i !== c.z && i !== c.n && h && r[i]) inf.push([R[0][i], r[i]]); });
+      O.L.push({v: v, t: t, zone: zone, nom: c.n < 0 ? "" : r[c.n] || "", infos: inf});
+    });
+    O.libre = !titres && R[0].length > 2; return O;
+  }
+  T.importe = function(fin){ IMP = {fin: fin, O: null, err: ""}; vueImport(); };
+  function vueImport(){
+    var O = IMP.O, h = "";
+    if(O && O.L.length){
+      var G = {}; O.L.forEach(function(q){ var k = O.sansType ? "?" : q.t ? q.t.id : "+" + q.v; (G[k] = G[k] || {q: q, n: 0}).n++; });
+      h = '<div class="eqc"><div class="eqtop"><b>' + O.L.length + ' équipement' + (O.L.length > 1 ? "s" : "") + ' dans ta liste</b><a onclick="tfEq.impRaz()">Changer</a></div>'
+        + (O.sansType ? '<label class="eqlb" style="margin-top:12px">Quel équipement ?</label><select class="eqnom" id="imp-t" style="margin:0"><option value="">Choisir…</option>' + T.actifs().map(function(t){ return '<option value="' + t.id + '">' + esc(t.nom) + '</option>'; }).join("") + '</select>'
+          : Object.keys(G).map(function(k){ var g = G[k], t = g.q.t; return '<div class="eqm" style="cursor:default"><i>' + (t ? t.ic : "🔧") + '</i><b>' + esc(t ? t.nom : g.q.v || "Sans nom") + '</b>' + (t ? "" : '<small style="color:#8A5300">nouveau type</small>') + '<b style="flex:none">' + g.n + '</b></div>'; }).join(""))
+        + (O.libre ? '<p class="eqp">Pour garder aussi les autres colonnes, copie la liste avec sa ligne de titres.</p>' : "") + '</div>'
+        + '<div class="eqal alerte" id="imp-err" style="margin:0"></div><div class="eqft"><button type="button" class="p" onclick="tfEq.impOk()">Placer sur le plan</button></div>';
+    } else h = '<label class="eqc zero" style="display:block"><b>Choisir mon fichier Excel</b><small>.xlsx ou .csv</small><input type="file" accept=".xlsx,.csv,.txt" hidden onchange="tfEq.impFichier(this)"></label>'
+      + '<div class="eqc"><label class="eqlb">Ou colle ta liste ici</label><textarea id="imp-txt" rows="7" class="eqtxt" placeholder="Type&#9;Emplacement&#10;Extincteur&#9;Accueil&#10;Extincteur&#9;Réserve" oninput="if(event.inputType === \'insertFromPaste\') tfEq.impTexte()"></textarea><button type="button" class="eqgo" style="margin-top:8px" onclick="tfEq.impTexte()">Lire ma liste</button><p class="eqp">Une ligne par équipement, avec son type et son emplacement. Les autres colonnes (marque, année…) sont gardées dans la fiche.</p></div>'
+      + '<div class="eqal alerte" style="margin:0">' + IMP.err + '</div>';
+    panneau(tete("Importer une liste", "Ensuite, un clic sur le plan place chaque équipement.") + h);
+  }
+  var lu = function(R){ IMP.O = analyse(R); IMP.err = IMP.O.L.length ? "" : "Aucun équipement trouvé dans cette liste."; vueImport(); };
+  T.impRaz = function(){ IMP.O = null; vueImport(); };
+  T.impTexte = function(){ lu(texteLignes(document.getElementById("imp-txt").value)); };
+  T.impFichier = function(i){ var f = i.files[0]; if(!f) return; var rate = function(){ IMP.err = "Ce fichier ne se lit pas. Enregistre-le en .xlsx, ou copie et colle la liste."; vueImport(); };
+    (/\.xlsx$/i.test(f.name) ? f.arrayBuffer().then(xlsx) : f.arrayBuffer().then(function(b){ var s = new TextDecoder().decode(b); return texteLignes(s.indexOf("\ufffd") > -1 ? new TextDecoder("windows-1252").decode(b) : s); })).then(lu).catch(rate); };
+  T.impOk = function(){
+    var O = IMP.O, s = document.getElementById("imp-t"), neufs = {};
+    if(O.sansType && !s.value){ document.getElementById("imp-err").textContent = "Choisis l’équipement de cette liste."; return; }
+    var L = O.L.map(function(q){
+      var t = O.sansType ? T.tous().filter(function(z){ return z.id === s.value; })[0] : q.t || neufs[nor(q.v)];
+      if(!t) t = neufs[nor(q.v)] = {id: "t_" + Date.now() + "_" + Object.keys(neufs).length, nom: q.v || "Équipement", ic: "🔧", infos: q.infos.map(function(z, i){ return {id: "c" + i, n: z[0], t: "texte", o: [], u: ""}; }), ctrls: [{id: "c0", n: "Bon état", t: "ouinon", o: [], u: ""}], rouge: true};
+      if(!t.base && !T.est(t.id)) T.maj(t);
+      var inf = q.infos.map(function(z){ var n = nor(z[0]), c = (t.infos || []).filter(function(c){ var m = nor(c.n); return m === n || (" " + m + " ").indexOf(" " + n + " ") > -1 || (" " + n + " ").indexOf(" " + m + " ") > -1; })[0], v = z[1];
+        if((c ? c.t === "date" : /date/.test(n)) && /^\d{5}$/.test(v)) v = new Date(Math.round((+v - 25569) * J)).toISOString().slice(0, 10);
+        if(c && c.t === "choix") c.o.forEach(function(o){ if(nor(o.v) === nor(v)) v = o.v; });
+        return [c ? c.n : z[0], v]; });
+      if(q.t && nor(q.v) !== nor(q.t.nom) && !O.sansType) inf.unshift(["Modèle", q.v]);
+      return {type: t.id, zone: q.zone, nom: q.nom, infos: inf};
+    });
+    T.ferme(); IMP.fin(L);
+  };
+
   var css = document.createElement("style");
   css.textContent = ".eqf,.eqpan,.eqinf{font-family:Inter,system-ui,sans-serif;color:#171A20}.eqf{display:grid;gap:7px;width:100%;margin-top:12px}.eqtop{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.86rem}.eqtop a,.eqbas a,.eqadd{color:#D9480F;font-weight:700;font-size:.78rem;cursor:pointer}.eqtop em{font:600 .74rem Inter;color:#1B8A46}"
     + ".eqr{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #E6E9EF;border-radius:11px;padding:7px 8px 7px 12px;background:#fff}.eqr.col{display:block;padding:9px 8px 8px 12px}.eqr.man{border-color:#E8930C;background:#FFFAF0}.eqn{font-size:.8rem;font-weight:600;min-width:0}.eqseg{display:inline-flex;gap:3px;background:#F1F3F7;border-radius:9px;padding:3px;flex:none}.eqseg.l{display:flex;flex-wrap:wrap;margin:7px 0 0 -4px}.eqseg b{flex:1;text-align:center;font-size:.78rem;font-weight:700;color:#5B6373;padding:8px 13px;border-radius:7px;cursor:pointer;white-space:nowrap}.eqseg.l b{padding:8px 8px}.eqseg b.on{color:#fff}.eqseg b.ok{background:#1B8A46}.eqseg b.conso{background:#B86E00}.eqseg b.alerte{background:#DC2626}"
@@ -240,6 +398,6 @@
     + ".eqov{position:fixed;inset:0;z-index:900;background:rgba(16,18,24,.45);opacity:0;pointer-events:none;transition:opacity .2s}.eqov.on{opacity:1;pointer-events:auto}.eqpan{position:absolute;top:0;right:0;bottom:0;width:min(640px,100%);background:#F4F5F8;padding:18px;box-sizing:border-box;overflow:auto;display:flex;flex-direction:column;gap:13px;transform:translateX(30px);transition:transform .2s}.eqov.on .eqpan{transform:none}.eqc{background:#fff;border:1px solid #E9ECF1;border-radius:14px;padding:16px 18px;flex:none}.eqc.tt{display:flex;justify-content:space-between;align-items:flex-start;border-left:4px solid #FF5A1F}.eqc h2{font-size:1.05rem;margin:0;color:#171A20}.eqc p{font-size:.8rem;color:#6B7280;margin:4px 0 0;line-height:1.5}.eqx{border:1px solid #E3E7EE;background:#fff;border-radius:9px;width:36px;height:36px;cursor:pointer;flex:none}.eqc.zero{text-align:left;cursor:pointer;border:1.5px dashed #FFB693;font-family:inherit}.eqc.zero b{display:block;color:#D9480F;font-size:.92rem}.eqc.zero small{color:#6B7280;font-size:.78rem}"
     + ".eqm{display:flex;align-items:center;gap:11px;padding:8px 6px;border-top:1px solid #F0F1F4;cursor:pointer;font-size:.84rem}.eqm:first-of-type{margin-top:8px}.eqm:hover{background:#FFF8F4}.eqm b{flex:1;font-weight:600}.eqm small{color:#1B8A46;font-weight:600}.eqm i,.eqty i{font-style:normal;width:36px;height:36px;border-radius:10px;background:#F3F5F8;display:inline-flex;align-items:center;justify-content:center;font-size:18px;flex:none}.eqlb{display:block;font-size:.77rem;font-weight:700;color:#3D434E;margin:0 0 7px}.eqlb b{color:#DC2626}.eqnom{width:100%;margin-bottom:14px}.eqics{display:flex;flex-wrap:wrap;gap:6px}.eqics a{width:38px;height:38px;border-radius:10px;border:1.5px solid #E3E7EE;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer}.eqics a.on{border-color:#FF5A1F;background:#FFF3EC}"
     + ".eql{padding:7px 0;border-bottom:1px solid #F0F1F4}.eql.vise{background:#FFF3EC}.eql>div:first-child{display:flex;align-items:center;gap:7px}.eqg{color:#B3BAC6;cursor:grab;padding:8px 2px;letter-spacing:-2px;touch-action:none}.eqnm{flex:1}.eql select{width:122px}.eqd{border:0;background:none;color:#8A91A0;cursor:pointer;padding:9px 6px}.eqo{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 0 3px 22px;font-size:.77rem;font-weight:600;color:#3D434E}.eqo span{display:inline-flex;align-items:center;gap:6px;background:#F3F5F8;border-radius:8px;padding:6px 9px}.eqo i{width:13px;height:13px;border-radius:50%;cursor:pointer}.eqo u{text-decoration:none;color:#8A91A0;cursor:pointer}.eqo input{width:100px;padding:6px 9px;font-size:.77rem}.eqo.nb input{width:68px}.eqadd{display:inline-block;padding:11px 0 2px}.eqt{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:.82rem;font-weight:600;margin-top:12px;cursor:pointer}.eqt small{display:block;color:#6B7280;font-weight:500}.eqt i{width:42px;height:24px;border-radius:20px;background:#CDD3DD;position:relative;flex:none}.eqt i:after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}.eqt i.on{background:#12A66A}.eqt i.on:after{left:21px}.eqft{display:flex;gap:10px;flex:none}.eqft button{flex:1;border:1px solid #E0E4EB;background:#fff;border-radius:11px;padding:13px;font:700 .86rem Inter,system-ui,sans-serif;cursor:pointer}.eqft .p{background:#FF5A1F;border-color:#FF5A1F;color:#fff}"
-    + ".eqty{display:flex;align-items:center;gap:12px}.eqty b,.eqty small{display:block}.eqty small,.eqres{color:#6B7280;font-size:.76rem;font-weight:500}.eqdt .eqgr td{background:#F7F8FA;font-size:.76rem;cursor:default}.eqgr a{float:right;color:#D9480F;font-weight:700;cursor:pointer}@media(max-width:560px){.eqpan{padding:10px}.eqc{padding:14px 12px}.eql select{width:104px}}";
+    + ".eqty{display:flex;align-items:center;gap:12px}.eqty b,.eqty small{display:block}.eqty small,.eqres{color:#6B7280;font-size:.76rem;font-weight:500}.eqdt .eqgr td{background:#F7F8FA;font-size:.76rem;cursor:default}.eqgr a{float:right;color:#D9480F;font-weight:700;cursor:pointer}.eqmet summary{display:flex;align-items:center;gap:11px;cursor:pointer;list-style:none;font-size:.9rem}.eqmet summary::-webkit-details-marker{display:none}.eqmet summary b{flex:1}.eqmet summary i{font-style:normal;font-size:20px}.eqmet summary small{color:#6B7280;font-size:.76rem;font-weight:600}.eqmet summary:after{content:'›';color:#8A91A0;font-weight:700;transition:transform .15s}.eqmet[open] summary:after{transform:rotate(90deg)}.eqpe{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.eqpe label{font-size:.77rem;font-weight:600;color:#3D434E;display:grid;gap:5px}.eqpe span{display:flex;align-items:center;gap:7px}.eqpe input{flex:1;width:100%}.eqtxt{width:100%;box-sizing:border-box;border:1px solid #DFE3EA;border-radius:9px;padding:10px;font:500 .82rem Inter,system-ui,sans-serif;resize:vertical}@media(max-width:560px){.eqpan{padding:10px}.eqc{padding:14px 12px}.eql select{width:104px}}";
   document.head.appendChild(css);
 })();
