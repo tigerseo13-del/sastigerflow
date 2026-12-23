@@ -4,6 +4,7 @@
 <link rel="preload" as="image" href="logo-tigre.png">
 <meta charset="UTF-8">
 <script src="exemple-client.js"></script>
+<script src="equipements.js?v=1"></script>
 <script src="relance-plan.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="light only">
@@ -1681,9 +1682,9 @@ function cdocRender(){
   let plansDoc = "";
   try{ if(typeof plansCli === "function"){ const PP = plansCli();
     plansDoc = PP.liste.filter(o => o.pl && (o.pl.postes || []).some(x => !x.retire)).map(o =>
-      '<figure class="doccard ouvrable" onclick="location.href=\'plan-appatage.html?plan=' + encodeURIComponent(o.k).replace(/'/g, "%27") + '\'" title="Ouvrir le plan — le PDF HACCP s\'exporte depuis le plan, toujours à jour">' +
-      '<div class="docvue"><span class="docext">PDF</span><span class="doctag">HACCP</span></div>' +
-      '<figcaption><b>Plan d\'appâtage' + (o.site ? ' — ' + o.site : '') + '</b><small>' + (o.pl.pdf ? 'exporté le ' + o.pl.pdf : 'toujours à jour') + ' · ' + (o.pl.postes || []).filter(x => !x.retire).length + ' postes</small></figcaption></figure>').join("");
+      '<figure class="doccard ouvrable" onclick="location.href=\'plan-appatage.html?plan=' + encodeURIComponent(o.k).replace(/'/g, "%27") + '\'" title="Ouvrir le plan — le dossier PDF s\'exporte depuis le plan, toujours à jour">' +
+      '<div class="docvue"><span class="docext">PDF</span><span class="doctag">Plan</span></div>' +
+      '<figcaption><b>Plan du site' + (o.site ? ' — ' + o.site : '') + '</b><small>' + (o.pl.pdf ? 'exporté le ' + o.pl.pdf : 'toujours à jour') + ' · ' + (o.pl.postes || []).filter(x => !x.retire).length + ' équipements</small></figcaption></figure>').join("");
   } }catch(e){}
   const n = document.getElementById("n-docs"); if(n) n.textContent = (list.length + (plansDoc ? 1 : 0)) || "";
   if(plansDoc && !list.length){ box.innerHTML = plansDoc; if(typeof oRechInit === "function") oRechInit(); return; }
@@ -3398,7 +3399,7 @@ function planCarte(){
   var P = plansCli(), esc = function(v){ return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); };
   var ICO = '<span class="pli"><svg viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span>';
   var COL = {ok: "#1B8A46", conso: "#E8930C", alerte: "#DC2626", div: "#2453C6"};
-  var h = '<div class="card-h"><span class="chsq a"><svg viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span>Plan d\'appâtage</div>';
+  var h = '<div class="card-h"><span class="chsq a"><svg viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span>Plan du site</div>';
   if(P.demo){
     h += '<div class="plc">' + ICO + '<div><h3>Site rue de la République</h3><p>Dernière relève le 12/06/2026 par Pablo</p>'
       + '<div class="plch"><span>14 postes</span><span class="g">10 RAS</span><span class="o">3 consommation</span><span class="r">1 à remplacer</span></div></div>'
@@ -3410,21 +3411,22 @@ function planCarte(){
       var fond = o.pl && ((o.pl.niveaux && o.pl.niveaux[0] && o.pl.niveaux[0].fond) || o.pl.fond);
       if(!o.pl || (!fond && !act.length)){
         return '<div class="plc">' + ICO + '<div><h3>' + (o.site ? esc(o.site) : "Aucun plan pour ce client") + '</h3>'
-          + '<p>' + (o.site ? "Aucun plan pour ce site. " : "") + 'Place les postes sur le plan du local : le technicien les relève à chaque visite, et le PDF HACCP sort tout seul.</p>'
+          + '<p>' + (o.site ? "Aucun plan pour ce site. " : "") + 'Place les équipements sur le plan du local : le technicien les contrôle à chaque visite, et le dossier PDF sort tout seul.</p>'
           + '<div class="pls">Pas d\'image du local ? La page du plan propose « Commencer sans plan ».</div></div>'
-          + '<a class="plb" href="' + url + '">+ Créer le plan d\'appâtage</a></div>';
+          + '<a class="plb" href="' + url + '">+ Créer le plan du site</a></div>';
       }
       var n = {ok: 0, conso: 0, alerte: 0, div: 0}, dern = "";
       act.forEach(function(x){ n[x.statut] = (n[x.statut] || 0) + 1;
         var m = /^(\d\d)\/(\d\d)\/(\d\d)$/.exec(x.releve || ""); if(m){ var t = "20" + m[3] + m[2] + m[1]; if(t > dern) dern = t; } });
+      var eqs = act.some(function(x){ return x.eq; });
       var niv0 = act.filter(function(x){ return !(x.niv > 0); });
       return '<div class="plc"><div class="plm" onclick="location.href=\'' + url + '\'" title="Ouvrir le plan"' + (fond ? ' style="background-image:url(' + fond + ')"' : "") + '>'
         + niv0.map(function(x){ return '<i style="left:' + (x.x * 100) + '%;top:' + (x.y * 100) + '%;background:' + (COL[x.statut] || COL.ok) + '"></i>'; }).join("") + '</div>'
         + '<div><h3>' + esc(o.site || "Plan du local") + '</h3>'
-        + '<p>' + (act.length ? (dern ? "Dernière relève le " + dern.slice(6) + "/" + dern.slice(4, 6) + "/" + dern.slice(0, 4) : "Pas encore relevé") : "Plan posé — aucun poste pour l\'instant") + '</p>'
-        + '<div class="plch"><span>' + act.length + ' poste' + (act.length > 1 ? "s" : "") + '</span>'
-        + (n.ok ? '<span class="g">' + n.ok + ' RAS</span>' : "") + (n.conso ? '<span class="o">' + n.conso + ' consommation</span>' : "")
-        + (n.alerte ? '<span class="r">' + n.alerte + ' à remplacer</span>' : "") + (n.div ? '<span>' + n.div + ' DEIV</span>' : "") + '</div></div>'
+        + '<p>' + (act.length ? (dern ? "Dernière relève le " + dern.slice(6) + "/" + dern.slice(4, 6) + "/" + dern.slice(0, 4) : "Pas encore relevé") : "Plan posé — aucun équipement pour l\'instant") + '</p>'
+        + '<div class="plch"><span>' + act.length + ' équipement' + (act.length > 1 ? "s" : "") + '</span>'
+        + (n.ok ? '<span class="g">' + n.ok + (eqs ? ' conforme' + (n.ok > 1 ? 's' : '') : ' RAS') + '</span>' : "") + (n.conso ? '<span class="o">' + n.conso + (eqs ? ' à surveiller' : ' consommation') + '</span>' : "")
+        + (n.alerte ? '<span class="r">' + n.alerte + (eqs ? ' à traiter' : ' à remplacer') + '</span>' : "") + (n.div ? '<span>' + n.div + ' DEIV</span>' : "") + '</div></div>'
         + '<a class="plb" href="' + url + '">Ouvrir le plan</a></div>';
     }).join("");
   }
@@ -3436,14 +3438,14 @@ function planCarte(){
   var rows = [];
   P.liste.forEach(function(o){
     ((o.pl || {}).postes || []).filter(function(x){ return !x.retire; }).forEach(function(x){
-      rows.push('<div class="equip eqpl" onclick="location.href=\'plan-appatage.html?plan=' + encodeURIComponent(o.k).replace(/'/g, "%27") + '&poste=' + encodeURIComponent(x.id) + '\'" title="Ouvrir ce poste sur le plan">'
+      rows.push('<div class="equip eqpl" onclick="location.href=\'plan-appatage.html?plan=' + encodeURIComponent(o.k).replace(/'/g, "%27") + '&poste=' + encodeURIComponent(x.id) + '\'" title="Ouvrir sur le plan">'
         + '<span class="eqn" style="background:' + (COL[x.statut] || COL.ok) + '">' + esc(x.nom || x.id.split("-")[1]) + '</span>'
-        + '<div><b>' + esc(x.id) + ' — ' + (TY[x.type] || "Poste") + '</b><small>' + esc([o.site, x.zone || "emplacement à préciser", x.produit].filter(Boolean).join(" · ")) + '</small></div>'
-        + '<span class="eqs' + (x.statut === "alerte" ? " r" : "") + '">' + (LB[x.statut] || "") + (x.statut === "conso" && x.conso ? " " + x.conso + " %" : "") + (x.releve ? " · " + x.releve : "") + '</span></div>');
+        + '<div><b>' + esc(x.id) + ' — ' + (x.eq ? esc(x.eq.nom) : TY[x.type] || "Équipement") + '</b><small>' + esc([o.site, x.zone || "emplacement à préciser", x.eq ? tfEq.infosTxt(x) : x.produit].filter(Boolean).join(" · ")) + '</small></div>'
+        + '<span class="eqs' + (x.statut === "alerte" ? " r" : "") + '">' + ((x.eq ? tfEq.LIB : LB)[x.statut] || "") + (x.statut === "conso" && x.conso ? " " + x.conso + " %" : "") + (x.releve ? " · " + x.releve : "") + '</span></div>');
     });
   });
   var vi = q.parentNode && q.parentNode.querySelector(".vinner"); if(vi && rows.length) vi.remove();
-  q.innerHTML = rows.length ? '<div class="eqplh">Postes du plan d\'appâtage (' + rows.length + ') — ils se gèrent sur le plan</div>' + rows.join("") : "";
+  q.innerHTML = rows.length ? '<div class="eqplh">Équipements du plan du site (' + rows.length + ') — ils se gèrent sur le plan</div>' + rows.join("") : "";
   if(typeof oRechInit === "function") oRechInit();
   if(typeof cdocRender === "function") cdocRender();
 }

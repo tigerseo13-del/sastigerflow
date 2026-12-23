@@ -1670,6 +1670,7 @@ document.addEventListener("click", function(e){
     Object.keys(P).forEach(function(k){
       var n = k.indexOf("|"), lieu = k.slice(0, n) + (k.slice(n + 1) ? " — " + k.slice(n + 1) : "");
       (P[k].postes || []).forEach(function(px){
+        if(px.eq) return;
         (px.hist || []).forEach(function(h){
           var t = h[1] || "";
           if(!/bloc remplacé|plaque changée|Poste installé/.test(t)) return;
@@ -1866,7 +1867,7 @@ document.addEventListener("click", function(e){
     var imp = fcTous().filter(function(f){ return f.st === "attente" || f.st === "retard"; }).reduce(function(sm, f){ return sm + (+f.montant || 0); }, 0);
     rows.push(["Impayés en cours", eur2(imp), "—", "—", imp ? 0 : 1, imp ? 1 : 0]);
     var ret = plansRetards();
-    rows.push(["Plans d'appâtage en retard de relevé", "" + ret, "—", "—", ret ? 0 : 1, ret ? 1 : 0]);
+    rows.push(["Plans de site en retard de relevé", "" + ret, "—", "—", ret ? 0 : 1, ret ? 1 : 0]);
     /* 01/09 : deux fuites silencieuses, en état du jour comme les impayés */
     var ce = ctrEch();
     if(ce.length || J("tigerflow-inbox-contrats").length){
@@ -1993,7 +1994,7 @@ document.addEventListener("click", function(e){
                  dern.toLocaleDateString("fr-FR"), {t: f + " j", r: 1}, {t: Math.round((tj - ech) / 864e5) + " j", r: 1}]);
       }
     });
-    D["Plans d'appâtage en retard de relevé"] = {t: "Plans d'appâtage en retard — le détail", note: "Le dernier relevé date de plus longtemps que la fréquence prévue au plan.",
+    D["Plans de site en retard de relevé"] = {t: "Plans de site en retard — le détail", note: "Le dernier relevé date de plus longtemps que la fréquence prévue au plan.",
       cols: ["Site", "Dernier relevé", {t: "Fréquence", r: 1}, {t: "Retard", r: 1}], rows: pr};
     /* contrats a echeance */
     var CST = {actif: "Actif", renouveler: "À renouveler", suspendu: "Suspendu"};
@@ -2397,8 +2398,8 @@ document.addEventListener("click", function(e){
       + rt.pc + " %) — au-dessus de la barre des 10 %. Le traitement ne tient pas.",
       a: {l: "Voir lesquels", k: "Chantiers repassés sous 30 j"}});
     var pr = plansRetards();
-    if(pr) al.push({p: 4, t: "al", txt: "<b>" + pr + " plan" + (pr > 1 ? "s" : "") + " d'appâtage</b> attend" + (pr > 1 ? "ent" : "") + " un relevé.",
-      a: {l: "Voir lesquels", k: "Plans d'appâtage en retard de relevé"}});
+    if(pr) al.push({p: 4, t: "al", txt: "<b>" + pr + " plan" + (pr > 1 ? "s" : "") + " de site</b> attend" + (pr > 1 ? "ent" : "") + " un relevé.",
+      a: {l: "Voir lesquels", k: "Plans de site en retard de relevé"}});
     var ds = delaiEnc(b.d0, b.d1);
     if(ds.n && ds.j > 45) al.push({p: 5, t: "al", txt: "Tu es payé en <b>" + ds.j + " jours</b> en moyenne. Au-delà de 45, c'est ta trésorerie qui avance l'argent.",
       a: {l: "Voir le détail", k: "Délai d'encaissement"}});
