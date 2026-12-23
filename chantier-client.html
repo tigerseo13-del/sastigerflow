@@ -18,6 +18,7 @@ section{background:#fff;border:1px solid #DFE5ED;border-radius:18px;padding:22px
 .big{font-size:24px;font-weight:700;letter-spacing:-.5px;line-height:1.25}.l{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-top:1px solid #EDF1F6}.l:first-of-type{border:0}.l small{display:block;color:#4A5B72;font-size:15px}.l>span:last-child{white-space:nowrap;font-weight:600}.ok2{color:#0A6B4B}
 .ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.ph img{width:100%;height:170px;object-fit:cover;border-radius:12px;display:block}h3{font-size:16px;margin:14px 0 8px}
 .co ul{list-style:none;padding:0;margin:12px 0}.co li{padding:7px 0 7px 30px;position:relative}.co li:before{content:"✓";position:absolute;left:4px;color:#0A6B4B;font-weight:700}.co label{display:block;font-weight:600;font-size:15px;margin:18px 0 7px}.co input{width:100%;font:inherit;padding:13px 14px;border:1px solid #C6D0DC;border-radius:12px}.co canvas{width:100%;height:150px;border:1.5px dashed #B6C2D0;border-radius:12px;display:block;touch-action:none;background:#fff}.co .ef{border:0;background:none;color:#B93C0B;font:600 15px Inter,sans-serif;padding:10px 0;cursor:pointer}.co .go{width:100%;border:0;border-radius:14px;background:#FF5A1F;color:#fff;font:700 18px Inter,sans-serif;padding:17px;cursor:pointer;margin-top:10px}.co .er{color:#B3261E;font-weight:600;margin-top:10px}.co .bon{background:#E9F8F1;color:#0A6B4B;border-radius:12px;padding:14px 16px;font-weight:600;margin-top:14px}
+.co .ck{display:flex;gap:11px;align-items:center;margin:0;padding:11px 0;border-top:1px solid #EDF1F6;font-weight:600}.co .ck input{width:21px;height:21px;margin:0;flex:none;accent-color:#0A6B4B}.co textarea{width:100%;min-height:92px;font:inherit;border:1px solid #C3CEDB;border-radius:10px;padding:12px;box-sizing:border-box}.co select{width:100%;font:inherit;border:1px solid #C3CEDB;border-radius:10px;padding:12px;background:#fff}
 </style></head><body><header><div><span><img id="lo" alt="" hidden><b id="so"></b></span><a id="te"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A15 15 0 013 6a2 2 0 012-2z"/></svg><span></span></a></div></header><main id="m"></main>
 <script>
 (function(){
@@ -38,6 +39,29 @@ section{background:#fff;border:1px solid #DFE5ED;border-radius:18px;padding:22px
     return "<section class='co' id='co'><h2>" + e(x.titre) + "</h2><p>Une visite par an pour garder votre installation en bon état.</p><ul>" + x.taches.map(function(t){ return "<li>" + e(t) + "</li>"; }).join("") + "</ul><div class='l'><span>Prix</span><span>" + CH.eur(x.ttc) + " TTC par an</span></div><div class='l'><span>Première visite</span><span>" + CH.dfr(x.date, 1) + "</span></div>"
       + (x.st === "signe" ? "<p class='bon'>Contrat signé par " + e(x.nom) + " le " + CH.dfr(x.d, 1) + ". Merci !</p>" : "<label for='cn'>Votre nom</label><input id='cn' autocomplete='name'><label for='cs'>Votre signature</label><canvas id='cs' tabindex='0' aria-label='Votre signature'></canvas><button type='button' class='ef' id='ce'>Effacer</button><p class='er' id='cr' role='alert' hidden></p><button type='button' class='go' id='cg'>Signer le contrat</button>") + "</section>";
   }
+  /* PV de réception : visible seulement si le bureau l'a envoyé ; même contenu que le PV signé sur place */
+  var CT = ["Travaux conformes au devis","Chantier laissé propre","Clés et badges rendus","Consignes d’entretien expliquées"], QL = ["Propriétaire","Locataire","Syndic","Gérant","Gardien","Représentant du client"];
+  function pv(){
+    if(!c.pvEnv) return ""; if(c.pv) return "<section class='co' id='pv'><h2>Réception des travaux</h2><p class='bon'>Signée par " + e(c.pv.nom) + " le " + CH.dfr(c.pv.d, 1) + ". Merci !</p></section>";
+    var F = c.passages.filter(function(p){ return p.fait; });
+    return "<section class='co' id='pv'><h2>Réception des travaux</h2><p>Vérifiez les travaux, puis signez.</p>" + (F.length ? "<ul>" + F.map(function(p){ return "<li>" + e(p.nom) + (p.date ? ", le " + CH.dfr(p.date, 1) : "") + "</li>"; }).join("") + "</ul>" : "")
+      + CT.map(function(x, k){ return "<label class='ck'><input type='checkbox' name='vc' value='" + k + "'>" + x + "</label>"; }).join("") + "<label class='ck'><input type='checkbox' id='vr'>Il reste des points à reprendre</label><div id='vz' hidden><label for='vt'>Points à reprendre, un par ligne</label><textarea id='vt'></textarea></div>"
+      + "<label for='vn'>Votre nom</label><input id='vn' autocomplete='name'><label for='vq'>En qualité de</label><select id='vq'>" + QL.map(function(x){ return "<option>" + x + "</option>"; }).join("") + "</select><label for='vs'>Votre signature</label><canvas id='vs' tabindex='0' aria-label='Votre signature'></canvas><button type='button' class='ef' id='ve'>Effacer</button><p class='er' id='vx' role='alert' hidden></p><button type='button' class='go' id='vg'>Signer la réception</button></section>";
+  }
+  function brancherPv(){
+    if(!$("vg")) return; var s = CH.signe($("vs"), $("ve")), non = function(x){ $("vx").textContent = x; $("vx").hidden = false; };
+    $("vr").onchange = function(){ $("vz").hidden = !this.checked; };
+    $("vg").onclick = function(){
+      var n = $("vn").value.trim(), g = s(), av = $("vr").checked, L = $("vt").value.split("\n").map(function(x){ return x.trim(); }).filter(Boolean);
+      if(av && !L.length) return non("Écrivez au moins un point à reprendre."); if(!n) return non("Écrivez votre nom."); if(!g) return non("Il manque votre signature.");
+      var q = $("vq").value, ck = CT.filter(function(x, k){ return document.querySelector("[name=vc][value='" + k + "']").checked; }); c = CH.lire(c.ref); if(!c || !c.pvEnv || c.pv) return non("Ce document ne peut plus être signé. Appelez-nous.");
+      var F = c.passages.filter(function(p){ return p.fait && p.date; }).sort(function(x, y){ return x.date < y.date ? -1 : 1; });
+      c.pv = {devis:CH.bilan(c).devis.filter(function(d){ return d.st === "gagne"; }).map(function(d){ return d.ref + (d.date ? " du " + d.date.split("-").reverse().join("/") : ""); }).join(", "), debut:F.length ? F[0].date : "", fin:F.length ? F[F.length - 1].date : "", faits:F.map(function(p){ return {nom:p.nom, date:p.date, techs:p.techs.slice()}; }),
+        nom:n, qual:q, d:CH.iso(new Date()), h:new Date().toTimeString().slice(0, 5).replace(":", "h"), sig:g, tech:"", sig2:"", ctrl:ck, reserves:av ? L.map(function(x){ return {id:CH.uid(), t:x, ok:false}; }) : [], delai:"", loin:true};
+      CH.noter(c, "PV de réception signé à distance par " + n + (av ? ", avec " + L.length + (L.length > 1 ? " réserves" : " réserve") : ", sans réserve")); if(!CH.garder(c)){ c.pv = null; return non("La signature n’a pas pu être enregistrée. Appelez-nous."); }
+      $("pv").outerHTML = pv(); $("pv").scrollIntoView({block:"center"}); };
+    if(new URLSearchParams(location.search).get("pv")) $("pv").scrollIntoView();
+  }
   function brancher(){
     if(!$("cg")) return; var s = CH.signe($("cs"), $("ce"));
     $("cg").onclick = function(){ var n = $("cn").value.trim(), g = s(), r = $("cr"); if(!n || !g){ r.textContent = n ? "Il manque votre signature." : "Écrivez votre nom."; r.hidden = false; return; }
@@ -45,9 +69,9 @@ section{background:#fff;border:1px solid #DFE5ED;border-radius:18px;padding:22px
     if(new URLSearchParams(location.search).get("contrat")) $("co").scrollIntoView();
   }
   $("m").innerHTML = "<h1>" + e(c.nom) + "</h1><p class='ad'>" + e([c.client, c.adresse].filter(Boolean).join(", ")) + "</p><div class='et'>" + et.map(function(x, k){ return "<div class='" + (x[1] ? "ok" : k === ici ? "ici" : "") + "'>" + (x[1] ? "✓ " : "") + x[0] + "</div>"; }).join("") + "</div>"
-    + contrat() + "<section>" + (b.fini ? "<p class='big'>Votre chantier est terminé</p><p>Fin des travaux signée le " + CH.dfr(c.pv.d, 1) + ".</p>" : n ? "<h2>Prochain passage</h2><p class='big'>" + j(n.date) + " à " + CH.heure(n.h) + "</p><p>" + e(n.nom) + "</p>" : b.aRep ? "<p class='big'>Les travaux sont faits</p><p>Il nous reste " + (b.aRep > 1 ? b.aRep + " points" : "un point") + " à reprendre" + (c.pv.delai ? " avant le " + CH.dfr(c.pv.delai, 1) : "") + ".</p>" : b.travaux ? "<p class='big'>Les travaux sont finis</p><p>Il reste à signer la fin de chantier avec vous.</p>" : "<p class='big'>Nous préparons votre chantier</p><p>Nous vous donnerons la prochaine date.</p>") + "</section>"
+    + contrat() + pv() + "<section>" + (b.fini ? "<p class='big'>Votre chantier est terminé</p><p>Fin des travaux signée le " + CH.dfr(c.pv.d, 1) + ".</p>" : n ? "<h2>Prochain passage</h2><p class='big'>" + j(n.date) + " à " + CH.heure(n.h) + "</p><p>" + e(n.nom) + "</p>" : b.aRep ? "<p class='big'>Les travaux sont faits</p><p>Il nous reste " + (b.aRep > 1 ? b.aRep + " points" : "un point") + " à reprendre" + (c.pv.delai ? " avant le " + CH.dfr(c.pv.delai, 1) : "") + ".</p>" : b.travaux ? "<p class='big'>Les travaux sont finis</p><p>Il reste à signer la fin de chantier avec vous.</p>" : "<p class='big'>Nous préparons votre chantier</p><p>Nous vous donnerons la prochaine date.</p>") + "</section>"
     + (c.passages.length ? "<section><h2>Les passages</h2>" + c.passages.map(function(p){ return "<div class='l'><span>" + e(p.nom) + (p.date ? "<small>" + j(p.date) + "</small>" : "") + "</span><span class='" + (p.fait ? "ok2" : "") + "'>" + (p.fait ? "✓ Fait" : p.date ? "Prévu" : "Date à venir") + "</span></div>"; }).join("") + "</section>" : "")
     + (P ? "<section><h2>Photos</h2>" + P + "</section>" : "");
-  brancher();
+  brancher(); brancherPv();
 })();
 </script></body></html>
