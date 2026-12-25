@@ -567,6 +567,11 @@ ul{list-style:none}
 .synthc{display:inline-block;min-width:52px;text-align:center;border-radius:8px;padding:4px 7px;font-weight:800;font-size:.7rem}
 .sv0{background:#E8F6EE;color:#1B8A46}.sv1{background:#FEF6E7;color:#A16207}.sv2{background:#FDEBD7;color:#C2410C}.sv3{background:#FBE5E3;color:#C0362C}
 .svn{color:#C3C7D0;font-weight:600}
+.synnum{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:8px;background:#EEF2F8;color:#1E3350;font-size:.74rem;margin-right:10px}
+.synleg{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:12px 16px 14px;font-size:.74rem;color:var(--muted);font-weight:600}
+.synleg span{display:inline-flex;align-items:center;gap:7px}
+.synleg i.synthc{min-width:16px;width:16px;height:16px;padding:0;border-radius:5px;font-style:normal;line-height:16px}
+.synleg em{font-style:normal;flex-basis:100%;color:#9AA0AC}
 .qrov{position:fixed;inset:0;background:#fff;z-index:290;display:none;overflow:auto;padding:26px}
 .qrov.open{display:block}
 .qrbar{display:flex;align-items:center;gap:10px;margin-bottom:18px}
@@ -782,7 +787,7 @@ body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}b
         <!-- 27/08 (GO plan réel) : on choisit QUEL plan — la démo reste la vitrine. -->
         <select class="plsel" id="pl-cible" onchange="plPick(this.value)" title="Quel client, quel site ?"></select>
         <button class="btn outline" id="btn-qr" onclick="qrOuvre()" style="display:none" title="Une étiquette par équipement, à imprimer et coller"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M17 20h4v-3"/></svg>Étiquettes QR</button>
-        <button class="btn outline" id="btn-pdf" onclick="plPdf()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Télécharger le dossier PDF</button>
+        <button class="btn outline" id="btn-pdf" onclick="plPdf()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Télécharger le PDF</button>
         <button class="btn primary" id="btn-add" onclick="plAdd()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg><span id="btn-add-l">Ajouter un équipement</span></button>
         <!-- 02/12 (patron : « publie » sur l'avant/après) : 2 boutons + ⋯ — QR, réglages du plan, niveaux, fréquence, accès -->
         <span class="plhm" id="btn-more" style="display:none"><button class="btn outline plhmb" onclick="plHM(event)" title="Étiquettes QR, réglages du plan, niveaux, fréquence, accès">⋯</button><div class="plhmenu" id="plhmenu" hidden onclick="event.stopPropagation()"></div></span>
@@ -912,7 +917,7 @@ body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}b
     <div class="tablecard" id="synthcard" hidden>
       <div class="card-h"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M3 3v18h18M7 14l4-4 3 3 5-6"/></svg><span>Synthèse des passages</span></div>
       <div class="tscroll"><table class="pt synth"><thead id="synthead"></thead><tbody id="synthbody"></tbody></table></div>
-      <div style="padding:10px 16px 13px;font-size:.72rem;color:var(--muted);font-weight:600">Chaque colonne = un passage (les relevés faits à quelques jours d'écart sont regroupés). Vert = rien à signaler, rouge = à traiter ou forte consommation.</div>
+      <div class="synleg"><span><i class="synthc sv0"></i>Rien à signaler</span><span><i class="synthc sv2"></i><u id="synlegc" style="text-decoration:none">À surveiller</u></span><span><i class="synthc sv3"></i>À traiter</span><span><i class="synthc svn">—</i>Pas contrôlé ce jour-là</span><em id="synth1" hidden>Une colonne s'ajoute à chaque passage : tu vois tout de suite ce qui change.</em></div>
     </div>
 
   </div>
@@ -1396,10 +1401,10 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
      choix de l'année, et une ligne « Bilan du passage ». */
   function synthVal(t, ty){
     var q = /^(Conforme|À surveiller|À traiter)/.exec(t); if(q) return {v: q[1] === "Conforme" ? 0 : q[1] === "À traiter" ? 100 : 30, aff: q[1].toLowerCase()};
-    var m = /(?:Consommation|Grignotage) (\d+) ?%/.exec(t); if(m) return {v: +m[1], aff: m[1] + " %"};
-    m = /^(\d+) capture/.exec(t); if(m) return {v: Math.min(100, +m[1] * 10), aff: m[1] + (+m[1] > 1 ? " captures" : " capture")};
+    var m = /(?:Consommation|Grignotage) (\d+) ?%/.exec(t); if(m) return {v: +m[1], aff: m[1] + " % consommé", c: 1};
+    m = /^(\d+) capture/.exec(t); if(m) return {v: Math.min(100, +m[1] * 10), aff: m[1] + (+m[1] > 1 ? " captures" : " capture"), c: 1};
     if(/^RAS/.test(t)) return {v: 0, aff: (CAPT[ty]) ? "0 capture" : "RAS"};
-    if(/Capture constat/.test(t)){ var mc = /Capture constatée — (\d[^—]*?)\s*(?:—|$)/.exec(t); return {v: 60, aff: mc ? mc[1] : "capture"}; }
+    if(/Capture constat/.test(t)){ var mc = /Capture constatée — (\d[^—]*?)\s*(?:—|$)/.exec(t); return {v: 60, aff: mc ? mc[1] : "capture", c: 1}; }
     if(/non accessible/i.test(t)) return {v: -1, aff: "non accessible"};
     if(/REMPLACER/.test(t)) return {v: 100, aff: "à remplacer"};
     if(/^Poste installé/.test(t)) return {v: -2, aff: "posé"};
@@ -1519,9 +1524,9 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     $("synthead").innerHTML = "<tr><th>Équipement</th><th>Emplacement</th>" + vis.map(function(q, k){
       var n = idx0 + tous.indexOf(q) + 1 - idx0, t = tech(q);
       return '<th class="synph' + (k === vis.length - 1 ? " cur" : "") + '"><b>Passage ' + n + '</b><small>' + esc(lab(q)) + (t ? " · " + esc(t) : "") + '</small></th>';
-    }).join("") + (vis.length === 1 ? '<th class="synph syngh"><b>Passage 2</b><small>au prochain passage</small></th>' : "") + "</tr>";
-    var gh = vis.length === 1 ? '<td class="syngh"></td>' : "";
-    var bil = vis.map(function(){ return {ras: 0, al: 0, na: 0, ou: 0}; });
+    }).join("") + "</tr>";
+    var gh = ""; var s1 = $("synth1"); if(s1) s1.hidden = vis.length !== 1; var lc = $("synlegc"); if(lc) lc.textContent = act.some(function(x){ return !x.eq; }) ? "À surveiller (consommation, capture)" : "À surveiller";
+    var bil = vis.map(function(){ return {ras: 0, al: 0, su: 0, na: 0, ou: 0}; });
     /* 02/12 : un poste déjà posé AVANT ce passage mais sans contrôle = OUBLIÉ (orange, compté au bilan) */
     var nePas = function(p, q){ var hs = (p.hist || []).map(function(h){ return dKey(h[0]).getTime(); }); if(!hs.length) return false;
       var t0 = Math.min.apply(null, hs), tq = Math.min.apply(null, q.ds.map(function(d){ return dKey(d).getTime(); }));
@@ -1533,14 +1538,14 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
         if(!h){ if(nePas(p, q)){ bil[k].ou++; return "<td class=\"" + cur + "\"><span class=\"synthc svo\" title=\"posé avant ce passage, rien n'a été noté\">oublié</span></td>"; }
           return "<td class=\"" + cur + "\"><span class=\"synthc svn\">—</span></td>"; }
         var sv = synthVal(String(h[1] || ""), p.type);
-        if(sv.v === 0) bil[k].ras++; else if(sv.v === -1) bil[k].na++; else if(sv.v > 0) bil[k].al++;
-        var cl = sv.v === -1 ? "svx" : sv.v <= 0 ? "sv0" : sv.v < 40 ? "sv1" : sv.v < 70 ? "sv2" : "sv3";
+        var cl = sv.v === -1 ? "svx" : sv.v <= 0 ? "sv0" : sv.v < 40 ? "sv1" : (sv.v < 70 || sv.c) ? "sv2" : "sv3";
+        if(sv.v === 0) bil[k].ras++; else if(sv.v === -1) bil[k].na++; else if(cl === "sv3") bil[k].al++; else if(sv.v > 0) bil[k].su++;
         return "<td class=\"" + cur + "\"><span class=\"synthc " + cl + "\">" + esc(sv.aff) + "</span></td>";
       }).join("");
-      return "<tr onclick=\"plSelNiv('" + esc(p.id) + "'," + (p.niv || 0) + ")\" style=\"cursor:pointer\"><td><b>" + esc(numDe(p)) + "</b></td><td>" + esc(p.zone || "—") + "</td>" + tds + gh + "</tr>";
+      return "<tr onclick=\"plSelNiv('" + esc(p.id) + "'," + (p.niv || 0) + ")\" style=\"cursor:pointer\"><td><b class=\"synnum\">" + esc(numDe(p)) + "</b>" + esc(p.eq ? nomTy(p) : TYPL[p.type || "pa"]) + "</td><td>" + esc(p.zone || "—") + "</td>" + tds + gh + "</tr>";
     }).join("") + '<tr class="synbil"><td colspan="2">Bilan du passage</td>' + bil.map(function(b2, k){
       var t = [];
-      if(b2.ras) t.push(b2.ras + (act.some(function(x){ return !x.eq; }) ? " RAS" : " conforme" + (b2.ras > 1 ? "s" : ""))); if(b2.al) t.push(b2.al + " alerte" + (b2.al > 1 ? "s" : "")); if(b2.na) t.push(b2.na + " non acc."); if(b2.ou) t.push('<span style="color:#B45309">' + b2.ou + " oublié" + (b2.ou > 1 ? "s" : "") + '</span>');
+      if(b2.ras) t.push(b2.ras + (act.some(function(x){ return !x.eq; }) ? " RAS" : " conforme" + (b2.ras > 1 ? "s" : ""))); if(b2.su) t.push('<span style="color:#C2410C">' + b2.su + " à surveiller</span>"); if(b2.al) t.push('<span style="color:#C0362C">' + b2.al + " à traiter</span>"); if(b2.na) t.push(b2.na + " non acc."); if(b2.ou) t.push('<span style="color:#B45309">' + b2.ou + " oublié" + (b2.ou > 1 ? "s" : "") + '</span>');
       return '<td class="' + (k === vis.length - 1 ? "cur" : "") + '">' + (t.join(" · ") || "—") + '</td>';
     }).join("") + gh + '</tr>';
   }
@@ -3588,15 +3593,15 @@ if(window.plPaint){ try{ plPaint(); }catch(e){} }
           var hh = (p.hist || []).find(function(z){ return q.ds.indexOf(z[0]) > -1 && SV(String(z[1] || ""), p.type); });
           if(!hh){ if(nePas2(p, q)){ bl[k].ou++; return '<td class="c"><span class="prsy" style="background:#FFF1DC;color:#B45309">oublié</span></td>'; } return '<td class="c"><span class="prsy" style="color:#bbb">—</span></td>'; }
           var v = SV(String(hh[1] || ""), p.type);
-          if(v.v === 0) bl[k].ras++; else if(v.v === -1) bl[k].na++; else if(v.v > 0) bl[k].al++;
-          var cl = v.v === -1 ? "svx" : v.v <= 0 ? "sv0" : v.v < 40 ? "sv1" : v.v < 70 ? "sv2" : "sv3";
+          var cl = v.v === -1 ? "svx" : v.v <= 0 ? "sv0" : v.v < 40 ? "sv1" : (v.v < 70 || v.c) ? "sv2" : "sv3";
+          if(v.v === 0) bl[k].ras++; else if(v.v === -1) bl[k].na++; else if(cl === "sv3") bl[k].al++; else if(v.v > 0) bl[k].su = (bl[k].su || 0) + 1;
           return '<td class="c"><span class="prsy" style="background:' + CSY[cl][0] + ';color:' + CSY[cl][1] + '">' + prEsc(v.aff) + '</span></td>';
         }).join("") + '</tr>';
       }).join("");
       h += '<tr class="prbilr"><td colspan="2">Bilan du passage</td>' + bl.map(function(b2){
-        var t = []; if(b2.ras) t.push(ras(b2.ras)); if(b2.al) t.push(b2.al + " alerte" + (b2.al > 1 ? "s" : "")); if(b2.na) t.push(b2.na + " non acc."); if(b2.ou) t.push(b2.ou + " oublié" + (b2.ou > 1 ? "s" : ""));
+        var t = []; if(b2.ras) t.push(ras(b2.ras)); if(b2.su) t.push(b2.su + " à surveiller"); if(b2.al) t.push(b2.al + " à traiter"); if(b2.na) t.push(b2.na + " non acc."); if(b2.ou) t.push(b2.ou + " oublié" + (b2.ou > 1 ? "s" : ""));
         return '<td class="c">' + (t.join(" · ") || "—") + '</td>';
-      }).join("") + '</tr></tbody></table><div class="prnote">Chaque colonne est un passage (relevés à quelques jours d\'écart regroupés). Vert = rien à signaler' + (nuis ? ', rouge = forte consommation — la couleur doit redescendre au fil des passages' : ', orange = à surveiller, rouge = à traiter') + '.</div>' + prPied(pl, ++pg, tot) + '</div>';
+      }).join("") + '</tr></tbody></table><div class="prnote">Chaque colonne est un passage (relevés à quelques jours d\'écart regroupés). Vert = rien à signaler, orange = à surveiller' + (nuis ? ' (consommation, capture)' : '') + ', rouge = à traiter.</div>' + prPied(pl, ++pg, tot) + '</div>';
     }
 
     /* ③bis BILAN DE L'ANNÉE + TRAÇABILITÉ BIOCIDES + ANNEXES */
