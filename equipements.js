@@ -85,7 +85,7 @@
   /* ---------- infos notées à la pose ---------- */
   T.infosForm = function(t, vals){
     var V = {}; (vals || []).forEach(function(q){ V[q[0]] = q[1]; });
-    return '<div class="eqinf">' + t.infos.map(function(c){
+    return '<div class="eqinf">' + ((t.hid || {}).infos ? [] : t.infos).map(function(c){
       var v = V[c.n] == null ? "" : V[c.n], a = ' data-eqi="' + esc(c.n) + '"';
       return '<label><span>' + esc(c.n) + '</span>' + (c.t === "choix" || c.t === "ouinon"
         ? '<select' + a + '><option value="">—</option>' + (c.t === "choix" ? c.o.map(function(o){ return o.v; }) : ["Oui", "Non"]).map(function(o){ return '<option' + (o === v ? " selected" : "") + '>' + esc(o) + '</option>'; }).join("") + '</select>'
@@ -102,15 +102,16 @@
   T.form = function(x){
     var t = T.est(x.type); if(!t) return '<div class="eqal">Ce type d’équipement n’existe plus dans Réglages.</div>';
     if(!D || D.pid !== x.id) D = {pid: x.id, t: t, r: {}, note: "", k: "ok", p: {}, c: {}};
-    D.t = t;
-    var K = t.cst && t.cst.on ? t.cst : null, PA = t.past || [], CP = t.cpt || [], aCtl = t.ctrls.some(function(c){ return c.t === "ouinon" || c.t === "choix"; });
+    D.t = t; D.av = x.statut;
+    var HI = t.hid || {}, K = t.cst && t.cst.on ? t.cst : null, PA = HI.past ? [] : t.past || [], CP = HI.cpt ? [] : t.cpt || [], CT = HI.ctrls ? [] : t.ctrls, CAT = Object.keys(window.PRODCAT || {}), aCtl = CT.some(function(c){ return c.t === "ouinon" || c.t === "choix"; });
     var h = '<div class="eqf" onclick="event.stopPropagation()"><div class="eqtop"><b>Contrôle du jour</b>' + (aCtl ? '<a onclick="tfEq.toutOk(this)">✓ Tout est conforme</a>' : "") + '</div>';
     if(K) h += '<div class="eqk3">' + [["ok", "✓", K.ok || "Conforme"], ["su", "⚠️", K.su || "À surveiller"], ["na", "🚫", K.na || "Non accessible"]].map(function(q){ return '<a class="' + (D.k === q[0] ? "on " + q[0] : "") + '" onclick="tfEq.kst(this,\'' + q[0] + '\')"><i>' + q[1] + '</i>' + esc(q[2]) + '</a>'; }).join("") + '</div>';
     if(PA.length) h += '<div class="eqpa">' + PA.map(function(q){ return '<a class="' + (D.p[q.id] ? "on" : "") + (q.w ? " w" : "") + '" onclick="tfEq.pst(this,\'' + q.id + '\')">' + esc(q.n) + '</a>'; }).join("") + '</div>'
       + PA.filter(function(q){ return q.f; }).map(function(q){ var v = D.p[q.id + "_v"] || "", g = D.p[q.id + "_q"] || "", ev = ' onclick="event.stopPropagation()" oninput="tfEq.pv(\'' + q.id;
-        return '<div class="eqpf" data-p="' + q.id + '"' + (D.p[q.id] ? "" : " hidden") + '>' + (q.f === "lot" ? '<label>N° de lot<input value="' + esc(v) + '"' + ev + '_v\',this.value)"></label><label>Quantité<input value="' + esc(g) + '"' + ev + '_q\',this.value)"></label>' : '<label class="l1">' + esc(q.n) + '<input value="' + esc(v) + '" placeholder="Précise…"' + ev + '_v\',this.value)"></label>') + '</div>'; }).join("");
+        return '<div class="eqpf" data-p="' + q.id + '"' + (D.p[q.id] ? "" : " hidden") + '>' + (q.f === "lot" || q.f === "prod" ? '<label>' + (q.f === "lot" ? "N° de lot" : "Produit") + '<input value="' + esc(v) + '"' + (q.f === "prod" ? ' list="eqprods" placeholder="' + (CAT.length ? "Choisis dans le catalogue" : "Nom du produit") + '"' : "") + ev + '_v\',this.value)"></label><label>Quantité<input value="' + esc(g) + '"' + ev + '_q\',this.value)"></label>' : '<label class="l1">' + esc(q.n) + '<input value="' + esc(v) + '" placeholder="Précise…"' + ev + '_v\',this.value)"></label>') + '</div>'; }).join("");
+    if(PA.some(function(q){ return q.f === "prod"; })) h += '<datalist id="eqprods">' + CAT.map(function(n){ return '<option value="' + esc(n) + '">'; }).join("") + '</datalist>';
     if(CP.length) h += '<div class="eqcp">' + CP.map(function(q){ return '<label><input type="number" step="any" inputmode="decimal" value="' + esc(D.c[q.id] == null ? "" : D.c[q.id]) + '" placeholder="—" onclick="event.stopPropagation()" oninput="tfEq.cv(\'' + q.id + '\',this.value)"><span>' + esc(q.n) + (q.u ? " (" + esc(q.u) + ")" : "") + '</span></label>'; }).join("") + '</div>';
-    h += t.ctrls.map(function(c){
+    h += CT.map(function(c){
       var v = D.r[c.id], seg = function(L){ return '<span class="eqseg' + (c.t === "choix" ? " l" : "") + '" data-c="' + c.id + '">' + L.map(function(o, i){ return '<b class="' + (v === o.v ? "on " + o.s : "") + '" onclick="tfEq.rep(this,' + i + ')">' + esc(o.v) + '</b>'; }).join("") + '</span>'; };
       var lab = '<span class="eqn">' + esc(c.n) + '</span>';
       if(c.t === "ouinon") return '<div class="eqr">' + lab + seg(reps(c, t)) + '</div>';
@@ -157,21 +158,23 @@
     return "ok";
   }
   function bilan(){
-    var o = {st: "ok", bad: [], man: [], r: [], mes: []}, t = D.t, pire = function(s){ if(s === "alerte" || (s === "conso" && o.st === "ok")) o.st = s; };
+    var o = {st: "ok", bad: [], man: [], r: [], mes: [], bi: []}, t = D.t, HI = t.hid || {}, pire = function(s){ if(s === "alerte" || (s === "conso" && o.st === "ok")) o.st = s; };
     if(t.cst && t.cst.on && D.k === "su"){ var sk = t.cst.r ? "alerte" : "conso", nk = t.cst.su || "À surveiller"; o.r.push(["Constat", nk, sk]); o.bad.push(nk); pire(sk); }
-    (t.past || []).forEach(function(q){ if(!D.p[q.id]) return; var v = String(D.p[q.id + "_v"] || "").trim(), g = String(D.p[q.id + "_q"] || "").trim(), a = q.f === "lot" ? [v ? "lot " + v : "", g ? "quantité " + g : ""].filter(Boolean).join(", ") : v;
-      o.r.push([q.n, a || "oui", q.w ? "alerte" : "ok"]); if(q.w){ o.bad.push(q.n + (a ? " : " + a : "")); pire("alerte"); } else if(!q.int) o.mes.push(q.n.toLowerCase() + (a ? " (" + a + ")" : "")); });
-    (t.cpt || []).forEach(function(q){ var v = D.c[q.id]; if(v == null || v === "") return; var sc = q.max !== "" && q.max != null && +v > +q.max ? "conso" : "ok", a = v + (q.u ? " " + q.u : "");
-      o.r.push([q.n, a, sc]); if(sc !== "ok"){ o.bad.push(q.n + " : " + a); pire(sc); } else if(!q.int) o.mes.push(q.n + " : " + a); });
-    t.ctrls.forEach(function(c){
+    (HI.past ? [] : t.past || []).forEach(function(q){ if(!D.p[q.id]) return; var v = String(D.p[q.id + "_v"] || "").trim(), g = String(D.p[q.id + "_q"] || "").trim(), a = q.f === "lot" ? [v ? "lot " + v : "", g ? "quantité " + g : ""].filter(Boolean).join(", ") : q.f === "prod" ? [v + (v && ((window.PRODCAT || {})[v] || {}).tox ? " (toxique)" : ""), g ? "quantité " + g : ""].filter(Boolean).join(", ") : v;
+      o.r.push([q.n, a || "oui", q.w ? "alerte" : "ok", q.int ? 1 : 0]); if(q.w){ o.bad.push(q.n + (a ? " : " + a : "")); if(q.int) o.bi.push(o.bad[o.bad.length - 1]); pire("alerte"); } else if(!q.int) o.mes.push(q.n.toLowerCase() + (a ? " (" + a + ")" : "")); });
+    (HI.cpt ? [] : t.cpt || []).forEach(function(q){ var v = D.c[q.id]; if(v == null || v === "") return; var sc = q.max !== "" && q.max != null && +v > +q.max ? "conso" : "ok", a = v + (q.u ? " " + q.u : "");
+      o.r.push([q.n, a, sc, q.int ? 1 : 0]); if(sc !== "ok"){ o.bad.push(q.n + " : " + a); if(q.int) o.bi.push(o.bad[o.bad.length - 1]); pire(sc); } else if(!q.int) o.mes.push(q.n + " : " + a); });
+    (HI.ctrls ? [] : t.ctrls).forEach(function(c){
       var v = D.r[c.id], s = etatDe(c, v, t);
       if(!s){ if(c.ob == null ? (c.t === "ouinon" || c.t === "choix") : c.ob) o.man.push(c.n); return; }
       var a = c.t === "photo" ? "ajoutée" : T.val(String(v)) + (c.t === "pct" ? " %" : c.u ? " " + c.u : "");
-      o.r.push([c.n, a, s]);
-      if(s !== "ok"){ o.bad.push(c.n + " : " + a); if(s === "alerte" || o.st === "ok") o.st = s; }
+      o.r.push([c.n, a, s, c.int ? 1 : 0]);
+      if(s !== "ok"){ o.bad.push(c.n + " : " + a); if(c.int) o.bi.push(o.bad[o.bad.length - 1]); if(s === "alerte" || o.st === "ok") o.st = s; }
       else if((c.t === "nombre" || c.t === "pct") && !c.int) o.mes.push(c.n + " : " + a);
     });
-    o.txt = LIB[o.st] + (o.bad.length || o.mes.length ? " — " + o.bad.concat(o.mes).join(", ") : "") + (D.note.trim() ? " — note : " + D.note.trim() : "");
+    if(t.auto && o.st === "conso" && D.av === "conso"){ o.st = "alerte"; o.bad.push("2 passages de suite à surveiller"); }
+    var bc = o.bad.filter(function(b){ return o.bi.indexOf(b) < 0; });
+    o.txt = LIB[o.st] + (bc.length || o.mes.length ? " — " + bc.concat(o.mes).join(", ") : "") + (D.note.trim() ? " — note : " + D.note.trim() : "");
     return o;
   }
   T.peint = function(){
@@ -188,7 +191,7 @@
   T.cv = function(id, v){ D.c[id] = v; T.peint(); };
   T.tape = function(el, id){ D.r[id] = el.value; T.peint(); };
   T.note = function(v){ D.note = v; };
-  T.toutOk = function(el){ D.t.ctrls.forEach(function(c){ if(c.t !== "ouinon" && c.t !== "choix") return; var i = reps(c, D.t).map(function(o){ return o.s; }).indexOf("ok"); if(i < 0) return; var s = el.closest(".eqf").querySelector('[data-c="' + c.id + '"]'); T.rep(s.children[i], i); }); };
+  T.toutOk = function(el){ ((D.t.hid || {}).ctrls ? [] : D.t.ctrls).forEach(function(c){ if(c.t !== "ouinon" && c.t !== "choix") return; var i = reps(c, D.t).map(function(o){ return o.s; }).indexOf("ok"); if(i < 0) return; var s = el.closest(".eqf").querySelector('[data-c="' + c.id + '"]'); T.rep(s.children[i], i); }); };
   T.photoOk = function(){ if(!D || !T.phc) return; D.r[T.phc] = "ajoutée"; T.phc = ""; document.querySelectorAll(".eqph").forEach(function(a){ if(a.getAttribute("onclick").indexOf("'c") > -1 && D.t.ctrls.some(function(c){ return D.r[c.id] && a.getAttribute("onclick").indexOf("'" + c.id + "'") > -1; })){ a.className = "eqph on"; a.textContent = "✓ Photo ajoutée"; } }); };
   T.valide = function(el){
     var b = bilan(), f = el.closest(".eqf");
@@ -238,18 +241,20 @@
   T.bAdd = function(L){ var n = 0; W[L].forEach(function(c){ n = Math.max(n, +String(c.id).slice(1) + 1); }); W[L].push(L === "past" ? {id: "p" + n, n: "", f: "", w: 0} : {id: "k" + n, n: "", u: "", max: ""}); dessine(); var e = pan.querySelectorAll('[data-b="' + L + '"] .eqnm'); e[e.length - 1].focus(); };
   T.bSet = function(L, i, k, v, r){ W[L][i][k] = v; if(r) dessine(); };
   T.cSet = function(k, v, r){ W.cst[k] = v; if(r) dessine(); };
+  T.hSet = function(k){ W.hid = W.hid || {}; if(W.hid[k]) delete W.hid[k]; else W.hid[k] = 1; dessine(); };
+  var tit = function(k, lib, pet){ var on = k === "cst" ? W.cst.on : !(W.hid || {})[k]; return '<label class="eqlb f"><span>' + lib + (pet ? ' <small>' + pet + '</small>' : "") + '</span>' + sw(on, k === "cst" ? "tfEq.cSet('on'," + (on ? 0 : 1) + ",1)" : "tfEq.hSet('" + k + "')", on ? "Affiché" : "Masqué") + '</label>'; };
   var sw = function(on, js, lib){ return '<span class="eqsw' + (on ? " on" : "") + '" onclick="' + js + '"><i></i>' + lib + '</span>'; };
   function blocs(){
     W.cst = W.cst || {on: 0, ok: "Conforme", su: "À surveiller", na: "Non accessible"}; W.past = W.past || []; W.cpt = W.cpt || [];
     var K = W.cst, x = function(L, i){ return '<button type="button" class="eqd" onclick="tfEq.sup(\'' + L + '\',' + i + ')" aria-label="Retirer">✕</button>'; };
-    return '<div class="eqc"><label class="eqlb">Le constat</label>' + sw(K.on, "tfEq.cSet('on'," + (K.on ? 0 : 1) + ",1)", "3 gros boutons en haut de la fiche")
+    return '<div class="eqc' + (K.on ? "" : " hid") + '">' + tit("cst", "Le constat", "3 gros boutons en haut de la fiche")
         + (K.on ? '<div class="eqk3 ed"><input value="' + esc(K.ok) + '" oninput="tfEq.cSet(\'ok\',this.value)"><input value="' + esc(K.su) + '" oninput="tfEq.cSet(\'su\',this.value)"><input value="' + esc(K.na) + '" oninput="tfEq.cSet(\'na\',this.value)"></div>'
           + sw(K.r, "tfEq.cSet('r'," + (K.r ? 0 : 1) + ",1)", "Le bouton du milieu passe l’équipement en rouge" + (K.r ? "" : " (sinon en orange)")) : "") + '</div>'
-      + '<div class="eqc" data-b="past"><label class="eqlb">Les pastilles <small>ce qui a été fait ou vu</small></label>' + W.past.map(function(q, i){
-          return '<div class="eql"><div><input class="eqnm" value="' + esc(q.n) + '" placeholder="Ex. : Recharge faite" oninput="tfEq.bSet(\'past\',' + i + ',\'n\',this.value)"><select onchange="tfEq.bSet(\'past\',' + i + ',\'f\',this.value)">' + [["", "Rien à préciser"], ["texte", "Ouvre un texte"], ["lot", "Ouvre lot + quantité"]].map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === (q.f || "") ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>' + x("past", i) + '</div>'
+      + '<div class="eqc' + (W.hid && W.hid.past ? " hid" : "") + '" data-b="past">' + tit("past", "Les pastilles", "ce qui a été fait ou vu") + W.past.map(function(q, i){
+          return '<div class="eql"><div><input class="eqnm" value="' + esc(q.n) + '" placeholder="Ex. : Recharge faite" oninput="tfEq.bSet(\'past\',' + i + ',\'n\',this.value)"><select onchange="tfEq.bSet(\'past\',' + i + ',\'f\',this.value)">' + [["", "Rien à préciser"], ["texte", "Ouvre un texte"], ["lot", "Ouvre lot + quantité"], ["prod", "Ouvre produit + quantité"]].map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === (q.f || "") ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>' + x("past", i) + '</div>'
             + '<div class="eqopt">' + sw(q.w, "tfEq.bSet('past'," + i + ",'w'," + (q.w ? 0 : 1) + ",1)", "Passe l’équipement en rouge") + sw(!q.int, "tfEq.bSet('past'," + i + ",'int'," + (q.int ? 0 : 1) + ",1)", "Visible par le client") + '</div></div>'; }).join("")
         + '<a class="eqadd" onclick="tfEq.bAdd(\'past\')">+ Ajouter une pastille</a></div>'
-      + '<div class="eqc" data-b="cpt"><label class="eqlb">Les compteurs <small>des nombres à relever</small></label>' + W.cpt.map(function(q, i){
+      + '<div class="eqc' + (W.hid && W.hid.cpt ? " hid" : "") + '" data-b="cpt">' + tit("cpt", "Les compteurs", "des nombres à relever") + W.cpt.map(function(q, i){
           return '<div class="eql"><div><input class="eqnm" value="' + esc(q.n) + '" placeholder="Ex. : Pression" oninput="tfEq.bSet(\'cpt\',' + i + ',\'n\',this.value)"><input class="eqmi" value="' + esc(q.u) + '" placeholder="unité" oninput="tfEq.bSet(\'cpt\',' + i + ',\'u\',this.value)"><input class="eqmi" type="number" step="any" value="' + esc(q.max) + '" placeholder="alerte au-dessus de" title="Au-dessus de ce nombre, l’équipement passe « À surveiller »" oninput="tfEq.bSet(\'cpt\',' + i + ',\'max\',this.value)">' + x("cpt", i) + '</div>'
             + '<div class="eqopt">' + sw(!q.int, "tfEq.bSet('cpt'," + i + ",'int'," + (q.int ? 0 : 1) + ",1)", "Visible par le client") + '</div></div>'; }).join("")
         + '<a class="eqadd" onclick="tfEq.bAdd(\'cpt\')">+ Ajouter un compteur</a></div>';
@@ -267,10 +272,11 @@
         + '<details class="eqc eqmet"' + (OUV || +W.prix || +W.pose ? " open" : "") + ' ontoggle="tfEq.ouv(this.open)"><summary><b>Prix</b><small>facultatif</small></summary>'
         + '<div class="eqpe"><label>Prix du remplacement (HT)<span><input type="number" min="0" step="any" value="' + esc(W.prix) + '" oninput="tfEq.w(\'prix\',this.value)"> €</span></label><label>Pose et mise en service (HT)<span><input type="number" min="0" step="any" value="' + esc(W.pose) + '" oninput="tfEq.w(\'pose\',this.value)"> €</span></label></div>'
         + '<p class="eqp">Le prix remplit le devis tout seul quand l’équipement est à remplacer.</p></details>'
-        : '<div class="eqc"><label class="eqlb">Infos notées une fois, à la pose</label>' + W.infos.map(function(c, i){ return ligne("infos", c, i); }).join("") + '<a class="eqadd" onclick="tfEq.add(\'infos\')">+ Ajouter une info</a></div>'
+        : '<div class="eqc' + (W.hid && W.hid.infos ? " hid" : "") + '">' + tit("infos", "Infos notées une fois, à la pose") + W.infos.map(function(c, i){ return ligne("infos", c, i); }).join("") + '<a class="eqadd" onclick="tfEq.add(\'infos\')">+ Ajouter une info</a></div>'
         + blocs()
-        + '<div class="eqc"><label class="eqlb">Tes contrôles <small>autant que tu veux</small></label>' + W.ctrls.map(function(c, i){ return ligne("ctrls", c, i); }).join("") + '<a class="eqadd" onclick="tfEq.add(\'ctrls\')">+ Ajouter un contrôle</a>'
-        + '<p class="eqp">Écris chaque contrôle pour que « Oui » veuille dire que tout va bien.</p><div class="eqt" onclick="tfEq.w(\'rouge\',' + !W.rouge + ',1)"><span>Un « Non » passe l’équipement en rouge sur le plan<small>' + (W.rouge ? "" : "Désactivé : il passe en orange, « À surveiller ».") + '</small></span><i class="' + (W.rouge ? "on" : "") + '"></i></div></div>')
+        + '<div class="eqc' + (W.hid && W.hid.ctrls ? " hid" : "") + '">' + tit("ctrls", "Tes contrôles", "autant que tu veux") + W.ctrls.map(function(c, i){ return ligne("ctrls", c, i); }).join("") + '<a class="eqadd" onclick="tfEq.add(\'ctrls\')">+ Ajouter un contrôle</a>'
+        + '<p class="eqp">Écris chaque contrôle pour que « Oui » veuille dire que tout va bien.</p><div class="eqt" onclick="tfEq.w(\'rouge\',' + !W.rouge + ',1)"><span>Un « Non » passe l’équipement en rouge sur le plan<small>' + (W.rouge ? "" : "Désactivé : il passe en orange, « À surveiller ».") + '</small></span><i class="' + (W.rouge ? "on" : "") + '"></i></div>'
+        + '<div class="eqt" onclick="tfEq.w(\'auto\',' + !W.auto + ',1)"><span>« À surveiller » 2 passages de suite : passe tout seul en « À traiter »<small>' + (W.auto ? "Le bureau le voit dans la bande À traiter." : "") + '</small></span><i class="' + (W.auto ? "on" : "") + '"></i></div></div>')
       + (W.base ? "" : '<details class="eqc eqmet"' + (OUV || +W.prix || +W.pose || +W.tous || +W.ans ? " open" : "") + ' ontoggle="tfEq.ouv(this.open)"><summary><b>Prix et échéances</b><small>facultatif</small></summary>'
         + '<div class="eqpe"><label>Prix du remplacement (HT)<span><input type="number" min="0" step="any" value="' + esc(W.prix) + '" oninput="tfEq.w(\'prix\',this.value)"> €</span></label><label>Pose et mise en service (HT)<span><input type="number" min="0" step="any" value="' + esc(W.pose) + '" oninput="tfEq.w(\'pose\',this.value)"> €</span></label>'
         + '<label>À contrôler tous les<select onchange="tfEq.w(\'tous\',this.value)">' + [["", "Comme le site"], [1, "Mois"], [3, "3 mois"], [6, "6 mois"], [12, "12 mois"], [24, "2 ans"]].map(function(o){ return '<option value="' + o[0] + '"' + (String(W.tous || "") === String(o[0]) ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></label>'
@@ -476,7 +482,7 @@
     + ".eqpa{display:flex;flex-wrap:wrap;gap:6px}.eqpa a{border:1.5px dashed #C9CDD6;border-radius:999px;padding:6px 12px;font:700 .76rem Inter,sans-serif;color:#3A404B;cursor:pointer}.eqpa a:before{content:\"+ \"}.eqpa a.on{border-style:solid;border-color:#1E3350;background:#EEF1F6;color:#1E3350}.eqpa a.on:before{content:\"✓ \"}.eqpa a.w{border-color:#F3B4AE;color:#B3261E}.eqpa a.w.on{border-color:#DC2626;background:#FBE5E3}"
     + ".eqpf{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:1.5px solid #1E3350;background:#F7F9FC;border-radius:12px;padding:9px 11px}.eqpf[hidden]{display:none}.eqpf label{font:700 .68rem Inter,sans-serif;color:#6B7280;display:block}.eqpf label.l1{grid-column:1/3}.eqpf input{display:block;width:100%;margin-top:4px;border:1.5px solid #E5E8EE;border-radius:9px;padding:7px 9px;font:600 .82rem Inter,sans-serif;background:#fff}"
     + ".eqcp{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.eqcp label{border:1.5px solid #E5E8EE;border-radius:12px;padding:7px 6px;text-align:center;background:#fff}.eqcp input{width:100%;border:0;outline:0;text-align:center;font:800 1.05rem Inter,sans-serif;color:#16181D;background:transparent}.eqcp span{display:block;font:700 .66rem Inter,sans-serif;color:#6B7280}"
-    + ".eqsw{display:inline-flex;align-items:center;gap:8px;font:600 .76rem Inter,sans-serif;color:#3A404B;cursor:pointer;user-select:none}.eqsw i{flex:none;width:30px;height:17px;border-radius:9px;background:#CDD2DB;position:relative;transition:.15s}.eqsw i:after{content:\"\";position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:.15s}.eqsw.on i{background:#16A34A}.eqsw.on i:after{left:15px}.eqopt{display:flex;flex-wrap:wrap;gap:6px 18px;padding:7px 0 2px 2px}.eqlb small{font-weight:600;color:#9AA0AC;margin-left:6px}.eqmi{width:92px;flex:none;border:1.5px solid #E5E8EE;border-radius:10px;padding:9px 8px;font:600 .8rem Inter,sans-serif}.eqmi[type=number]{width:150px}"
+    + ".eqlb.f{display:flex;align-items:center;justify-content:space-between;gap:10px}.eqlb.f .eqsw{font-weight:600;color:#6B7280}.eqc.hid>*:not(.eqlb){display:none}.eqc.hid{background:#F6F7F9}.eqc.hid .eqlb{margin:0;color:#9AA0AC}.eqsw{display:inline-flex;align-items:center;gap:8px;font:600 .76rem Inter,sans-serif;color:#3A404B;cursor:pointer;user-select:none}.eqsw i{flex:none;width:30px;height:17px;border-radius:9px;background:#CDD2DB;position:relative;transition:.15s}.eqsw i:after{content:\"\";position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:.15s}.eqsw.on i{background:#16A34A}.eqsw.on i:after{left:15px}.eqopt{display:flex;flex-wrap:wrap;gap:6px 18px;padding:7px 0 2px 2px}.eqlb small{font-weight:600;color:#9AA0AC;margin-left:6px}.eqmi{width:92px;flex:none;border:1.5px solid #E5E8EE;border-radius:10px;padding:9px 8px;font:600 .8rem Inter,sans-serif}.eqmi[type=number]{width:150px}"
     + ".eqpu{display:flex;align-items:center;gap:12px;padding:7px 0;border-top:1px solid #F0F1F4}.eqpu:first-of-type{border-top:0}.eqpu i{flex:none;width:36px;height:20px;border-radius:11px;background:#CDD2DB;position:relative;cursor:pointer;transition:.15s}.eqpu i:after{content:\"\";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}.eqpu i.on{background:#16A34A}.eqpu i.on:after{left:18px}.eqpu input{flex:1;min-width:0;border:1.5px solid #E5E8EE;border-radius:10px;padding:9px 12px;font:600 .86rem Inter,sans-serif;color:#16181D;background:#fff}.eqpu input::placeholder{color:#16181D;opacity:1}.eqpu.off input{background:#F6F7F9;text-decoration:line-through}.eqpu.off input::placeholder{color:#9AA0AC}.eqplus .eqseg b.on.ok{background:#1E3350;color:#fff;border-color:#1E3350}.eqseg b.on{color:#fff}.eqseg b.ok{background:#1B8A46}.eqseg b.conso{background:#B86E00}.eqseg b.alerte{background:#DC2626}"
     + ".eqin{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:600;color:#6B7280}.eqin input{width:104px;text-align:right}.eqin input[type=text],.eqin input[type=date]{width:140px;text-align:left}.eqf input,.eqinf input,.eqinf select,.eqpan input,.eqpan select{border:1px solid #DFE3EA;border-radius:9px;padding:9px 10px;font:600 .82rem Inter,system-ui,sans-serif;color:#171A20;background:#fff;min-width:0;box-sizing:border-box}.eqf .eqnote{width:100%}.eqf input:focus,.eqinf input:focus,.eqpan input:focus,.eqpan select:focus{outline:2px solid #FFB693;border-color:#FF5A1F}.eqph{font-size:.78rem;font-weight:700;color:#1E3350;border:1px solid #DFE3EA;border-radius:9px;padding:8px 12px;cursor:pointer}.eqph.on{color:#1B8A46;border-color:#BFE5CD}"
     + ".eqal{font-size:.77rem;font-weight:600;line-height:1.45;border-radius:10px;padding:9px 12px}.eqal:empty{display:none}.eqal.alerte{background:#FDF0F0;color:#B42323}.eqal.conso{background:#FFF7E6;color:#8A5300}.eqgo{border:0;border-radius:11px;background:#FF5A1F;color:#fff;font:700 .86rem Inter,system-ui,sans-serif;padding:13px;cursor:pointer;width:100%}.eqbas{display:flex;justify-content:space-between;padding:4px 2px}.eqbas a{color:#5B6373}"
