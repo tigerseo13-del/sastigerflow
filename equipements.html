@@ -4,7 +4,7 @@
 <link rel="preload" as="image" href="logo-tigre.png">
 <meta charset="UTF-8">
 <script src="exemple-client.js"></script>
-<script src="equipements.js?v=9"></script>
+<script src="equipements.js?v=10"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="light only">
 <title>TigerFlow — Équipements</title>
@@ -481,6 +481,7 @@ body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}b
       <select class="fsel" id="f-etat" onchange="render()"><option value="">Tous les états</option><option value="alerte">À traiter</option><option value="retard">Contrôle en retard</option><option value="rem">À remplacer bientôt</option><option value="conso">À surveiller</option><option value="ok">Conformes</option></select>
       <select class="fsel" id="f-type" onchange="render()"></select>
       <select class="fsel" id="f-cli" onchange="render()"></select>
+      <button type="button" class="fsel" onclick="exporter()" title="La liste affichée, en fichier Excel (.csv)" style="cursor:pointer;font-weight:700">Exporter</button>
     </div>
 
     <div class="tablecard">
@@ -505,7 +506,7 @@ body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}b
   var NT = {}; tfEq.tous().forEach(function(t){ NT[t.id] = t; });
   Object.keys(P).forEach(function(k){ var i = k.indexOf("|"); ((P[k] || {}).postes || []).forEach(function(x){
     if(x.retire) return; var t = x.eq || NT[x.type || "pa"] || {nom: "Équipement", ic: "🔧"}, a = tfEq.afaire(x, P[k].freq);
-    L.push({k: k, id: x.id, cli: k.slice(0, i), site: k.slice(i + 1), zone: x.zone || "", nom: t.nom, ic: t.ic, n: x.nom || x.id.split("-")[1], st: C[x.statut] ? x.statut : "ok", a: a, dv: a.devis ? tfEq.devisDe(x) : "", e: a.ech, inf: tfEq.infosTxt(x),
+    L.push({k: k, id: x.id, cli: k.slice(0, i), site: k.slice(i + 1), zone: x.zone || "", nom: t.nom, ic: t.ic, n: x.nom || x.id.split("-")[1], st: C[x.statut] ? x.statut : "ok", a: a, dv: a.devis ? tfEq.devisDe(x) : "", e: a.ech, inf: [tfEq.infosTxt(x), a.ech.sousgar ? "sous garantie jusqu’au " + tfEq.jj(a.ech.gar) : ""].filter(Boolean).join(" · "),
       o: x.statut === "alerte" ? 0 : a.ech.passe ? 1 : a.ech.tard ? 2 : a.ech.du ? 3 : x.statut === "conso" ? 4 : 5}); }); });
   L.sort(function(a, b){ return a.o - b.o || (a.e.ctl || 0) - (b.e.ctl || 0) || a.cli.localeCompare(b.cli, "fr"); });
   var liste = function(id, tous, c){ var v = {}; L.forEach(function(q){ v[q[c]] = 1; }); $(id).innerHTML = '<option value="">' + tous + '</option>' + Object.keys(v).sort(function(a, b){ return a.localeCompare(b, "fr"); }).map(function(z){ return '<option>' + esc(z) + '</option>'; }).join(""); return Object.keys(v).length; };
@@ -513,13 +514,18 @@ body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}b
   $("k-tot").textContent = L.length; $("k-cli").textContent = nc ? "chez " + nc + " client" + (nc > 1 ? "s" : "") : "";
   ["ok", "conso", "alerte"].forEach(function(s){ $("k-" + s).textContent = L.filter(function(q){ return q.st === s; }).length; });
   window.etat = function(s){ $("f-etat").value = $("f-etat").value === s ? "" : s; render(); };
+  /* 25/12 : la liste affichée en .csv (Excel français : point-virgule, accents gardés) */
+  window.exporter = function(){ var c = function(v){ return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; };
+    var rows = [["Équipement", "N°", "Client", "Site", "Emplacement", "État", "À faire", "Prochain contrôle", "Garantie", "Infos"]].concat((window.RCUR || L).map(function(x){ return [x.nom, x.n, x.cli, x.site, x.zone, tfEq.LIB[x.st], x.a.txt, x.e.ctl ? tfEq.jj(x.e.ctl) : "", x.e.gar ? tfEq.jj(x.e.gar) : "", x.inf]; }));
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + rows.map(function(r){ return r.map(c).join(";"); }).join("\r\n")], {type: "text/csv;charset=utf-8"})); a.download = "equipements.csv"; document.body.appendChild(a); a.click(); a.remove(); };
   window.vide = function(){ $("q").value = ""; ["f-etat", "f-type", "f-cli"].forEach(function(i){ $(i).value = ""; }); render(); };
   window.render = function(){
     var q = $("q").value.toLowerCase().trim(), e = $("f-etat").value, t = $("f-type").value, c = $("f-cli").value;
     var R = L.filter(function(x){ return (!e || x.st === e || (e === "retard" && x.e.tard) || (e === "rem" && x.e.du)) && (!t || x.nom === t) && (!c || x.cli === c) && (!q || (x.nom + " " + x.n + " " + x.cli + " " + x.site + " " + x.zone + " " + x.inf).toLowerCase().indexOf(q) > -1); });
+    window.RCUR = R;
     var url = function(x){ return "plan-appatage.html?plan=" + encodeURIComponent(x.k) + "&poste=" + encodeURIComponent(x.id); };
     var st = function(x){ return '<span class="st ' + C[x.st] + '">' + tfEq.LIB[x.st] + '</span>'; };
-    var ctl = function(x){ return !x.e.ctl ? "—" : x.e.tard ? '<b style="color:#C63B33">En retard</b>' : tfEq.jj(x.e.ctl); };
+    var ctl = function(x){ return (!x.e.ctl ? "—" : x.e.tard ? '<b style="color:#C63B33">En retard</b>' : tfEq.jj(x.e.ctl)) + (x.e.rap ? '<small style="display:block;font-weight:600;color:#6B7280">rappel client ' + (x.e.rapfait ? "envoyé" : "le " + tfEq.jj(x.e.rap)) + '</small>' : ""); };
     var af = function(x){ return x.a.txt && x.a.txt !== "À contrôler" ? esc(x.a.txt) + (x.dv ? " · devis créé" : "") : ""; };
     var rien = L.length ? 'Aucun équipement ne correspond.<div class="emptyacts"><button type="button" class="ebtn" onclick="vide()">Effacer les filtres</button></div>' : 'Aucun équipement posé pour l’instant.<div class="emptyacts"><a class="ebtn primary" href="plan-appatage.html">Ouvrir un plan</a><a class="ebtn" href="plan-appatage.html?exemple=incendie">Voir un exemple</a></div>';
     $("tbody").innerHTML = R.length ? R.map(function(x){ return '<tr onclick="location.href=\'' + url(x).replace(/'/g, "%27") + '\'"><td><span class="eqty"><i>' + x.ic + '</i><span><b>' + esc(x.nom) + ' n° ' + esc(x.n) + '</b><small>' + esc(x.inf) + '</small></span></span></td><td class="cl"><b>' + esc(x.cli) + '</b><small>' + esc([x.site, x.zone].filter(Boolean).join(" · ")) + '</small></td><td>' + st(x) + '</td><td class="af">' + af(x) + '</td><td class="dte">' + ctl(x) + '</td><td style="text-align:right"><a class="ouv" href="' + url(x) + '">Ouvrir ›</a></td></tr>'; }).join("") : '<tr><td colspan="6" class="empty-row">' + rien + '</td></tr>';

@@ -4,7 +4,7 @@
 <link rel="preload" as="image" href="logo-tigre.png">
 <meta charset="UTF-8">
 <script src="exemple-client.js"></script>
-<script src="equipements.js?v=9"></script>
+<script src="equipements.js?v=10"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="light only">
 <title>TigerFlow — Plan du site</title>
@@ -1618,7 +1618,9 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     relDirect(t, function(z){ z.conso = 0; if(z.statut !== "div") z.statut = "ok"; });
   };
   window.plNonAccDirect = function(){ relDirect("Poste non accessible ce jour", null); };
-  function eqEch(x){ var e = tfEq.ech(x, (cur() || {}).freq); return e.rem ? '<div class="d-row"><span class="k">À remplacer</span><span class="v"' + (e.du ? ' style="color:' + (e.passe ? '#C0362C' : '#A16207') + '"' : '') + '>' + e.quand + '</span></div>' : ""; }
+  function eqEch(x){ var e = tfEq.ech(x, (cur() || {}).freq); return (e.rem ? '<div class="d-row"><span class="k">À remplacer</span><span class="v"' + (e.du ? ' style="color:' + (e.passe ? '#C0362C' : '#A16207') + '"' : '') + '>' + e.quand + '</span></div>' : "")
+    + (e.gar ? '<div class="d-row"><span class="k">Garantie</span><span class="v"' + (e.sousgar ? ' style="color:#128A46"' : '') + '>' + (e.sousgar ? "jusqu’au " : "finie le ") + tfEq.jj(e.gar) + '</span></div>' : "")
+    + (e.rap ? '<div class="d-row"><span class="k">Rappel client</span><span class="v">e-mail ' + (e.rapfait ? "envoyé le " : "le ") + tfEq.jj(e.rap) + '</span></div>' : ""); }
   function eqInfos(x){ return (x.infos || []).map(function(q){ return '<div class="d-row"><span class="k">' + esc(q[0]) + '</span><span class="v">' + esc(tfEq.val(q[1])) + '</span></div>'; }).join("") + (x.retire ? "" : eqEch(x)); }
   function fiche(x){
     var consoRow = x.type === "mec" ? ""
@@ -1874,8 +1876,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
   window.plPasse = function(){ var pl = cur(); pl.aposer.push(pl.aposer.shift()); if(sauve(pl)) paint(); };
   window.plListeX = function(b){ if(!b.dataset.ok){ b.dataset.ok = 1; b.textContent = "Confirmer ?"; return; } var pl = cur(); delete pl.aposer; if(sauve(pl)) paint(); };
   /* 25/12 : une intervention pour CET équipement = la date du prochain passage, avec la raison notée */
-  window.plPlanif = function(){ var pl = cur(), x = poste(pl, SELID); if(!x) return; var af = tfEq.afaire(x, pl.freq).txt;
-    window.RDVPOUR = (x.eq ? nomTy(x) : TYCO[x.type || "pa"]) + " n° " + numDe(x) + (af ? " : " + af : ""); plRdvEdit(); try{ window.scrollTo({top: 0, behavior: "smooth"}); }catch(e){} tst("Choisis la date en haut : le technicien verra pour quel équipement il vient."); };
+  window.plPlanif = function(){ if(!MODE || !SELID) return; tfEq.planif(MODE, SELID, function(m, d){ paint(); tst(m); }); };
   window.plDevis = function(id){ var pl = cur(); tfEq.devis(MODE, id ? [id] : actifs(pl).filter(function(x){ return tfEq.afaire(x, pl.freq).devis && !tfEq.devisDe(x); }).map(function(x){ return x.id; })); };
   window.plNeuf = function(){ var pl = cur(), x = poste(pl, SELID); if(!x) return; tfEq.neuf(x); if(sauve(pl)){ paint(); tst("\u2713 Équipement " + numDe(x) + " remplacé : il repart à neuf."); } };
   /* 02/12 (patron : « fais tout ») — CATALOGUE PRODUITS : l'AMM, la matière active et la
@@ -2452,7 +2453,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     var type = dir ? dir.type : (document.querySelector('input[name="pf-t"]:checked') || {value: "pa"}).value;
     var zf = $("pf-zone");
     if(!dir && zf && !zf.value.trim()){ zf.style.borderColor = "#DC2626"; zf.placeholder = "Obligatoire — ex. Cuisine, angle nord-ouest"; zf.focus(); tst("Choisis une pastille ou écris où est l’équipement."); return; }
-    SERIE = true;
+    SERIE = !(cur() || {}).sansplan;   /* sans plan : pas de pose en série sur une grille */
     pl.seq = (pl.seq || 0) + 1;
     var x = {
       id: (PREF[type] || "PA-") + pl.seq, x: PENDING.x, y: PENDING.y, niv: PENDING.niv || 0, type: type,
