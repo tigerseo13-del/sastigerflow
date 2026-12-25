@@ -1652,6 +1652,7 @@ const MODES = {
   ctr   :{lbl:"Sous contrat",          ic:"📄", desc:"déjà payé"},
   suite :{lbl:"2ᵉ passage / garantie", ic:"🔁", desc:"solde éventuel"},
   gar   :{lbl:"2ᵉ passage / garantie", ic:"🔁", desc:"solde éventuel"},
+  equip :{lbl:"Équipement",            ic:"🔧", desc:"contrôle ou réparation"},   /* 25/12 : planifiée depuis un équipement */
 };
 const NMODE = m => m === "gar" ? "suite" : (m || "devis");
 /* Nature de l'intervention deduite du client. Extraite le 27/07 pour que le bac
@@ -1909,7 +1910,8 @@ try{
       const vX = IV(x.date, +x.start, +x.dur || 2, tiX, x.type || "rongeur", x.client || "\u2014", x.cp || "", x.ville || "");
       vX.uid = x.uid; vX.fromTray = true;   /* vraie date : pas de décalage démo */
       vX.mode = x.mode ? NMODE(x.mode) : "devis"; vX.note = x.note || "";
-      if(x.rue) vX.rue = x.rue; if(x.typeLibre) vX.typeLibre = x.typeLibre;
+      if(x.rue) vX.rue = x.rue; else if(x.mode === "equip") vX.rue = "";   /* pas d'adresse d'exemple sur une vraie intervention */
+      if(x.typeLibre) vX.typeLibre = x.typeLibre;
       if(x.montant) vX.montant = x.montant; if(x.site) vX.site = x.site;
       INTERVS.push(vX);
       return;
@@ -3898,7 +3900,7 @@ function renderDetail(){
         <span><span class="lbl">2ᵉ passage / garantie — solde restant dû</span><span class="amt">${v.montant} €</span></span>
         <button class="go" onclick="toast('Encaissement du solde — bientôt relié')"><svg class="eic" viewBox="0 0 24 24"><path d="M15 6.5A5.5 5.5 0 0010 17M6 10.5h6M6 13.5h6"/></svg> Encaisser le solde</button></div>`
       : `<div class="invbox g">
-        <span><span class="lbl">Facturation</span><b style="font-size:.9rem">🔁 2ᵉ passage / garantie — rien à encaisser</b></span></div>`;
+        <span><span class="lbl">Facturation</span><b style="font-size:.9rem">${v.mode === "equip" ? "🔧 Équipement — à facturer selon le devis ou le contrat" : "🔁 2ᵉ passage / garantie — rien à encaisser"}</b></span></div>`;
 
     body = `
     <div class="dcard">
@@ -5742,7 +5744,7 @@ function openPending(pid){
        qu'il avait de l'argent a prendre. */
     ? `<div class="invbox"><span><span class="lbl">2ᵉ passage / garantie — solde restant dû</span><span class="amt">${evMontant(p.montant).slice(1)}</span></span>
         <button class="go" onclick="toast('Encaissement du solde — bientôt relié')">Encaisser</button></div>`
-    : `<div class="invbox g"><span><span class="lbl">Facturation</span><b style="font-size:.9rem">🔁 2ᵉ passage / garantie — rien à encaisser</b></span></div>`;
+    : `<div class="invbox g"><span><span class="lbl">Facturation</span><b style="font-size:.9rem">${p.mode === "equip" ? "🔧 Équipement — à facturer selon le devis ou le contrat" : "🔁 2ᵉ passage / garantie — rien à encaisser"}</b></span></div>`;
 
   /* ----- meme organisation B que la fiche planifiee. Une carte du bac n'a pas
      d'heure : le bloc de gauche le dit, en toutes lettres, avec la duree. ----- */

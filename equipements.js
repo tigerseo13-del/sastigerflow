@@ -432,7 +432,8 @@
       var d = o.querySelector("#eqpl-d").value, h = +o.querySelector("#eqpl-h").value, te = o.querySelector("#eqpl-t").value; if(!d) return;
       var uid = Date.now() + "-eq" + Math.floor(Math.random() * 1e5), pour = eq.nom + " n° " + n + (af ? " : " + af : ""), L = [];
       try{ L = JSON.parse(localStorage.getItem("tigerflow-added-interventions")) || []; }catch(e){}
-      L.push({uid: uid, did: "", client: cle.slice(0, i), site: cle.slice(i + 1) || undefined, rue: "", cp: "", ville: "", date: d, start: h, dur: 1, type: "autre", typeLibre: eq.nom + " n° " + n, mode: "devis", tech: te, montant: "", note: pour + (x.zone ? "\n" + x.zone : "")});
+      var cf = {}; ["tigerflow-inbox-clients", "tigerflow-clients-cache"].forEach(function(k){ try{ (JSON.parse(localStorage.getItem(k)) || []).forEach(function(q){ if(q && q.nom === cle.slice(0, i) && !cf.nom) cf = q; }); }catch(e){} });
+      L.push({uid: uid, did: "", client: cle.slice(0, i), site: cle.slice(i + 1) || undefined, rue: cf.adresse || "", cp: cf.cp || "", ville: cf.ville || "", date: d, start: h, dur: 1, type: "autre", typeLibre: eq.nom + " n° " + n, mode: "equip", tech: te, montant: "", note: pour + (x.zone ? "\n" + x.zone : "")});
       pl.rdv = {d: d, cr: h < 12 ? "Matin" : "Après-midi", src: "bureau", pour: pour}; x.interv = uid;
       try{ localStorage.setItem("tigerflow-added-interventions", JSON.stringify(L)); localStorage.setItem("tigerflow-plans", JSON.stringify(P)); }catch(e){ return; }
       o.remove(); if(fin) fin(te ? "Intervention planifiée : elle est dans le Calendrier de " + te + "." : "Intervention créée : elle attend dans « À planifier » du Calendrier.", d);
