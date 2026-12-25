@@ -21,7 +21,8 @@
   var PUCES = {pa: PU_PA, mon: PU_PA, mec: [["rea", "Réarmé"], ["apc", "Appât changé"], ["vide", "Déclenché à vide"], ["abm", "Piège abîmé / disparu"], ["note", "Note interne"], ["ph", "Photo"]]};
   var MOD = T.MOD = {
     incendie: {nom: "Sécurité incendie", ic: "🧯", t: [
-      ["extincteur", "Extincteur", "🧯", ["Agent|choix|Eau + additif,Poudre ABC,CO2", "Capacité|texte", "Année de fabrication|nombre"], ["Accessible et signalé|ouinon", "Goupille et plombage en place|ouinon", "Pression correcte|ouinon", ETAT]],
+      ["extincteur", "Extincteur", "🧯", ["Agent|choix|Eau + additif,Poudre ABC,CO2", "Capacité|texte", "N° de série|texte", "Année de fabrication|nombre"], ["Accès|titre", "Accessible et signalé|ouinon", "Bien fixé, à la bonne hauteur|ouinon", "Appareil|titre", "Goupille et plombage en place|ouinon", "Pression correcte (aiguille dans le vert)|ouinon", "Flexible et diffuseur en bon état|ouinon", "Étiquette de vérification à jour|ouinon", ETAT],
+        ["Rechargé|lot", "Scellé changé", "Remplacé par un neuf", "Manquant ou déplacé|texte|1"], ["Poids relevé|kg"]],
       ["bloc", "Bloc de secours", "💡", ["Marque|texte", "Puissance|texte"], ["S'allume au test|ouinon", "Autonomie correcte|ouinon", ETAT]],
       ["ria", "Robinet d'incendie armé", "💧", ["Diamètre|texte", "Longueur du tuyau|texte"], ["Accessible et signalé|ouinon", "Pression|nombre||bar", "Dévidoir et tuyau en bon état|ouinon"]],
       ["fumee", "Détecteur de fumée", "🚨", ["Marque|texte", "Alimentation|choix|Pile,Secteur"], ["Test sonore réussi|ouinon", "Tête propre|ouinon"]],
@@ -33,7 +34,10 @@
       ["disconnecteur", "Disconnecteur", "🔩", ["Marque|texte", "Diamètre|texte", "N° de série|texte"], ["Test d'étanchéité réussi|ouinon", "Vidange libre|ouinon", ETAT]],
       ["vanne", "Vanne d'arrêt", "🚰", ["Diamètre|texte", "Ce qu'elle coupe|texte"], ["Accessible et repérée|ouinon", "Se manœuvre bien|ouinon", "Aucune fuite|ouinon"]]]},
     clim: {nom: "Chauffage et clim", ic: "🔥", t: [
-      ["chaudiere", "Chaudière", "🔥", ["Marque|texte", "Modèle|texte", "Année de pose|nombre"], ["Allumage correct|ouinon", "Aucune fuite|ouinon", "Pression du circuit|nombre||bar", ETAT]],
+      ["chaudiere", "Chaudière", "🔥", ["Marque|texte", "Modèle|texte", "N° de série|texte", "Énergie|choix|Gaz,Fioul,Bois ou granulés", "Puissance (kW)|nombre", "Année de pose|nombre"], ["Sécurité|titre", "Aucune fuite de gaz ou de fioul|ouinon", "Ventilation du local correcte|ouinon", "Conduit de fumée en bon état|ouinon", "Fonctionnement|titre", "Allumage correct|ouinon", "Aucune fuite d'eau|ouinon", "Vase d'expansion correct|ouinon", ETAT],
+        ["Brûleur nettoyé", "Ramonage fait", "Pièce remplacée|texte", "Fuite constatée|texte|1"], ["Pression du circuit|bar", "Température des fumées|°C", "CO ambiant|ppm", "Rendement|%"]],
+      ["pac", "Pompe à chaleur", "♨️", ["Marque|texte", "Modèle|texte", "N° de série|texte", "Type|choix|Air / eau,Air / air,Géothermie", "Fluide|texte", "Charge de fluide (kg)|nombre", "Année de pose|nombre"], ["Étanchéité|titre", "Contrôle d'étanchéité fait|ouinon", "Aucune trace d'huile|ouinon", "Fonctionnement|titre", "Dégivrage correct|ouinon", "Évacuation des condensats correcte|ouinon", "Bruit normal|ouinon", ETAT],
+        ["Filtres nettoyés", "Unité extérieure nettoyée", "Appoint de fluide|lot", "Fuite détectée|texte|1"], ["Température de départ|°C", "Température de retour|°C", "Pression du circuit|bar"]],
       ["climatiseur", "Climatiseur", "❄️", ["Marque|texte", "Fluide|texte", "Puissance|texte"], ["Filtres propres|ouinon", "Évacuation des condensats correcte|ouinon", "Température de soufflage|nombre||°C", ETAT]],
       ["vmc", "VMC", "🌀", ["Type|choix|Simple flux,Double flux"], ["Aspiration correcte|ouinon", "Bouches propres|ouinon", "Bruit normal|ouinon"]]]},
     assain: {nom: "Assainissement", ic: "🛢️", t: [
@@ -62,7 +66,9 @@
   function devine(v){ return /remplac|mauvais|h\.?s\.?$|hors|trait|cass|fuite|danger/i.test(v) ? "alerte" : /surveill|moyen|us[ée]|faible|pr[ée]voir/i.test(v) ? "conso" : "ok"; }
   var opts = function(s){ return String(s || "").split(",").map(function(v){ return v.trim(); }).filter(Boolean).map(function(v){ return {v: v, s: devine(v)}; }); };
   function champ(s, i){ var p = s.split("|"); return {id: "c" + i, n: p[0], t: p[1], o: opts(p[2]), u: p[3] || ""}; }
-  function duModele(mk, m){ return {id: "m_" + m[0], nom: m[1], ic: m[2], infos: m[3].map(champ), ctrls: m[4].map(champ), rouge: true, mod: mk}; }
+  function duModele(mk, m){ var t = {id: "m_" + m[0], nom: m[1], ic: m[2], infos: m[3].map(champ), ctrls: m[4].map(champ), rouge: true, mod: mk};
+    if(m[5]){ t.cst = {on: 1, ok: "Conforme", su: "À surveiller", na: "Non accessible"}; t.past = m[5].map(function(z, i){ var p = z.split("|"); return {id: "p" + i, n: p[0], f: p[1] || "", w: p[2] ? 1 : 0}; }); t.cpt = (m[6] || []).map(function(z, i){ var p = z.split("|"); return {id: "k" + i, n: p[0], u: p[1] || "", max: p[2] || ""}; }); }
+    return t; }
 
   function lire(){ var v = null; try{ v = JSON.parse(localStorage.getItem(CLE)); }catch(e){} v = v && typeof v === "object" ? v : {}; v.types = v.types || []; v.base = v.base || {}; return v; }
   function ecrire(v){ try{ localStorage.setItem(CLE, JSON.stringify(v)); return true; }catch(e){ return false; } }
