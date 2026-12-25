@@ -4,7 +4,7 @@
 <link rel="preload" as="image" href="logo-tigre.png">
 <meta charset="UTF-8">
 <script src="exemple-client.js"></script>
-<script src="equipements.js?v=8"></script>
+<script src="equipements.js?v=9"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="light only">
 <title>TigerFlow — Plan du site</title>
@@ -156,6 +156,7 @@ ul{list-style:none}
 /* ============ ZONE PLAN ============ */
 .wrap{display:grid;grid-template-columns:1fr 340px;gap:14px;align-items:start}
 /* 02/12 : pendant la pose, le plan prend toute la largeur (le panneau de droite était vide) */
+.wrap.sanspl #rview,.wrap.sanspl .legend,.wrap.sanspl .zoom{display:none!important}.plnoplan{margin-top:10px;font-size:.82rem;font-weight:600;color:var(--muted)}.plnoplan a{color:#D9480F;font-weight:700;cursor:pointer;margin-left:6px}
 .wrap.pose{grid-template-columns:1fr}.wrap.pose .detail{display:none}
 .plguide .plpin{flex:1;min-width:220px;border:0;border-radius:9px;padding:9px 11px;font:600 .84rem Inter,sans-serif;color:#1E2430}
 .plguide .plpin:focus{outline:2px solid #FFB08A}
@@ -878,6 +879,7 @@ body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}b
         <!-- 25/11 (patron) : pas d'image du local = on ne doit pas rester bloqué -->
         <div class="plsans" id="plsans" hidden>Pas d'image du local ? <a onclick="plSansPlan()">Commencer sans plan</a> — une grille vide, tu poses les équipements dessus et tu ajoutes le vrai plan plus tard.</div>
 
+        <div class="plnoplan" id="plnoplan" hidden>Pas de plan pour ce client : la liste juste en dessous suffit. <a onclick="document.getElementById('pl-file').click()">Ajouter un plan du local</a></div>
         <div class="legend">
           <span data-f="ok" onclick="plLegF(this)" title="Ne montrer que ces postes"><i class="pastille" style="background:var(--green)"></i>RAS</span>
           <span data-f="conso" onclick="plLegF(this)" title="Ne montrer que ces postes"><i class="pastille" style="background:#E8930C"></i>Consommation</span>
@@ -1230,7 +1232,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     /* 02/12 (parcours bureau) : rien d'inutile tant que le plan n'est pas posé ;
        pendant la pose, la bande bleue suffit et le plan prend toute la largeur. */
     (function(){
-      var enPose = !demo && (ADD || !!MOVE || !!PENDING || PIECES);
+      var sp9 = !demo && !ADD && !!PENDING && !!(cur() || {}).sansplan; var enPose = !demo && (ADD || !!MOVE || (!!PENDING && !sp9) || PIECES);
       var nbAct = demo ? 1 : actifs(pl).length;
       $("btn-add").style.display = (!demo && (!fonds.length || enPose)) ? "none" : "";
       $("btn-pdf").style.display = (!demo && !nbAct) ? "none" : "";
@@ -1261,7 +1263,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
         gh = '<span>' + (DERNIER ? '<b class="plokp">\u2713</b>' : '') + 'Clique sur le plan pour placer : <b>' + (TYIC[q0.type] || "") + ' ' + esc(TYCO[q0.type] || "Équipement") + (q0.nom ? ' n° ' + esc(q0.nom) : '') + (q0.zone ? ', ' + esc(q0.zone) : '') + '</b> <small>· reste ' + reste + '</small></span><span class="sp">' + (reste > 1 ? '<button onclick="plPasse()">Plus tard</button>' : '') + '<button onclick="plFin()">Terminé</button></span>'; }
       else if(DUP && !PENDING) gh = '<span>' + (DERNIER ? '<b class="plokp">\u2713 n° ' + esc(DERNIER.n) + ' posé</b>' : '') + 'Le même : <b>' + (TYIC[DUP.type] || "") + ' ' + esc(TYCO[DUP.type]) + (DUP.infos.length ? ' ' + esc(DUP.infos.map(function(q){ return tfEq.val(q[1]); }).join(" · ")) : '') + '</b> <small>· clique sur le plan à chaque emplacement</small></span><span class="sp"><button onclick="plFin()">Terminé</button></span>';
       else if(!ADD && !PENDING && pl.aposer && pl.aposer.length){ doux = true; gh = '<span>Il reste ' + pl.aposer.length + ' équipement' + (pl.aposer.length > 1 ? 's' : '') + ' de ta liste à placer.</span><span class="sp"><button onclick="plListeX(this)">Retirer la liste</button><button class="go" onclick="plListe()">Continuer</button></span>'; }
-      else if(ADD || PENDING) gh = '<span>' + (DERNIER && !PENDING ? '<b class="plokp">\u2713 Équipement ' + esc(DERNIER.n) + ' posé \u00b7 ' + esc(DERNIER.t) + (DERNIER.z ? ", " + esc(DERNIER.z) : "") + '</b> Clique sur le plan pour le suivant' : 'Clique sur le plan pour poser un équipement') + (nb0 ? ' <small>· ' + nb0 + ' posé' + (nb0 > 1 ? "s" : "") + '</small>' : "") + '</span><span class="sp">' + (DERNIER && !PENDING ? '<button onclick="plDup()">Poser le même</button>' : '') + '<button onclick="plFin()">' + (nb0 ? "Terminé" : "Annuler") + '</button></span>';
+      else if(ADD || PENDING) gh = '<span>' + (DERNIER && !PENDING ? '<b class="plokp">\u2713 Équipement ' + esc(DERNIER.n) + ' posé \u00b7 ' + esc(DERNIER.t) + (DERNIER.z ? ", " + esc(DERNIER.z) : "") + '</b> Clique sur le plan pour le suivant' : (pl.sansplan && PENDING && !ADD) ? 'Nouvel équipement : remplis la fiche à droite' : 'Clique sur le plan pour poser un équipement') + (nb0 ? ' <small>· ' + nb0 + ' posé' + (nb0 > 1 ? "s" : "") + '</small>' : "") + '</span><span class="sp">' + (DERNIER && !PENDING ? '<button onclick="plDup()">Poser le même</button>' : '') + '<button onclick="plFin()">' + (nb0 ? "Terminé" : "Annuler") + '</button></span>';
       else if(!nb0){ doux = true; gh = '<span>Le plan est prêt. Il reste à placer les équipements dessus.</span><span class="sp"><button onclick="plImporte()">Importer une liste Excel</button><button class="go" onclick="plAdd()">+ Ajouter un équipement</button></span>'; }
       gd.innerHTML = gh; gd.hidden = !gh; gd.classList.toggle("doux", doux);
     }
@@ -1281,7 +1283,10 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     var n = nomDe(MODE), act = actifs(pl), ret = retires(pl);
     var ri = retardInfo(pl); window.PLFRQ = ri.f || 30; window.plPaint = paint; window.tst = window.tst || tst; window.tstU = window.tstU || tstU;
     var derniere = act.map(function(x){ var d = dParse(x.releve); return d ? d.getTime() : 0; }).sort().reverse()[0];
-    $("pl-titre").textContent = "Plan du site — " + (n.site || n.client);
+    /* 25/12 : sans plan (chauffagiste, un seul appareil…), pas de grille vide : la liste suffit */
+    var sansPl = !!pl.sansplan && !ADD && !MOVE, wr9 = document.querySelector(".wrap"), np9 = $("plnoplan");
+    if(wr9) wr9.classList.toggle("sanspl", sansPl); if(np9) np9.hidden = !sansPl;
+    $("pl-titre").textContent = (pl.sansplan ? "Équipements — " : "Plan du site — ") + (n.site || n.client);
     var sub = (act.length ? act.length + " équipement" + (act.length > 1 ? "s" : "") + " en service" + (ret.length ? " · " + ret.length + " retiré" + (ret.length > 1 ? "s" : "") : "") : "aucun équipement pour l'instant");
     $("pl-sub").innerHTML = esc(sub) + (act.length
       ? (ri.retard ? ' <span class="plret ko">Contrôle en retard de ' + ri.retard + ' j</span>'
@@ -1322,7 +1327,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       if(window.RDVED) c3 = '<div class="plt rdved"><small>Date fixée avec le client</small><div class="rdvf"><input type="date" id="rdv-d" value="' + (pl.rdv && pl.rdv.d ? pl.rdv.d : "") + '"><select id="rdv-cr"><option value="">Créneau —</option><option' + ((pl.rdv || {}).cr === "Matin" ? " selected" : "") + '>Matin</option><option' + ((pl.rdv || {}).cr === "Après-midi" ? " selected" : "") + '>Après-midi</option></select></div><div class="rdvb"><a class="ok" onclick="plRdvSave()">Enregistrer</a><a onclick="window.RDVED=0;plPaint()">Annuler</a>' + (pl.rdv ? '<a class="del" onclick="plRdvSave(1)">Effacer</a>' : "") + '</div></div>';
       else if(rv){
         var jr = Math.round((rv - auj0) / 864e5), tard = ri.ech && rv > ri.ech;
-        c3 = '<div class="plt' + (tard ? " wa" : "") + '"><small>Prochain passage <a class="rdvm" onclick="plRdvEdit()">Modifier</a></small><b class="ok">' + JS[rv.getDay()] + " " + FDC(rv) + (pl.rdv.cr ? " · " + esc(pl.rdv.cr.toLowerCase()) : "") + '</b><em' + (tard ? ' class="ko"' : "") + '>' + (tard ? "après la limite du " + FDC(ri.ech) + " — à avancer" : (jr === 0 ? "aujourd'hui" : "dans " + jr + " jour" + (jr > 1 ? "s" : "")) + " · fixé avec le client") + '</em></div>';
+        c3 = '<div class="plt' + (tard ? " wa" : "") + '"><small>Prochain passage <a class="rdvm" onclick="plRdvEdit()">Modifier</a></small><b class="ok">' + JS[rv.getDay()] + " " + FDC(rv) + (pl.rdv.cr ? " · " + esc(pl.rdv.cr.toLowerCase()) : "") + '</b><em' + (tard ? ' class="ko"' : "") + '>' + (tard ? "après la limite du " + FDC(ri.ech) + " — à avancer" : (jr === 0 ? "aujourd'hui" : "dans " + jr + " jour" + (jr > 1 ? "s" : "")) + " · fixé avec le client") + (pl.rdv.pour ? "<br>pour " + esc(pl.rdv.pour) : "") + '</em></div>';
       }
       else if(ri.retard) c3 = '<div class="plt al"><small>Prochain passage</small><b>En retard de ' + ri.retard + ' j</b><em>à fixer avec le client</em><a class="rdvb1" onclick="plRdvEdit()">Fixer la date</a></div>';
       else if(ri.ech) c3 = '<div class="plt"><small>Prochain passage</small><b>À fixer avec le client</b><em>avant le ' + FDC(ri.ech) + '</em><a class="rdvb1" onclick="plRdvEdit()">Fixer la date</a></div>';
@@ -1330,7 +1335,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       var IC = ['<path d="M12 21s-7-5.5-7-11a7 7 0 0114 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>', '<path d="M20 6L9 17l-5-5"/>', '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/>'], CL = ["", " v", " o"];
       tl.innerHTML = [c1, c2, c3].map(function(c, i){ return c.replace(/^(<div class="plt[^"]*">)/, '$1<span class="ico' + CL[i] + '"><svg viewBox="0 0 24 24">' + IC[i] + '</svg></span>'); }).join("");
     })();
-    $("pl-bar").innerHTML = (n.site ? esc(n.site) + " · " : "") + "Plan du site" + (fonds.length
+    $("pl-bar").innerHTML = (n.site ? esc(n.site) + " · " : "") + (pl.sansplan ? "Équipements" : "Plan du site") + (fonds.length
       ? ''
         + (act.some(function(x){ return !x.eq; }) ? '<span class="plheat"><span class="plhsw' + (window.PLHEAT ? " on" : "") + '" role="switch" tabindex="0" aria-checked="' + (window.PLHEAT ? "true" : "false") + '" onclick="plHeatTog()" onkeydown="if(event.key===\' \'||event.key===\'Enter\'){event.preventDefault();plHeatTog()}" title="Montre où ça consomme le plus depuis 90 jours"><i></i>Zones actives</span>' + (window.PLHEAT ? '<span class="plhleg">0<i></i>100 %</span>' : "") + '</span>' : "")
       : "");
@@ -1694,7 +1699,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     return '<div class="d-head"><span class="d-num" style="background:' + (x.retire ? "#9AA0AC" : HEX2[x.statut]) + '">' + esc(numDe(x)) + '</span>'
       + '<div style="flex:1;min-width:0"><b title="' + esc(x.id) + ' — ' + esc(x.eq ? nomTy(x) : TYPL[x.type || "pa"]) + '">' + (x.eq ? esc(nomTy(x)) + " n° " + esc(numDe(x)) : (x.type === "pa" || !x.type) ? "Poste d'appâtage " + esc(numDe(x)) : esc(TYCO[x.type]) + " n° " + esc(numDe(x))) + '</b><small>' + esc(x.zone || "emplacement à préciser") + (x.eq ? "<br>" : "") + ' <span class="st-badge ' + stCls(x) + '" style="margin-left:4px">' + esc(stLbl(x)) + '</span>' + ((x.type === "pa" || !x.type) ? (toxDe(x) ? '<span class="toxb" title="Appât toxique">\u2620</span>' : '<span class="toxb n">Non toxique</span>') : "") + '</small></div>'
       + ((x.retire || RELEV || EDIT) ? "" : '<span class="fdots"><button class="plcorr fdb" onclick="event.stopPropagation();var m=this.nextSibling;m.hidden=!m.hidden" title="Corriger, photo, déplacer, retirer">\u22ef</button><span class="fmenu"' + (ARMSUP ? "" : " hidden") + ' onclick="event.stopPropagation()">'
-        + '<a onclick="plEdit()">\u270E Corriger la fiche</a><a onclick="plPhotoBtn()">\ud83d\udcf7 Ajouter une photo</a><a onclick="plDup()">\u29c9 Dupliquer</a><a onclick="plMove()">\u2194 Déplacer sur le plan</a>'
+        + '<a onclick="plEdit()">\u270E Corriger la fiche</a><a onclick="plPlanif()">\ud83d\udcc5 Planifier une intervention</a><a onclick="plPhotoBtn()">\ud83d\udcf7 Ajouter une photo</a><a onclick="plDup()">\u29c9 Dupliquer</a>' + ((cur() || {}).sansplan ? "" : '<a onclick="plMove()">\u2194 Déplacer sur le plan</a>')
         + (x.eq && tfEq.afaire(x, (cur() || {}).freq).devis ? '<a onclick="plNeuf()">\u2713 Équipement remplacé</a>' : '')
         + ((x.type === "div" || x.statut === "alerte") ? "" : '<a onclick="plAlerte()">\u26a0 Marquer ' + (x.eq ? 'à traiter' : 'à remplacer') + '</a>')
         + '<a class="danger" onclick="plSup(this)">' + supLbl(x) + '</a></span></span>') + '</div>' + corps;
@@ -1833,7 +1838,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
   }
   /* 25/11 (patron : « c'est compliqué, c'est chiant ») — plus d'étapes ni de fiche à droite :
      un clic sur le plan, une petite bulle à côté du rond demande OÙ, un clic sur une pastille et c'est posé. */
-  function BULLE(){ return !window.matchMedia("(max-width:980px)").matches; }
+  function BULLE(){ var p9 = MODE ? cur() : null; if(p9 && p9.sansplan && PENDING && !ADD) return false; return !window.matchMedia("(max-width:980px)").matches; }
   /* 02/12 (patron : « le C est mieux », design C + look du B) — la bulle reprend le type
      du poste d'avant et la pièce la plus probable : le plus souvent, UN clic sur « Poser ».
      « Changer » ouvre les grosses icônes ; « + autre » ouvre la saisie libre. */
@@ -1868,6 +1873,9 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
   window.plListe = function(){ FILE = true; DUP = null; ADD = true; SERIE = true; MOVE = ""; PENDING = null; SELID = ""; DERNIER = null; paint(); versPlan(); };
   window.plPasse = function(){ var pl = cur(); pl.aposer.push(pl.aposer.shift()); if(sauve(pl)) paint(); };
   window.plListeX = function(b){ if(!b.dataset.ok){ b.dataset.ok = 1; b.textContent = "Confirmer ?"; return; } var pl = cur(); delete pl.aposer; if(sauve(pl)) paint(); };
+  /* 25/12 : une intervention pour CET équipement = la date du prochain passage, avec la raison notée */
+  window.plPlanif = function(){ var pl = cur(), x = poste(pl, SELID); if(!x) return; var af = tfEq.afaire(x, pl.freq).txt;
+    window.RDVPOUR = (x.eq ? nomTy(x) : TYCO[x.type || "pa"]) + " n° " + numDe(x) + (af ? " : " + af : ""); plRdvEdit(); try{ window.scrollTo({top: 0, behavior: "smooth"}); }catch(e){} tst("Choisis la date en haut : le technicien verra pour quel équipement il vient."); };
   window.plDevis = function(id){ var pl = cur(); tfEq.devis(MODE, id ? [id] : actifs(pl).filter(function(x){ return tfEq.afaire(x, pl.freq).devis && !tfEq.devisDe(x); }).map(function(x){ return x.id; })); };
   window.plNeuf = function(){ var pl = cur(), x = poste(pl, SELID); if(!x) return; tfEq.neuf(x); if(sauve(pl)){ paint(); tst("\u2713 Équipement " + numDe(x) + " remplacé : il repart à neuf."); } };
   /* 02/12 (patron : « fais tout ») — CATALOGUE PRODUITS : l'AMM, la matière active et la
@@ -2280,8 +2288,10 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     if(!nivDe(pl).length){ tst("Pose d'abord le plan du local — ou « Commencer sans plan » juste dessous."); return; }
     ADD = !ADD; MOVE = ""; PENDING = null; PENDNIV = false;
     if(!ADD) SERIE = false;
+    /* sans plan : pas de clic à faire sur une grille, la fiche de pose s'ouvre tout de suite, la place est choisie toute seule */
+    if(ADD && pl.sansplan){ SERIE = false; var n9 = actifs(pl).filter(function(x){ return !(x.niv > 0); }).length; NIV = 0; ADD = false; SELID = ""; PENDING = {x: .1 + (n9 % 8) * .115, y: .16 + (Math.floor(n9 / 8) % 6) * .14, niv: 0}; }
     paint();
-    if(ADD) versPlan();
+    if(ADD || PENDING) versPlan();
   };
   window.plMove = function(){ MOVE = SELID; ADD = false; RELEV = false; EDIT = false; paint(); tst("Clique sur le plan : l’équipement s'y déplace" + (nivDe(cur()).length > 1 ? " (sur le niveau affiché)" : "") + "."); };
   window.plEdit = function(){ EDIT = true; RELEV = false; ARMSUP = false; peindreDetail(); };
@@ -3713,7 +3723,8 @@ if(window.plPaint){ try{ plPaint(); }catch(e){} }
   window.plRdvSave = function(eff){
     var tous = lireTous(), pl = tous[window.PLMODE]; if(!pl) return;
     var d = (document.getElementById("rdv-d") || {value: ""}).value, cr = (document.getElementById("rdv-cr") || {value: ""}).value;
-    if(eff || !d) delete pl.rdv; else pl.rdv = {d: d, cr: cr, src: "bureau"};
+    var pour = window.RDVPOUR || (pl.rdv || {}).pour; window.RDVPOUR = "";
+    if(eff || !d) delete pl.rdv; else { pl.rdv = {d: d, cr: cr, src: "bureau"}; if(pour) pl.rdv.pour = pour; }
     try{ localStorage.setItem("tigerflow-plans", JSON.stringify(tous)); }catch(e){}
     window.RDVED = 0; if(window.plPaint) plPaint();
     if(window.tst) tst(pl.rdv ? "Date enregistrée — le technicien la voit." : "Date effacée.");
