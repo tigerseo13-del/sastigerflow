@@ -17,6 +17,8 @@
     ["glu", "Piège glu blattes", "🪳", "Captures, plaque changée"],
     ["phe", "Piège phéromones", "🦋", "Captures, capsule changée"],
     ["mon", "Monitoring", "📊", "Grignotage en %, bloc remplacé"]];
+  var PU_PA = [["idx", "Indices"], ["abm", "Poste abîmé / disparu"], ["rmp", "Bloc remplacé"], ["reco", "Conseil au client"], ["note", "Note interne"], ["ph", "Photo"]];
+  var PUCES = {pa: PU_PA, mon: PU_PA, mec: [["rea", "Réarmé"], ["apc", "Appât changé"], ["vide", "Déclenché à vide"], ["abm", "Piège abîmé / disparu"], ["note", "Note interne"], ["ph", "Photo"]]};
   var MOD = T.MOD = {
     incendie: {nom: "Sécurité incendie", ic: "🧯", t: [
       ["extincteur", "Extincteur", "🧯", ["Agent|choix|Eau + additif,Poudre ABC,CO2", "Capacité|texte", "Année de fabrication|nombre"], ["Accessible et signalé|ouinon", "Goupille et plombage en place|ouinon", "Pression correcte|ouinon", ETAT]],
@@ -67,8 +69,8 @@
   T.est = function(id){ return lire().types.filter(function(t){ return t.id === id; })[0] || null; };
   T.tous = function(){
     var v = lire();
-    return BASE.map(function(b){ var o = v.base[b[0]] || {}; return {id: b[0], nom: o.nom || b[1], ic: o.ic || b[2], off: !!o.off, base: true, mod: "nuisibles", res: b[3] + ((o.ctrls || []).length ? " + " + o.ctrls.map(function(c){ return c.n; }).join(", ") : ""), res0: b[3], perso: !!(o.nom || o.ic), prix: o.prix || "", pose: o.pose || "", ctrls: JSON.parse(JSON.stringify(o.ctrls || [])), infos: []}; })
-      .concat(v.types.map(function(t){ t.res = t.ctrls.map(function(c){ return c.n; }).join(", "); return t; }));
+    return BASE.map(function(b){ var o = v.base[b[0]] || {}; return {id: b[0], nom: o.nom || b[1], ic: o.ic || b[2], off: !!o.off, base: true, mod: "nuisibles", res: b[3] + ((o.ctrls || []).length ? " + " + o.ctrls.map(function(c){ return c.n; }).join(", ") : ""), res0: b[3], perso: !!(o.nom || o.ic), prix: o.prix || "", pose: o.pose || "", ctrls: JSON.parse(JSON.stringify(o.ctrls || [])), puces: JSON.parse(JSON.stringify(o.puces || {})), infos: []}; })
+      .concat(v.types.map(function(t){ t.res = (t.past || []).concat(t.cpt || [], t.ctrls).map(function(c){ return c.n; }).join(", ") || "Constat en 3 boutons"; return t; }));
   };
   T.prm = function(id){ return T.est(id) || T.tous().filter(function(t){ return t.id === (id || "pa"); })[0] || {}; };
   T.actifs = function(){ return T.tous().filter(function(t){ return !t.off; }); };
@@ -99,9 +101,15 @@
   T.oublie = function(){ D = null; };
   T.form = function(x){
     var t = T.est(x.type); if(!t) return '<div class="eqal">Ce type d’équipement n’existe plus dans Réglages.</div>';
-    if(!D || D.pid !== x.id) D = {pid: x.id, t: t, r: {}, note: ""};
+    if(!D || D.pid !== x.id) D = {pid: x.id, t: t, r: {}, note: "", k: "ok", p: {}, c: {}};
     D.t = t;
-    var h = '<div class="eqf" onclick="event.stopPropagation()"><div class="eqtop"><b>Contrôle du jour</b><a onclick="tfEq.toutOk(this)">✓ Tout est conforme</a></div>';
+    var K = t.cst && t.cst.on ? t.cst : null, PA = t.past || [], CP = t.cpt || [], aCtl = t.ctrls.some(function(c){ return c.t === "ouinon" || c.t === "choix"; });
+    var h = '<div class="eqf" onclick="event.stopPropagation()"><div class="eqtop"><b>Contrôle du jour</b>' + (aCtl ? '<a onclick="tfEq.toutOk(this)">✓ Tout est conforme</a>' : "") + '</div>';
+    if(K) h += '<div class="eqk3">' + [["ok", "✓", K.ok || "Conforme"], ["su", "⚠️", K.su || "À surveiller"], ["na", "🚫", K.na || "Non accessible"]].map(function(q){ return '<a class="' + (D.k === q[0] ? "on " + q[0] : "") + '" onclick="tfEq.kst(this,\'' + q[0] + '\')"><i>' + q[1] + '</i>' + esc(q[2]) + '</a>'; }).join("") + '</div>';
+    if(PA.length) h += '<div class="eqpa">' + PA.map(function(q){ return '<a class="' + (D.p[q.id] ? "on" : "") + (q.w ? " w" : "") + '" onclick="tfEq.pst(this,\'' + q.id + '\')">' + esc(q.n) + '</a>'; }).join("") + '</div>'
+      + PA.filter(function(q){ return q.f; }).map(function(q){ var v = D.p[q.id + "_v"] || "", g = D.p[q.id + "_q"] || "", ev = ' onclick="event.stopPropagation()" oninput="tfEq.pv(\'' + q.id;
+        return '<div class="eqpf" data-p="' + q.id + '"' + (D.p[q.id] ? "" : " hidden") + '>' + (q.f === "lot" ? '<label>N° de lot<input value="' + esc(v) + '"' + ev + '_v\',this.value)"></label><label>Quantité<input value="' + esc(g) + '"' + ev + '_q\',this.value)"></label>' : '<label class="l1">' + esc(q.n) + '<input value="' + esc(v) + '" placeholder="Précise…"' + ev + '_v\',this.value)"></label>') + '</div>'; }).join("");
+    if(CP.length) h += '<div class="eqcp">' + CP.map(function(q){ return '<label><input type="number" step="any" inputmode="decimal" value="' + esc(D.c[q.id] == null ? "" : D.c[q.id]) + '" placeholder="—" onclick="event.stopPropagation()" oninput="tfEq.cv(\'' + q.id + '\',this.value)"><span>' + esc(q.n) + (q.u ? " (" + esc(q.u) + ")" : "") + '</span></label>'; }).join("") + '</div>';
     h += t.ctrls.map(function(c){
       var v = D.r[c.id], seg = function(L){ return '<span class="eqseg' + (c.t === "choix" ? " l" : "") + '" data-c="' + c.id + '">' + L.map(function(o, i){ return '<b class="' + (v === o.v ? "on " + o.s : "") + '" onclick="tfEq.rep(this,' + i + ')">' + esc(o.v) + '</b>'; }).join("") + '</span>'; };
       var lab = '<span class="eqn">' + esc(c.n) + '</span>';
@@ -112,10 +120,18 @@
     }).join("");
     h += '<input class="eqnote" type="text" placeholder="Note (facultatif)" value="' + esc(D.note) + '" oninput="tfEq.note(this.value)">'
       + '<div class="eqal" id="relsum"></div><button type="button" class="eqgo" onclick="tfEq.valide(this)">Enregistrer le contrôle</button>'
-      + '<div class="eqbas"><a onclick="tfEq.nonacc()">Non accessible aujourd’hui</a>' + (T.annule ? '<a onclick="tfEq.oublie();tfEq.annule()">Annuler</a>' : "") + '</div></div>';
+      + '<div class="eqbas">' + (K ? "" : '<a onclick="tfEq.nonacc()">Non accessible aujourd’hui</a>') + (T.annule ? '<a onclick="tfEq.oublie();tfEq.annule()">Annuler</a>' : "") + '</div></div>';
     setTimeout(T.peint, 0);
     return h;
   };
+  /* pastilles du relevé nuisibles : masquées ou renommées dans Réglages */
+  T.puces = function(h, type){
+    var P = T.prm(type).puces || {}; if(!Object.keys(P).length) return h;
+    var d = document.createElement("template"); d.innerHTML = h;
+    d.content.querySelectorAll(".relchips a[data-c], .pbchips a[data-c]").forEach(function(a){ var q = P[a.getAttribute("data-c")]; if(!q) return; if(q.off) a.remove(); else if(q.n) a.textContent = q.n; });
+    return d.innerHTML;
+  };
+  T.puce = function(c, k, v){ var q = W.puces[c] = W.puces[c] || {}; if(v) q[k] = v; else delete q[k]; if(k === "off") dessine(); };
   var PV = {};
   T.plusForm = function(x){
     if(x.eq) return ""; var cs = T.prm(x.type).ctrls || []; if(!cs.length) return "";
@@ -141,14 +157,19 @@
     return "ok";
   }
   function bilan(){
-    var o = {st: "ok", bad: [], man: [], r: [], mes: []}, t = D.t;
+    var o = {st: "ok", bad: [], man: [], r: [], mes: []}, t = D.t, pire = function(s){ if(s === "alerte" || (s === "conso" && o.st === "ok")) o.st = s; };
+    if(t.cst && t.cst.on && D.k === "su"){ var sk = t.cst.r ? "alerte" : "conso", nk = t.cst.su || "À surveiller"; o.r.push(["Constat", nk, sk]); o.bad.push(nk); pire(sk); }
+    (t.past || []).forEach(function(q){ if(!D.p[q.id]) return; var v = String(D.p[q.id + "_v"] || "").trim(), g = String(D.p[q.id + "_q"] || "").trim(), a = q.f === "lot" ? [v ? "lot " + v : "", g ? "quantité " + g : ""].filter(Boolean).join(", ") : v;
+      o.r.push([q.n, a || "oui", q.w ? "alerte" : "ok"]); if(q.w){ o.bad.push(q.n + (a ? " : " + a : "")); pire("alerte"); } else if(!q.int) o.mes.push(q.n.toLowerCase() + (a ? " (" + a + ")" : "")); });
+    (t.cpt || []).forEach(function(q){ var v = D.c[q.id]; if(v == null || v === "") return; var sc = q.max !== "" && q.max != null && +v > +q.max ? "conso" : "ok", a = v + (q.u ? " " + q.u : "");
+      o.r.push([q.n, a, sc]); if(sc !== "ok"){ o.bad.push(q.n + " : " + a); pire(sc); } else if(!q.int) o.mes.push(q.n + " : " + a); });
     t.ctrls.forEach(function(c){
       var v = D.r[c.id], s = etatDe(c, v, t);
-      if(!s){ if(c.t === "ouinon" || c.t === "choix") o.man.push(c.n); return; }
+      if(!s){ if(c.ob == null ? (c.t === "ouinon" || c.t === "choix") : c.ob) o.man.push(c.n); return; }
       var a = c.t === "photo" ? "ajoutée" : T.val(String(v)) + (c.t === "pct" ? " %" : c.u ? " " + c.u : "");
       o.r.push([c.n, a, s]);
       if(s !== "ok"){ o.bad.push(c.n + " : " + a); if(s === "alerte" || o.st === "ok") o.st = s; }
-      else if(c.t === "nombre" || c.t === "pct") o.mes.push(c.n + " : " + a);
+      else if((c.t === "nombre" || c.t === "pct") && !c.int) o.mes.push(c.n + " : " + a);
     });
     o.txt = LIB[o.st] + (o.bad.length || o.mes.length ? " — " + o.bad.concat(o.mes).join(", ") : "") + (D.note.trim() ? " — note : " + D.note.trim() : "");
     return o;
@@ -161,13 +182,17 @@
   };
   T.rep = function(el, i){ var s = el.parentNode, c = D.t.ctrls.filter(function(z){ return z.id === s.getAttribute("data-c"); })[0], o = reps(c, D.t)[i]; D.r[c.id] = o.v;
     s.querySelectorAll("b").forEach(function(b, k){ b.className = k === i ? "on " + o.s : ""; }); s.parentNode.classList.remove("man"); T.peint(); };
+  T.kst = function(el, k){ if(k === "na"){ T.nonacc(); return; } D.k = k; el.parentNode.querySelectorAll("a").forEach(function(a){ a.className = ""; }); el.className = "on " + k; T.peint(); };
+  T.pst = function(el, id){ D.p[id] = !D.p[id]; el.classList.toggle("on", D.p[id]); var f = el.closest(".eqf").querySelector('.eqpf[data-p="' + id + '"]'); if(f){ f.hidden = !D.p[id]; if(D.p[id]) f.querySelector("input").focus(); } T.peint(); };
+  T.pv = function(k, v){ D.p[k] = v; T.peint(); };
+  T.cv = function(id, v){ D.c[id] = v; T.peint(); };
   T.tape = function(el, id){ D.r[id] = el.value; T.peint(); };
   T.note = function(v){ D.note = v; };
   T.toutOk = function(el){ D.t.ctrls.forEach(function(c){ if(c.t !== "ouinon" && c.t !== "choix") return; var i = reps(c, D.t).map(function(o){ return o.s; }).indexOf("ok"); if(i < 0) return; var s = el.closest(".eqf").querySelector('[data-c="' + c.id + '"]'); T.rep(s.children[i], i); }); };
   T.photoOk = function(){ if(!D || !T.phc) return; D.r[T.phc] = "ajoutée"; T.phc = ""; document.querySelectorAll(".eqph").forEach(function(a){ if(a.getAttribute("onclick").indexOf("'c") > -1 && D.t.ctrls.some(function(c){ return D.r[c.id] && a.getAttribute("onclick").indexOf("'" + c.id + "'") > -1; })){ a.className = "eqph on"; a.textContent = "✓ Photo ajoutée"; } }); };
   T.valide = function(el){
     var b = bilan(), f = el.closest(".eqf");
-    if(b.man.length){ f.querySelectorAll(".eqseg").forEach(function(s){ if(!D.r[s.getAttribute("data-c")]) s.parentNode.classList.add("man"); }); var e = f.querySelector(".eqal"); e.className = "eqal conso"; e.textContent = "Il manque une réponse : " + b.man.join(", ") + "."; return; }
+    if(b.man.length){ f.querySelectorAll(".eqseg[data-c]").forEach(function(s){ var cc = D.t.ctrls.filter(function(z){ return z.id === s.getAttribute("data-c"); })[0]; if(!D.r[s.getAttribute("data-c")] && cc && (cc.ob == null || cc.ob)) s.parentNode.classList.add("man"); }); var e = f.querySelector(".eqal"); e.className = "eqal conso"; e.textContent = "Il manque une réponse : " + b.man.join(", ") + "."; return; }
     var pid = D.pid; D = null; T.enregistre({id: pid, st: b.st, txt: b.txt, r: b.r});
   };
   T.nonacc = function(){ var pid = D.pid; D = null; T.enregistre({id: pid, st: "", txt: "Équipement non accessible ce jour", r: []}); };
@@ -198,7 +223,7 @@
   T.prends = function(k){ var n = T.modele(k); T.ferme(); if(FIN) FIN("m_" + MOD[k].t[0][0], n + " type" + (n > 1 ? "s" : "") + " ajouté" + (n > 1 ? "s" : "") + " : " + MOD[k].nom); };
   T.prendsBase = function(){ var n = 0; T.tous().forEach(function(t){ if(t.base && t.off){ T.masque(t.id, false); n++; } }); T.ferme(); if(FIN) FIN(BASE[0][0], n + " type" + (n > 1 ? "s" : "") + " ajouté" + (n > 1 ? "s" : "") + " : Nuisibles"); };
   T.depuisBase = function(id){ var t = T.tous().filter(function(z){ return z.id === id; })[0]; if(t && t.off) T.masque(id, false); T.modifie(id); };
-  T.zero = function(){ OUV = false; W = {id: "", nom: "", ic: "🔧", infos: [], ctrls: [{id: "c0", n: "Bon état", t: "ouinon", o: [], u: ""}], rouge: true}; dessine(); };
+  T.zero = function(){ OUV = false; W = {id: "", nom: "", ic: "🔧", infos: [], ctrls: [{id: "c0", n: "Bon état", t: "ouinon", o: [], u: ""}], rouge: true, cst: {on: 1, ok: "Conforme", su: "À surveiller", na: "Non accessible"}, past: [], cpt: []}; dessine(); };
   T.depuis = function(k, i){ OUV = false; var t = duModele(k, MOD[k].t[i]), d = T.est(t.id); W = d || t; if(!d) W.neuf = MOD[k].t[i][1]; dessine(); };
   T.modifie = function(id, fin){ OUV = false; FIN = fin || FIN; W = T.tous().filter(function(t){ return t.id === id; })[0]; dessine(); };
   function ligne(L, c, i){
@@ -207,7 +232,27 @@
       + '<input placeholder="+ réponse" onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur()}" onchange="tfEq.oAdd(' + q + ',this.value)"></div>';
     if(ctl && (c.t === "nombre" || c.t === "pct")) sous = '<div class="eqo nb">Normal entre <input type="number" step="any" value="' + esc(c.min) + '" oninput="tfEq.set(' + q + ',\'min\',this.value)"> et <input type="number" step="any" value="' + esc(c.max) + '" oninput="tfEq.set(' + q + ',\'max\',this.value)">' + (c.t === "nombre" ? ' unité <input value="' + esc(c.u) + '" oninput="tfEq.set(' + q + ',\'u\',this.value)">' : "%") + '</div>';
     return '<div class="eql" data-l="' + L + '" data-i="' + i + '"><div><span class="eqg" title="Glisser pour changer l’ordre" onpointerdown="tfEq.glisse(event,' + q + ')">⋮⋮</span><input class="eqnm" value="' + esc(c.n) + '" placeholder="' + (ctl ? "Ex. : Pression correcte" : "Ex. : Marque") + '" oninput="tfEq.set(' + q + ',\'n\',this.value)">'
-      + '<select onchange="tfEq.set(' + q + ',\'t\',this.value,1)">' + ks.map(function(k){ return '<option value="' + k + '"' + (k === c.t ? " selected" : "") + '>' + REP[k] + '</option>'; }).join("") + '</select><button type="button" class="eqd" onclick="tfEq.sup(' + q + ')" aria-label="Retirer">✕</button></div>' + sous + '</div>';
+      + '<select onchange="tfEq.set(' + q + ',\'t\',this.value,1)">' + ks.map(function(k){ return '<option value="' + k + '"' + (k === c.t ? " selected" : "") + '>' + REP[k] + '</option>'; }).join("") + '</select><button type="button" class="eqd" onclick="tfEq.sup(' + q + ')" aria-label="Retirer">✕</button></div>' + sous
+      + (ctl && !W.base ? '<div class="eqopt">' + sw(c.ob == null ? (c.t === "ouinon" || c.t === "choix") : c.ob, "tfEq.set(" + q + ",'ob'," + ((c.ob == null ? (c.t === "ouinon" || c.t === "choix") : c.ob) ? 0 : 1) + ",1)", "Obligatoire") + sw(!c.int, "tfEq.set(" + q + ",'int'," + (c.int ? 0 : 1) + ",1)", "Visible par le client") + '</div>' : "") + '</div>';
+  }
+  T.bAdd = function(L){ var n = 0; W[L].forEach(function(c){ n = Math.max(n, +String(c.id).slice(1) + 1); }); W[L].push(L === "past" ? {id: "p" + n, n: "", f: "", w: 0} : {id: "k" + n, n: "", u: "", max: ""}); dessine(); var e = pan.querySelectorAll('[data-b="' + L + '"] .eqnm'); e[e.length - 1].focus(); };
+  T.bSet = function(L, i, k, v, r){ W[L][i][k] = v; if(r) dessine(); };
+  T.cSet = function(k, v, r){ W.cst[k] = v; if(r) dessine(); };
+  var sw = function(on, js, lib){ return '<span class="eqsw' + (on ? " on" : "") + '" onclick="' + js + '"><i></i>' + lib + '</span>'; };
+  function blocs(){
+    W.cst = W.cst || {on: 0, ok: "Conforme", su: "À surveiller", na: "Non accessible"}; W.past = W.past || []; W.cpt = W.cpt || [];
+    var K = W.cst, x = function(L, i){ return '<button type="button" class="eqd" onclick="tfEq.sup(\'' + L + '\',' + i + ')" aria-label="Retirer">✕</button>'; };
+    return '<div class="eqc"><label class="eqlb">Le constat</label>' + sw(K.on, "tfEq.cSet('on'," + (K.on ? 0 : 1) + ",1)", "3 gros boutons en haut de la fiche")
+        + (K.on ? '<div class="eqk3 ed"><input value="' + esc(K.ok) + '" oninput="tfEq.cSet(\'ok\',this.value)"><input value="' + esc(K.su) + '" oninput="tfEq.cSet(\'su\',this.value)"><input value="' + esc(K.na) + '" oninput="tfEq.cSet(\'na\',this.value)"></div>'
+          + sw(K.r, "tfEq.cSet('r'," + (K.r ? 0 : 1) + ",1)", "Le bouton du milieu passe l’équipement en rouge" + (K.r ? "" : " (sinon en orange)")) : "") + '</div>'
+      + '<div class="eqc" data-b="past"><label class="eqlb">Les pastilles <small>ce qui a été fait ou vu</small></label>' + W.past.map(function(q, i){
+          return '<div class="eql"><div><input class="eqnm" value="' + esc(q.n) + '" placeholder="Ex. : Recharge faite" oninput="tfEq.bSet(\'past\',' + i + ',\'n\',this.value)"><select onchange="tfEq.bSet(\'past\',' + i + ',\'f\',this.value)">' + [["", "Rien à préciser"], ["texte", "Ouvre un texte"], ["lot", "Ouvre lot + quantité"]].map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === (q.f || "") ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>' + x("past", i) + '</div>'
+            + '<div class="eqopt">' + sw(q.w, "tfEq.bSet('past'," + i + ",'w'," + (q.w ? 0 : 1) + ",1)", "Passe l’équipement en rouge") + sw(!q.int, "tfEq.bSet('past'," + i + ",'int'," + (q.int ? 0 : 1) + ",1)", "Visible par le client") + '</div></div>'; }).join("")
+        + '<a class="eqadd" onclick="tfEq.bAdd(\'past\')">+ Ajouter une pastille</a></div>'
+      + '<div class="eqc" data-b="cpt"><label class="eqlb">Les compteurs <small>des nombres à relever</small></label>' + W.cpt.map(function(q, i){
+          return '<div class="eql"><div><input class="eqnm" value="' + esc(q.n) + '" placeholder="Ex. : Pression" oninput="tfEq.bSet(\'cpt\',' + i + ',\'n\',this.value)"><input class="eqmi" value="' + esc(q.u) + '" placeholder="unité" oninput="tfEq.bSet(\'cpt\',' + i + ',\'u\',this.value)"><input class="eqmi" type="number" step="any" value="' + esc(q.max) + '" placeholder="alerte au-dessus de" title="Au-dessus de ce nombre, l’équipement passe « À surveiller »" oninput="tfEq.bSet(\'cpt\',' + i + ',\'max\',this.value)">' + x("cpt", i) + '</div>'
+            + '<div class="eqopt">' + sw(!q.int, "tfEq.bSet('cpt'," + i + ",'int'," + (q.int ? 0 : 1) + ",1)", "Visible par le client") + '</div></div>'; }).join("")
+        + '<a class="eqadd" onclick="tfEq.bAdd(\'cpt\')">+ Ajouter un compteur</a></div>';
   }
   function dessine(){
     var neuf = !W.id || W.neuf, ics = ICONES.indexOf(W.ic) < 0 ? [W.ic].concat(ICONES) : ICONES;
@@ -216,11 +261,15 @@
       + (W.base ? '<div class="eqc"><label class="eqlb">Contrôles à chaque passage</label><p class="eqp">' + esc(W.res0) + '.<br>Ces contrôles nuisibles sont fixes.</p></div>'
         + '<div class="eqc"><label class="eqlb">Tes contrôles en plus</label>' + W.ctrls.map(function(c, i){ return ligne("ctrls", c, i); }).join("") + '<a class="eqadd" onclick="tfEq.add(\'ctrls\')">+ Ajouter un contrôle</a>'
         + '<p class="eqp">Le technicien les voit sous les contrôles nuisibles. Les réponses sont notées dans l’historique de l’équipement.</p></div>'
+        + (PUCES[W.id] ? '<div class="eqc"><label class="eqlb">Pastilles du relevé</label>' + PUCES[W.id].map(function(q){ var o = W.puces[q[0]] || {};
+            return '<div class="eqpu' + (o.off ? " off" : "") + '"><i class="' + (o.off ? "" : "on") + '" role="switch" aria-checked="' + !o.off + '" title="' + (o.off ? "Afficher" : "Masquer") + '" onclick="tfEq.puce(\'' + q[0] + '\',\'off\',' + (o.off ? 0 : 1) + ')"></i><input value="' + esc(o.n || "") + '" placeholder="' + esc(q[1]) + '"' + (o.off ? " disabled" : "") + ' oninput="tfEq.puce(\'' + q[0] + '\',\'n\',this.value.trim())"></div>'; }).join("")
+          + '<p class="eqp">Éteins une pastille pour la masquer au technicien. Écris dans la case pour changer son nom.</p></div>' : "")
         + '<details class="eqc eqmet"' + (OUV || +W.prix || +W.pose ? " open" : "") + ' ontoggle="tfEq.ouv(this.open)"><summary><b>Prix</b><small>facultatif</small></summary>'
         + '<div class="eqpe"><label>Prix du remplacement (HT)<span><input type="number" min="0" step="any" value="' + esc(W.prix) + '" oninput="tfEq.w(\'prix\',this.value)"> €</span></label><label>Pose et mise en service (HT)<span><input type="number" min="0" step="any" value="' + esc(W.pose) + '" oninput="tfEq.w(\'pose\',this.value)"> €</span></label></div>'
         + '<p class="eqp">Le prix remplit le devis tout seul quand l’équipement est à remplacer.</p></details>'
         : '<div class="eqc"><label class="eqlb">Infos notées une fois, à la pose</label>' + W.infos.map(function(c, i){ return ligne("infos", c, i); }).join("") + '<a class="eqadd" onclick="tfEq.add(\'infos\')">+ Ajouter une info</a></div>'
-        + '<div class="eqc"><label class="eqlb">Contrôles à chaque passage</label>' + W.ctrls.map(function(c, i){ return ligne("ctrls", c, i); }).join("") + '<a class="eqadd" onclick="tfEq.add(\'ctrls\')">+ Ajouter un contrôle</a>'
+        + blocs()
+        + '<div class="eqc"><label class="eqlb">Tes contrôles <small>autant que tu veux</small></label>' + W.ctrls.map(function(c, i){ return ligne("ctrls", c, i); }).join("") + '<a class="eqadd" onclick="tfEq.add(\'ctrls\')">+ Ajouter un contrôle</a>'
         + '<p class="eqp">Écris chaque contrôle pour que « Oui » veuille dire que tout va bien.</p><div class="eqt" onclick="tfEq.w(\'rouge\',' + !W.rouge + ',1)"><span>Un « Non » passe l’équipement en rouge sur le plan<small>' + (W.rouge ? "" : "Désactivé : il passe en orange, « À surveiller ».") + '</small></span><i class="' + (W.rouge ? "on" : "") + '"></i></div></div>')
       + (W.base ? "" : '<details class="eqc eqmet"' + (OUV || +W.prix || +W.pose || +W.tous || +W.ans ? " open" : "") + ' ontoggle="tfEq.ouv(this.open)"><summary><b>Prix et échéances</b><small>facultatif</small></summary>'
         + '<div class="eqpe"><label>Prix du remplacement (HT)<span><input type="number" min="0" step="any" value="' + esc(W.prix) + '" oninput="tfEq.w(\'prix\',this.value)"> €</span></label><label>Pose et mise en service (HT)<span><input type="number" min="0" step="any" value="' + esc(W.pose) + '" oninput="tfEq.w(\'pose\',this.value)"> €</span></label>'
@@ -248,10 +297,11 @@
     if(W.base){
       W.ctrls = W.ctrls.filter(function(c){ c.n = c.n.trim(); return c.n; });
       var seul0 = W.ctrls.filter(function(c){ return c.t === "choix" && c.o.length < 2; })[0]; if(seul0){ err("« " + seul0.n + " » : ajoute au moins deux réponses."); return; }
-      var o = v.base[W.id] = v.base[W.id] || {}; o.nom = nom; o.ic = W.ic; o.ctrls = W.ctrls; o.prix = W.prix || ""; o.pose = W.pose || ""; ecrire(v); }
+      var o = v.base[W.id] = v.base[W.id] || {}; o.nom = nom; o.ic = W.ic; o.ctrls = W.ctrls; o.puces = W.puces || {}; o.prix = W.prix || ""; o.pose = W.pose || ""; ecrire(v); }
     else {
       var plein = function(c){ c.n = c.n.trim(); return c.n; }; W.infos = W.infos.filter(plein); W.ctrls = W.ctrls.filter(plein);
-      if(!W.ctrls.length){ err("Ajoute au moins un contrôle à faire à chaque passage."); return; }
+      W.past = (W.past || []).filter(plein); W.cpt = (W.cpt || []).filter(plein);
+      if(!W.ctrls.length && !(W.cst && W.cst.on) && !W.past.length && !W.cpt.length){ err("Ajoute au moins un contrôle, une pastille, un compteur, ou active le constat."); return; }
       var seul = W.infos.concat(W.ctrls).filter(function(c){ return c.t === "choix" && c.o.length < 2; })[0]; if(seul){ err("« " + seul.n + " » : ajoute au moins deux réponses."); return; }
       W.nom = nom; if(!W.id) W.id = "t_" + Date.now(); delete W.neuf; delete W.off; if(!T.maj(W)){ err("Mémoire du navigateur pleine : le type n’est pas enregistré."); return; }
     }
@@ -422,7 +472,12 @@
 
   var css = document.createElement("style");
   css.textContent = ".eqf,.eqpan,.eqinf{font-family:Inter,system-ui,sans-serif;color:#171A20}.eqf{display:grid;gap:7px;width:100%;margin-top:12px}.eqtop{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.86rem}.eqtop a,.eqbas a,.eqadd{color:#D9480F;font-weight:700;font-size:.78rem;cursor:pointer}.eqtop em{font:600 .74rem Inter;color:#1B8A46}"
-    + ".eqr{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #E6E9EF;border-radius:11px;padding:7px 8px 7px 12px;background:#fff}.eqr.col{display:block;padding:9px 8px 8px 12px}.eqr.man{border-color:#E8930C;background:#FFFAF0}.eqn{font-size:.8rem;font-weight:600;min-width:0}.eqseg{display:inline-flex;gap:3px;background:#F1F3F7;border-radius:9px;padding:3px;flex:none}.eqseg.l{display:flex;flex-wrap:wrap;margin:7px 0 0 -4px}.eqseg b{flex:1;text-align:center;font-size:.78rem;font-weight:700;color:#5B6373;padding:8px 13px;border-radius:7px;cursor:pointer;white-space:nowrap}.eqseg.l b{padding:8px 8px}.eqplus .eqseg b.on.ok{background:#1E3350;color:#fff;border-color:#1E3350}.eqseg b.on{color:#fff}.eqseg b.ok{background:#1B8A46}.eqseg b.conso{background:#B86E00}.eqseg b.alerte{background:#DC2626}"
+    + ".eqr{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #E6E9EF;border-radius:11px;padding:7px 8px 7px 12px;background:#fff}.eqr.col{display:block;padding:9px 8px 8px 12px}.eqr.man{border-color:#E8930C;background:#FFFAF0}.eqn{font-size:.8rem;font-weight:600;min-width:0}.eqseg{display:inline-flex;gap:3px;background:#F1F3F7;border-radius:9px;padding:3px;flex:none}.eqseg.l{display:flex;flex-wrap:wrap;margin:7px 0 0 -4px}.eqseg b{flex:1;text-align:center;font-size:.78rem;font-weight:700;color:#5B6373;padding:8px 13px;border-radius:7px;cursor:pointer;white-space:nowrap}.eqseg.l b{padding:8px 8px}.eqk3{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.eqk3 a{border:1.5px solid #E5E8EE;border-radius:12px;padding:10px 4px;text-align:center;font:700 .8rem Inter,sans-serif;color:#3A404B;cursor:pointer;background:#fff}.eqk3 a i{display:block;font-style:normal;font-size:1.15rem;margin-bottom:2px}.eqk3 a.on.ok{border-color:#1B8A46;background:#E8F6EE;color:#1B8A46}.eqk3 a.on.su{border-color:#E8930C;background:#FEF6E7;color:#A16207}.eqk3.ed{margin:10px 0}[data-b=past] .eql select{width:200px;flex:none}.eqk3.ed input{min-width:0;border:1.5px solid #E5E8EE;border-radius:10px;padding:9px 10px;font:700 .82rem Inter,sans-serif;text-align:center}"
+    + ".eqpa{display:flex;flex-wrap:wrap;gap:6px}.eqpa a{border:1.5px dashed #C9CDD6;border-radius:999px;padding:6px 12px;font:700 .76rem Inter,sans-serif;color:#3A404B;cursor:pointer}.eqpa a:before{content:\"+ \"}.eqpa a.on{border-style:solid;border-color:#1E3350;background:#EEF1F6;color:#1E3350}.eqpa a.on:before{content:\"✓ \"}.eqpa a.w{border-color:#F3B4AE;color:#B3261E}.eqpa a.w.on{border-color:#DC2626;background:#FBE5E3}"
+    + ".eqpf{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:1.5px solid #1E3350;background:#F7F9FC;border-radius:12px;padding:9px 11px}.eqpf[hidden]{display:none}.eqpf label{font:700 .68rem Inter,sans-serif;color:#6B7280;display:block}.eqpf label.l1{grid-column:1/3}.eqpf input{display:block;width:100%;margin-top:4px;border:1.5px solid #E5E8EE;border-radius:9px;padding:7px 9px;font:600 .82rem Inter,sans-serif;background:#fff}"
+    + ".eqcp{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.eqcp label{border:1.5px solid #E5E8EE;border-radius:12px;padding:7px 6px;text-align:center;background:#fff}.eqcp input{width:100%;border:0;outline:0;text-align:center;font:800 1.05rem Inter,sans-serif;color:#16181D;background:transparent}.eqcp span{display:block;font:700 .66rem Inter,sans-serif;color:#6B7280}"
+    + ".eqsw{display:inline-flex;align-items:center;gap:8px;font:600 .76rem Inter,sans-serif;color:#3A404B;cursor:pointer;user-select:none}.eqsw i{flex:none;width:30px;height:17px;border-radius:9px;background:#CDD2DB;position:relative;transition:.15s}.eqsw i:after{content:\"\";position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:.15s}.eqsw.on i{background:#16A34A}.eqsw.on i:after{left:15px}.eqopt{display:flex;flex-wrap:wrap;gap:6px 18px;padding:7px 0 2px 2px}.eqlb small{font-weight:600;color:#9AA0AC;margin-left:6px}.eqmi{width:92px;flex:none;border:1.5px solid #E5E8EE;border-radius:10px;padding:9px 8px;font:600 .8rem Inter,sans-serif}.eqmi[type=number]{width:150px}"
+    + ".eqpu{display:flex;align-items:center;gap:12px;padding:7px 0;border-top:1px solid #F0F1F4}.eqpu:first-of-type{border-top:0}.eqpu i{flex:none;width:36px;height:20px;border-radius:11px;background:#CDD2DB;position:relative;cursor:pointer;transition:.15s}.eqpu i:after{content:\"\";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}.eqpu i.on{background:#16A34A}.eqpu i.on:after{left:18px}.eqpu input{flex:1;min-width:0;border:1.5px solid #E5E8EE;border-radius:10px;padding:9px 12px;font:600 .86rem Inter,sans-serif;color:#16181D;background:#fff}.eqpu input::placeholder{color:#16181D;opacity:1}.eqpu.off input{background:#F6F7F9;text-decoration:line-through}.eqpu.off input::placeholder{color:#9AA0AC}.eqplus .eqseg b.on.ok{background:#1E3350;color:#fff;border-color:#1E3350}.eqseg b.on{color:#fff}.eqseg b.ok{background:#1B8A46}.eqseg b.conso{background:#B86E00}.eqseg b.alerte{background:#DC2626}"
     + ".eqin{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:600;color:#6B7280}.eqin input{width:104px;text-align:right}.eqin input[type=text],.eqin input[type=date]{width:140px;text-align:left}.eqf input,.eqinf input,.eqinf select,.eqpan input,.eqpan select{border:1px solid #DFE3EA;border-radius:9px;padding:9px 10px;font:600 .82rem Inter,system-ui,sans-serif;color:#171A20;background:#fff;min-width:0;box-sizing:border-box}.eqf .eqnote{width:100%}.eqf input:focus,.eqinf input:focus,.eqpan input:focus,.eqpan select:focus{outline:2px solid #FFB693;border-color:#FF5A1F}.eqph{font-size:.78rem;font-weight:700;color:#1E3350;border:1px solid #DFE3EA;border-radius:9px;padding:8px 12px;cursor:pointer}.eqph.on{color:#1B8A46;border-color:#BFE5CD}"
     + ".eqal{font-size:.77rem;font-weight:600;line-height:1.45;border-radius:10px;padding:9px 12px}.eqal:empty{display:none}.eqal.alerte{background:#FDF0F0;color:#B42323}.eqal.conso{background:#FFF7E6;color:#8A5300}.eqgo{border:0;border-radius:11px;background:#FF5A1F;color:#fff;font:700 .86rem Inter,system-ui,sans-serif;padding:13px;cursor:pointer;width:100%}.eqbas{display:flex;justify-content:space-between;padding:4px 2px}.eqbas a{color:#5B6373}"
     + ".eqinf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}.eqinf label{display:block;margin:0!important}.eqinf span{display:block;font-size:.7rem;font-weight:600;color:#6B7280;margin-bottom:3px}.eqinf input,.eqinf select{width:100%!important;margin:0!important}"
