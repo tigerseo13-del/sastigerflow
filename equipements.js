@@ -59,7 +59,12 @@
     piscines: {nom: "Piscines", ic: "🏊", t: [
       ["filtration", "Pompe et filtre", "🌀", ["Marque|texte", "Débit|texte"], ["Pression du filtre|nombre||bar", "Aucune fuite|ouinon", "Panier propre|ouinon", ETAT]],
       ["eau", "Qualité de l'eau", "🏊", ["Volume du bassin|texte", "Traitement|choix|Chlore,Sel,Brome"], ["pH|nombre", "Chlore libre|nombre||mg/L", "Température|nombre||°C", "Eau claire|ouinon"]],
-      ["localpiscine", "Local technique", "🧰", ["Emplacement de la clé|texte"], ["Propre et ventilé|ouinon", "Produits rangés|ouinon", "Coffret électrique en bon état|ouinon"]]]}
+      ["localpiscine", "Local technique", "🧰", ["Emplacement de la clé|texte"], ["Propre et ventilé|ouinon", "Produits rangés|ouinon", "Coffret électrique en bon état|ouinon"]]]},
+    /* 25/12 (Jo : « pourquoi ici j'ai pas le truc Ekomille comme on a vu ») : l'Ekomille construit brique par brique, tout se modifie.
+       Le type nuisible d'origine « Ekomille » garde sa fiche fixe pour les appareils déjà posés. */
+    nuisplus: {nom: "Nuisibles à modifier", ic: "🪤", t: [
+      ["ekomille", "Ekomille (modifiable)", "🪤", ["N° de série|texte", "Emplacement précis|texte"], ["Espèce|choix|Souris,Rat,Autre", "Entretien de l’appareil|titre", "Bac de collecte vidé|ouinon", "Liquide conservateur (Ekofix)|choix|RAS,Complété,Changé", "Graines / appât rechargés|ouinon", ETAT],
+        ["Appareil nettoyé", "Déplacé|texte", "Appareil abîmé|texte|1"], ["Rongeurs capturés"]]]}
   };
   var ICONES = "🧯 💡 💧 🚨 🔔 🚪 🔧 🔥 ❄️ 🌀 ⚙️ 🛢️ 🕳️ ⚡ 📷 🔒 🛗 🌿 🐀 🪤 🧰".split(" ");
   /* une réponse « À surveiller » passe en orange, « À remplacer » en rouge ; l'utilisateur peut changer la couleur */
@@ -296,7 +301,7 @@
     var neuf = !W.id || W.neuf, ics = ICONES.indexOf(W.ic) < 0 ? [W.ic].concat(ICONES) : ICONES;
     panneau(tete(neuf ? "Nouveau type d’équipement" : "Modifier le type", W.neuf ? "Parti du modèle « " + esc(W.neuf) + " ». Tu changes ce que tu veux." : W.base ? "Type du modèle Nuisibles. Tu changes le nom, l’icône, le prix, et tu ajoutes tes contrôles." : "Valable pour tous tes clients.")
       + '<div class="eqc"><label class="eqlb">Nom <b>*</b></label><input class="eqnom" id="eq-nom" value="' + esc(W.nom) + '" placeholder="Ex. : Extincteur" oninput="tfEq.w(\'nom\',this.value)"><label class="eqlb">Icône</label><div class="eqics">' + ics.map(function(k){ return '<a class="' + (k === W.ic ? "on" : "") + '" onclick="tfEq.w(\'ic\',\'' + k + '\',1)">' + k + '</a>'; }).join("") + '</div></div>'
-      + (W.base ? '<div class="eqc"><label class="eqlb">Contrôles à chaque passage</label><p class="eqp">' + esc(W.res0) + '.<br>Ces contrôles nuisibles sont fixes.</p></div>'
+      + (W.base ? '<div class="eqc"><label class="eqlb">Contrôles à chaque passage</label><p class="eqp">' + esc(W.res0) + '.<br>Ces contrôles nuisibles sont fixes.</p>' + (W.id === "eko" ? '<a class="eqadd" style="display:inline-block;margin-top:8px" onclick="tfEq.depuis(\'nuisplus\',0)">Tout modifier : partir de l’Ekomille modifiable →</a>' : '') + '</div>'
         + '<div class="eqc"><label class="eqlb">Tes contrôles en plus</label>' + W.ctrls.map(function(c, i){ return ligne("ctrls", c, i); }).join("") + '<a class="eqadd" onclick="tfEq.add(\'ctrls\')">+ Ajouter un contrôle</a>'
         + '<p class="eqp">Le technicien les voit sous les contrôles nuisibles. Les réponses sont notées dans l’historique de l’équipement.</p></div>'
         + (PUCES[W.id] ? '<div class="eqc"><label class="eqlb">Pastilles du relevé</label>' + PUCES[W.id].map(function(q){ var o = W.puces[q[0]] || {};
