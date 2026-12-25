@@ -3,7 +3,7 @@
 <head>
 <link rel="preload" as="image" href="logo-tigre.png">
 <meta charset="UTF-8">
-<script src="equipements.js?v=3"></script>
+<script src="equipements.js?v=4"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="light only">
 <!-- 31/07 (demande patron) : épinglée sur l'écran d'accueil iPhone, la page
@@ -2563,6 +2563,7 @@ function planBloc(m){
 }
 /* ⚠️ leçon du jour côté bureau : on mute le poste DANS l'objet qu'on sauve. */
 tfEq.enregistre = o => pbEcrit(o.id, p => { tfEq.applique(p, o); return o.txt; });
+pbActs = (o => p => tfEq.plusForm(p) + o(p))(pbActs);
 tfEq.photo = id => pbPhoto(id);
 function pbEcrit(id, muta){
   const m = M[CURID]; if(!m) return;
@@ -2572,7 +2573,8 @@ function pbEcrit(id, muta){
     const pl = all[k], p = ((pl || {}).postes || []).find(x => x.id === id);
     if(!p) return;
     const SNAP2 = JSON.parse(JSON.stringify(p));
-    const t = muta(p, pl);
+    let t = muta(p, pl);
+    if(!/non accessible/i.test(t)){ const pq = tfEq.plusPrend(p); if(pq.r.length){ p.rep = pq.r; t += pq.txt; } }
     p.releve = pbAuj();
     p.hist = [[pbAuj(), t + " — relevé mobile", (window.TF_USER || "Thomas")]].concat(p.hist || []);
     const PERS = tfPersist(pl, p);

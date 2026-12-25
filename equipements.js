@@ -67,9 +67,10 @@
   T.est = function(id){ return lire().types.filter(function(t){ return t.id === id; })[0] || null; };
   T.tous = function(){
     var v = lire();
-    return BASE.map(function(b){ var o = v.base[b[0]] || {}; return {id: b[0], nom: o.nom || b[1], ic: o.ic || b[2], off: !!o.off, base: true, mod: "nuisibles", res: b[3], perso: !!(o.nom || o.ic)}; })
+    return BASE.map(function(b){ var o = v.base[b[0]] || {}; return {id: b[0], nom: o.nom || b[1], ic: o.ic || b[2], off: !!o.off, base: true, mod: "nuisibles", res: b[3] + ((o.ctrls || []).length ? " + " + o.ctrls.map(function(c){ return c.n; }).join(", ") : ""), res0: b[3], perso: !!(o.nom || o.ic), prix: o.prix || "", pose: o.pose || "", ctrls: JSON.parse(JSON.stringify(o.ctrls || [])), infos: []}; })
       .concat(v.types.map(function(t){ t.res = t.ctrls.map(function(c){ return c.n; }).join(", "); return t; }));
   };
+  T.prm = function(id){ return T.est(id) || T.tous().filter(function(t){ return t.id === (id || "pa"); })[0] || {}; };
   T.actifs = function(){ return T.tous().filter(function(t){ return !t.off; }); };
   T.nuisibles = function(){ return T.actifs().some(function(t){ return t.base; }); };
   T.nomMod = function(k){ return k === "nuisibles" ? "Nuisibles" : MOD[k] ? MOD[k].nom : "Mes types"; };
@@ -114,6 +115,23 @@
       + '<div class="eqbas"><a onclick="tfEq.nonacc()">Non accessible aujourd’hui</a>' + (T.annule ? '<a onclick="tfEq.oublie();tfEq.annule()">Annuler</a>' : "") + '</div></div>';
     setTimeout(T.peint, 0);
     return h;
+  };
+  var PV = {};
+  T.plusForm = function(x){
+    if(x.eq) return ""; var cs = T.prm(x.type).ctrls || []; if(!cs.length) return "";
+    var V = PV[x.id] = PV[x.id] || {}, q = "'" + esc(x.id) + "'";
+    return '<div class="eqf eqplus" onclick="event.stopPropagation()"><div class="eqtop"><b>Tes contrôles</b></div>' + cs.map(function(c){
+      var v = V[c.id], lab = '<span class="eqn">' + esc(c.n) + '</span>', L = c.t === "choix" ? c.o.map(function(o){ return o.v; }) : ["Oui", "Non"];
+      if(c.t === "ouinon" || c.t === "choix" || c.t === "photo") return '<div class="eqr' + (c.t === "choix" ? " col" : "") + '">' + lab + '<span class="eqseg' + (c.t === "choix" ? " l" : "") + '">' + L.map(function(o){ return '<b class="' + (v === o ? "on ok" : "") + '" onclick="tfEq.plusRep(this,' + q + ',\'' + c.id + '\')">' + esc(o) + '</b>'; }).join("") + '</span></div>';
+      return '<div class="eqr">' + lab + '<span class="eqin"><input type="' + (c.t === "date" ? "date" : c.t === "texte" ? "text" : "number") + '" step="any" value="' + esc(v || "") + '" oninput="tfEq.plusSet(' + q + ',\'' + c.id + '\',this.value)">' + (c.t === "pct" ? "%" : esc(c.u || "")) + '</span></div>';
+    }).join("") + '</div>';
+  };
+  T.plusSet = function(pid, cid, v){ (PV[pid] = PV[pid] || {})[cid] = v; };
+  T.plusRep = function(el, pid, cid){ var on = el.classList.contains("on"); el.parentNode.querySelectorAll("b").forEach(function(b){ b.className = ""; }); if(!on) el.className = "on ok"; T.plusSet(pid, cid, on ? "" : el.textContent); };
+  T.plusPrend = function(x){
+    var V = PV[x.id] || {}, r = []; delete PV[x.id]; if(x.eq) return {r: [], txt: ""};
+    (T.prm(x.type).ctrls || []).forEach(function(c){ var v = String(V[c.id] == null ? "" : V[c.id]).trim(); if(v) r.push([c.n, T.val(v) + (c.t === "pct" ? " %" : c.u ? " " + c.u : ""), "ok"]); });
+    return {r: r, txt: r.length ? " — " + r.map(function(q){ return q[0] + " : " + q[1]; }).join(", ") : ""};
   };
   function reps(c, t){ return c.t === "ouinon" ? [{v: "Oui", s: "ok"}, {v: "Non", s: t.rouge ? "alerte" : "conso"}] : c.o; }
   function etatDe(c, v, t){
@@ -193,9 +211,14 @@
   }
   function dessine(){
     var neuf = !W.id || W.neuf, ics = ICONES.indexOf(W.ic) < 0 ? [W.ic].concat(ICONES) : ICONES;
-    panneau(tete(neuf ? "Nouveau type d’équipement" : "Modifier le type", W.neuf ? "Parti du modèle « " + esc(W.neuf) + " ». Tu changes ce que tu veux." : W.base ? "Type du modèle Nuisibles." : "Valable pour tous tes clients.")
+    panneau(tete(neuf ? "Nouveau type d’équipement" : "Modifier le type", W.neuf ? "Parti du modèle « " + esc(W.neuf) + " ». Tu changes ce que tu veux." : W.base ? "Type du modèle Nuisibles. Tu changes le nom, l’icône, le prix, et tu ajoutes tes contrôles." : "Valable pour tous tes clients.")
       + '<div class="eqc"><label class="eqlb">Nom <b>*</b></label><input class="eqnom" id="eq-nom" value="' + esc(W.nom) + '" placeholder="Ex. : Extincteur" oninput="tfEq.w(\'nom\',this.value)"><label class="eqlb">Icône</label><div class="eqics">' + ics.map(function(k){ return '<a class="' + (k === W.ic ? "on" : "") + '" onclick="tfEq.w(\'ic\',\'' + k + '\',1)">' + k + '</a>'; }).join("") + '</div></div>'
-      + (W.base ? '<div class="eqc"><label class="eqlb">Contrôles à chaque passage</label><p class="eqp">' + esc(W.res) + '.<br>Ce formulaire est spécialisé nuisibles : son nom et son icône se changent, ses contrôles sont fixes.</p></div>'
+      + (W.base ? '<div class="eqc"><label class="eqlb">Contrôles à chaque passage</label><p class="eqp">' + esc(W.res0) + '.<br>Ces contrôles nuisibles sont fixes.</p></div>'
+        + '<div class="eqc"><label class="eqlb">Tes contrôles en plus</label>' + W.ctrls.map(function(c, i){ return ligne("ctrls", c, i); }).join("") + '<a class="eqadd" onclick="tfEq.add(\'ctrls\')">+ Ajouter un contrôle</a>'
+        + '<p class="eqp">Le technicien les voit sous les contrôles nuisibles. Les réponses sont notées dans l’historique de l’équipement.</p></div>'
+        + '<details class="eqc eqmet"' + (OUV || +W.prix || +W.pose ? " open" : "") + ' ontoggle="tfEq.ouv(this.open)"><summary><b>Prix</b><small>facultatif</small></summary>'
+        + '<div class="eqpe"><label>Prix du remplacement (HT)<span><input type="number" min="0" step="any" value="' + esc(W.prix) + '" oninput="tfEq.w(\'prix\',this.value)"> €</span></label><label>Pose et mise en service (HT)<span><input type="number" min="0" step="any" value="' + esc(W.pose) + '" oninput="tfEq.w(\'pose\',this.value)"> €</span></label></div>'
+        + '<p class="eqp">Le prix remplit le devis tout seul quand l’équipement est à remplacer.</p></details>'
         : '<div class="eqc"><label class="eqlb">Infos notées une fois, à la pose</label>' + W.infos.map(function(c, i){ return ligne("infos", c, i); }).join("") + '<a class="eqadd" onclick="tfEq.add(\'infos\')">+ Ajouter une info</a></div>'
         + '<div class="eqc"><label class="eqlb">Contrôles à chaque passage</label>' + W.ctrls.map(function(c, i){ return ligne("ctrls", c, i); }).join("") + '<a class="eqadd" onclick="tfEq.add(\'ctrls\')">+ Ajouter un contrôle</a>'
         + '<p class="eqp">Écris chaque contrôle pour que « Oui » veuille dire que tout va bien.</p><div class="eqt" onclick="tfEq.w(\'rouge\',' + !W.rouge + ',1)"><span>Un « Non » passe l’équipement en rouge sur le plan<small>' + (W.rouge ? "" : "Désactivé : il passe en orange, « À surveiller ».") + '</small></span><i class="' + (W.rouge ? "on" : "") + '"></i></div></div>')
@@ -222,7 +245,10 @@
     var err = function(m){ document.getElementById("eq-err").textContent = m; }, v = lire(), nom = W.nom.trim(), neuf = !W.id || W.neuf;
     if(!nom){ err("Donne un nom à ce type."); document.getElementById("eq-nom").focus(); return; }
     if(T.tous().some(function(t){ return t.id !== W.id && t.nom.toLowerCase() === nom.toLowerCase(); })){ err("Un autre type porte déjà ce nom."); return; }
-    if(W.base){ v.base[W.id] = v.base[W.id] || {}; v.base[W.id].nom = nom; v.base[W.id].ic = W.ic; ecrire(v); }
+    if(W.base){
+      W.ctrls = W.ctrls.filter(function(c){ c.n = c.n.trim(); return c.n; });
+      var seul0 = W.ctrls.filter(function(c){ return c.t === "choix" && c.o.length < 2; })[0]; if(seul0){ err("« " + seul0.n + " » : ajoute au moins deux réponses."); return; }
+      var o = v.base[W.id] = v.base[W.id] || {}; o.nom = nom; o.ic = W.ic; o.ctrls = W.ctrls; o.prix = W.prix || ""; o.pose = W.pose || ""; ecrire(v); }
     else {
       var plein = function(c){ c.n = c.n.trim(); return c.n; }; W.infos = W.infos.filter(plein); W.ctrls = W.ctrls.filter(plein);
       if(!W.ctrls.length){ err("Ajoute au moins un contrôle à faire à chaque passage."); return; }
@@ -288,7 +314,7 @@
   /* ce qu'il y a à faire sur cet équipement, en une ligne */
   T.afaire = function(x, f){
     var e = T.ech(x, f), r = {k: "", txt: "", ech: e};
-    if(x.statut === "alerte"){ r.k = "r"; r.devis = !!x.eq; r.txt = x.eq ? (x.rep || []).filter(function(q){ return q[2] === "alerte"; }).map(function(q){ return q[0] + " : " + q[1]; })[0] || "À traiter" : "À remplacer"; }
+    if(x.statut === "alerte"){ r.k = "r"; r.devis = true; r.txt = x.eq ? (x.rep || []).filter(function(q){ return q[2] === "alerte"; }).map(function(q){ return q[0] + " : " + q[1]; })[0] || "À traiter" : "À remplacer"; }
     else if(e.du){ r.k = "o"; r.devis = true; r.txt = e.passe ? "Remplacement dépassé (" + e.quand + ")" : "À remplacer " + e.quand; }
     else if(!e.ctl || e.tard){ r.k = "o"; r.txt = "À contrôler"; }
     return r;
@@ -300,8 +326,8 @@
   T.devis = function(cle, ids){
     var P = JSON.parse(localStorage.getItem("tigerflow-plans")), pl = P[cle], i = cle.indexOf("|"), xs = pl.postes.filter(function(x){ return ids.indexOf(x.id) > -1; }), L = [], pose = {};
     xs.forEach(function(x){
-      var t = T.est(x.type) || {}, d = (x.infos || []).filter(function(q){ return !AN.test(q[0]) && !SERIE.test(q[0]) && !/marque/i.test(q[0]); }).slice(0, 2).map(function(q){ return T.val(q[1]); }).join(" ");
-      L.push({designation: "Remplacement " + x.eq.nom.charAt(0).toLowerCase() + x.eq.nom.slice(1) + (d ? " " + d : ""), desc: "N° " + (x.nom || x.id.split("-")[1]) + (x.zone ? " · " + x.zone : "") + " · " + T.afaire(x, pl.freq).txt, qte: 1, pu: +t.prix || 0, tva: 20, emo: x.eq.ic, img: ""});
+      var t = T.prm(x.type), eq = x.eq || {nom: t.nom || "équipement", ic: t.ic || "🔧"}, d = (x.infos || []).filter(function(q){ return !AN.test(q[0]) && !SERIE.test(q[0]) && !/marque/i.test(q[0]); }).slice(0, 2).map(function(q){ return T.val(q[1]); }).join(" ");
+      L.push({designation: "Remplacement " + eq.nom.charAt(0).toLowerCase() + eq.nom.slice(1) + (d ? " " + d : ""), desc: "N° " + (x.nom || x.id.split("-")[1]) + (x.zone ? " · " + x.zone : "") + " · " + T.afaire(x, pl.freq).txt, qte: 1, pu: +t.prix || 0, tva: 20, emo: eq.ic, img: ""});
       if(+t.pose) pose[t.pose] = (pose[t.pose] || 0) + 1;
     });
     Object.keys(pose).forEach(function(p){ L.push({designation: "Pose et mise en service", desc: "", qte: pose[p], pu: +p, tva: 20, emo: "🔧", img: ""}); });
@@ -396,7 +422,7 @@
 
   var css = document.createElement("style");
   css.textContent = ".eqf,.eqpan,.eqinf{font-family:Inter,system-ui,sans-serif;color:#171A20}.eqf{display:grid;gap:7px;width:100%;margin-top:12px}.eqtop{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.86rem}.eqtop a,.eqbas a,.eqadd{color:#D9480F;font-weight:700;font-size:.78rem;cursor:pointer}.eqtop em{font:600 .74rem Inter;color:#1B8A46}"
-    + ".eqr{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #E6E9EF;border-radius:11px;padding:7px 8px 7px 12px;background:#fff}.eqr.col{display:block;padding:9px 8px 8px 12px}.eqr.man{border-color:#E8930C;background:#FFFAF0}.eqn{font-size:.8rem;font-weight:600;min-width:0}.eqseg{display:inline-flex;gap:3px;background:#F1F3F7;border-radius:9px;padding:3px;flex:none}.eqseg.l{display:flex;flex-wrap:wrap;margin:7px 0 0 -4px}.eqseg b{flex:1;text-align:center;font-size:.78rem;font-weight:700;color:#5B6373;padding:8px 13px;border-radius:7px;cursor:pointer;white-space:nowrap}.eqseg.l b{padding:8px 8px}.eqseg b.on{color:#fff}.eqseg b.ok{background:#1B8A46}.eqseg b.conso{background:#B86E00}.eqseg b.alerte{background:#DC2626}"
+    + ".eqr{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #E6E9EF;border-radius:11px;padding:7px 8px 7px 12px;background:#fff}.eqr.col{display:block;padding:9px 8px 8px 12px}.eqr.man{border-color:#E8930C;background:#FFFAF0}.eqn{font-size:.8rem;font-weight:600;min-width:0}.eqseg{display:inline-flex;gap:3px;background:#F1F3F7;border-radius:9px;padding:3px;flex:none}.eqseg.l{display:flex;flex-wrap:wrap;margin:7px 0 0 -4px}.eqseg b{flex:1;text-align:center;font-size:.78rem;font-weight:700;color:#5B6373;padding:8px 13px;border-radius:7px;cursor:pointer;white-space:nowrap}.eqseg.l b{padding:8px 8px}.eqplus .eqseg b.on.ok{background:#1E3350;color:#fff;border-color:#1E3350}.eqseg b.on{color:#fff}.eqseg b.ok{background:#1B8A46}.eqseg b.conso{background:#B86E00}.eqseg b.alerte{background:#DC2626}"
     + ".eqin{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:600;color:#6B7280}.eqin input{width:104px;text-align:right}.eqin input[type=text],.eqin input[type=date]{width:140px;text-align:left}.eqf input,.eqinf input,.eqinf select,.eqpan input,.eqpan select{border:1px solid #DFE3EA;border-radius:9px;padding:9px 10px;font:600 .82rem Inter,system-ui,sans-serif;color:#171A20;background:#fff;min-width:0;box-sizing:border-box}.eqf .eqnote{width:100%}.eqf input:focus,.eqinf input:focus,.eqpan input:focus,.eqpan select:focus{outline:2px solid #FFB693;border-color:#FF5A1F}.eqph{font-size:.78rem;font-weight:700;color:#1E3350;border:1px solid #DFE3EA;border-radius:9px;padding:8px 12px;cursor:pointer}.eqph.on{color:#1B8A46;border-color:#BFE5CD}"
     + ".eqal{font-size:.77rem;font-weight:600;line-height:1.45;border-radius:10px;padding:9px 12px}.eqal:empty{display:none}.eqal.alerte{background:#FDF0F0;color:#B42323}.eqal.conso{background:#FFF7E6;color:#8A5300}.eqgo{border:0;border-radius:11px;background:#FF5A1F;color:#fff;font:700 .86rem Inter,system-ui,sans-serif;padding:13px;cursor:pointer;width:100%}.eqbas{display:flex;justify-content:space-between;padding:4px 2px}.eqbas a{color:#5B6373}"
     + ".eqinf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}.eqinf label{display:block;margin:0!important}.eqinf span{display:block;font-size:.7rem;font-weight:600;color:#6B7280;margin-bottom:3px}.eqinf input,.eqinf select{width:100%!important;margin:0!important}"
