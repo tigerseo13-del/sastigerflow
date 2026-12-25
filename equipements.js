@@ -170,11 +170,16 @@
     FIN = fin || FIN; W = null; var la = {}; T.tous().forEach(function(t){ la[t.id] = !t.off; });
     panneau(tete("Nouveau type d’équipement", "Ouvre ton métier et choisis un modèle, ou pars de zéro.")
       + '<button type="button" class="eqc zero" onclick="tfEq.zero()"><b>+ Partir de zéro</b><small>Un nom, une icône, tes contrôles.</small></button>'
+      + (function(){ var reste = BASE.some(function(b){ return !la[b[0]]; }), nm = {}; T.tous().forEach(function(t){ if(t.base) nm[t.id] = t; });
+        return '<details class="eqc eqmet"><summary><i>🐀</i><b>Nuisibles</b><small>' + (reste ? BASE.length + ' modèles' : '✓ dans ta liste') + '</small></summary>' + (reste ? '<a class="eqadd" onclick="tfEq.prendsBase()">Tout ajouter</a>' : "")
+          + BASE.map(function(b){ var t = nm[b[0]]; return '<a class="eqm" onclick="tfEq.depuisBase(\'' + b[0] + '\')"><i>' + t.ic + '</i><b>' + esc(t.nom) + '</b><small>' + (la[b[0]] ? "dans ta liste" : "") + '</small></a>'; }).join("") + '</details>'; })()
       + Object.keys(MOD).map(function(k){ var reste = MOD[k].t.some(function(m){ return !la["m_" + m[0]]; });
         return '<details class="eqc eqmet"><summary><i>' + MOD[k].ic + '</i><b>' + MOD[k].nom + '</b><small>' + (reste ? MOD[k].t.length + ' modèles' : '✓ dans ta liste') + '</small></summary>' + (reste ? '<a class="eqadd" onclick="tfEq.prends(\'' + k + '\')">Tout ajouter</a>' : "")
           + MOD[k].t.map(function(m, i){ var d = la["m_" + m[0]]; return '<a class="eqm" onclick="tfEq.depuis(\'' + k + '\',' + i + ')"><i>' + m[2] + '</i><b>' + m[1] + '</b><small>' + (d ? "dans ta liste" : "") + '</small></a>'; }).join("") + '</details>'; }).join(""));
   };
   T.prends = function(k){ var n = T.modele(k); T.ferme(); if(FIN) FIN("m_" + MOD[k].t[0][0], n + " type" + (n > 1 ? "s" : "") + " ajouté" + (n > 1 ? "s" : "") + " : " + MOD[k].nom); };
+  T.prendsBase = function(){ var n = 0; T.tous().forEach(function(t){ if(t.base && t.off){ T.masque(t.id, false); n++; } }); T.ferme(); if(FIN) FIN(BASE[0][0], n + " type" + (n > 1 ? "s" : "") + " ajouté" + (n > 1 ? "s" : "") + " : Nuisibles"); };
+  T.depuisBase = function(id){ var t = T.tous().filter(function(z){ return z.id === id; })[0]; if(t && t.off) T.masque(id, false); T.modifie(id); };
   T.zero = function(){ OUV = false; W = {id: "", nom: "", ic: "🔧", infos: [], ctrls: [{id: "c0", n: "Bon état", t: "ouinon", o: [], u: ""}], rouge: true}; dessine(); };
   T.depuis = function(k, i){ OUV = false; var t = duModele(k, MOD[k].t[i]), d = T.est(t.id); W = d || t; if(!d) W.neuf = MOD[k].t[i][1]; dessine(); };
   T.modifie = function(id, fin){ OUV = false; FIN = fin || FIN; W = T.tous().filter(function(t){ return t.id === id; })[0]; dessine(); };
