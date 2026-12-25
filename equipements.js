@@ -71,7 +71,11 @@
   function devine(v){ return /remplac|mauvais|h\.?s\.?$|hors|trait|cass|fuite|danger/i.test(v) ? "alerte" : /surveill|moyen|us[ée]|faible|pr[ée]voir/i.test(v) ? "conso" : "ok"; }
   var opts = function(s){ return String(s || "").split(",").map(function(v){ return v.trim(); }).filter(Boolean).map(function(v){ return {v: v, s: devine(v)}; }); };
   function champ(s, i){ var p = s.split("|"); return {id: "c" + i, n: p[0], t: p[1], o: opts(p[2]), u: p[3] || ""}; }
-  function duModele(mk, m){ var t = {id: "m_" + m[0], nom: m[1], ic: m[2], infos: m[3].map(champ), ctrls: m[4].map(champ), rouge: true, mod: mk};
+  /* 25/12 (Jo : « sur tous les matériels, marque et modèle ») : les 3 infos communes à tout matériel, d'office, supprimables */
+  var COM = T.COM = ["Marque", "Modèle", "N° de série"], COMRX = T.COMRX = /^(marque|mod[èe]le|n° de s[ée]rie)$/i;
+  function avecCom(L){ return COM.filter(function(n){ return !L.some(function(s){ return s.split("|")[0].toLowerCase() === n.toLowerCase(); }); }).map(function(n){ return n + "|texte"; }).concat(L)
+    .sort(function(a, b){ var ia = COM.indexOf(a.split("|")[0]), ib = COM.indexOf(b.split("|")[0]); return (ia < 0 ? 9 : ia) - (ib < 0 ? 9 : ib); }); }
+  function duModele(mk, m){ var t = {id: "m_" + m[0], nom: m[1], ic: m[2], infos: avecCom(m[3]).map(champ), ctrls: m[4].map(champ), rouge: true, mod: mk};
     if(m[5]){ t.cst = {on: 1, ok: "Conforme", su: "À surveiller", na: "Non accessible"}; t.past = m[5].map(function(z, i){ var p = z.split("|"); return {id: "p" + i, n: p[0], f: p[1] || "", w: p[2] ? 1 : 0}; }); t.cpt = (m[6] || []).map(function(z, i){ var p = z.split("|"); return {id: "k" + i, n: p[0], u: p[1] || "", max: p[2] || ""}; }); }
     return t; }
 
@@ -239,7 +243,7 @@
   T.prends = function(k){ var n = T.modele(k); T.ferme(); if(FIN) FIN("m_" + MOD[k].t[0][0], n + " type" + (n > 1 ? "s" : "") + " ajouté" + (n > 1 ? "s" : "") + " : " + MOD[k].nom); };
   T.prendsBase = function(){ var n = 0; T.tous().forEach(function(t){ if(t.base && t.off){ T.masque(t.id, false); n++; } }); T.ferme(); if(FIN) FIN(BASE[0][0], n + " type" + (n > 1 ? "s" : "") + " ajouté" + (n > 1 ? "s" : "") + " : Nuisibles"); };
   T.depuisBase = function(id){ var t = T.tous().filter(function(z){ return z.id === id; })[0]; if(t && t.off) T.masque(id, false); T.modifie(id); };
-  T.zero = function(){ OUV = false; SEL = null; MENU = false; W = {id: "", nom: "", ic: "🔧", infos: [], ctrls: [{id: "c0", n: "Bon état", t: "ouinon", o: [], u: ""}], rouge: true, cst: {on: 1, ok: "Conforme", su: "À surveiller", na: "Non accessible"}, past: [], cpt: []}; dessine(); };
+  T.zero = function(){ OUV = false; SEL = null; MENU = false; W = {id: "", nom: "", ic: "🔧", infos: COM.map(function(n, i){ return {id: "c" + i, n: n, t: "texte", o: [], u: ""}; }), ctrls: [{id: "c0", n: "Bon état", t: "ouinon", o: [], u: ""}], rouge: true, cst: {on: 1, ok: "Conforme", su: "À surveiller", na: "Non accessible"}, past: [], cpt: []}; dessine(); };
   T.depuis = function(k, i){ OUV = false; SEL = null; MENU = false; var t = duModele(k, MOD[k].t[i]), d = T.est(t.id); W = d || t; if(!d) W.neuf = MOD[k].t[i][1]; dessine(); };
   T.modifie = function(id, fin){ OUV = false; SEL = null; MENU = false; FIN = fin || FIN; W = T.tous().filter(function(t){ return t.id === id; })[0]; dessine(); };
   function ligne(L, c, i){

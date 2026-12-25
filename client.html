@@ -4,7 +4,7 @@
 <link rel="preload" as="image" href="logo-tigre.png">
 <meta charset="UTF-8">
 <script src="exemple-client.js"></script>
-<script src="equipements.js?v=12"></script>
+<script src="equipements.js?v=13"></script>
 <script src="relance-plan.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="light only">
@@ -3299,24 +3299,50 @@ document.addEventListener("keydown", e => {
 <div class="ipveil" id="eqveil" onclick="if(event.target===this)eqClose()">
   <div class="ipdrawer" style="max-width:520px">
     <div class="iphead"><b>🧰 Ajouter un équipement</b><button class="ipx" aria-label="Fermer" onclick="eqClose()">✕</button></div>
-    <div style="padding:20px 22px;overflow:auto;background:var(--bg,#F4F5F8)">
-      <div class="card" style="padding:18px 20px">
-        <div class="eqlab">Type d'équipement</div>
-        <select class="eqin" id="eq-type" onchange="eqType()"></select>
-        <a onclick="tfEq.nouveau(function(id, m){ eqOpen(); document.getElementById('eq-type').value = id; eqType(); toast(m); })" style="display:inline-block;margin-top:7px;font:700 .76rem Inter,sans-serif;color:#D9480F;cursor:pointer">+ Créer un nouveau type</a>
-        <div id="eq-sitebox" hidden><div class="eqlab">Site</div><select class="eqin" id="eq-site"></select></div>
-        <div class="eqlab">Emplacement</div>
-        <input class="eqin" id="eq-lieu" placeholder="Ex : chaufferie, sous-sol B">
-        <div id="eq-infbox" hidden><div class="eqlab">Infos notées une fois, à la pose</div><div id="eq-infos"></div></div>
-        <p style="margin:14px 0 0;font:500 .76rem/1.45 Inter,sans-serif;color:#6B7180">Le technicien le contrôle à chaque visite. Pas besoin de plan : tu peux le placer sur un plan plus tard.</p>
-        <div style="display:flex;gap:10px;margin-top:16px">
-          <button class="btn" style="flex:1;justify-content:center" onclick="eqClose()">Annuler</button>
-          <button class="btn primary" style="flex:1;justify-content:center" onclick="eqSave()">Enregistrer</button>
+    <div style="padding:18px 20px;overflow:auto;background:var(--bg,#F4F5F8);flex:1">
+      <div class="card eqbk"><h4>L’équipement</h4>
+        <div class="eqlab" style="margin-top:0">Type d’équipement <em>*</em></div>
+        <div class="eqchips" id="eq-chips"></div>
+        <select id="eq-type" onchange="eqType()" style="display:none"></select>
+        <a onclick="tfEq.nouveau(function(id, m){ eqOpen(); document.getElementById('eq-type').value = id; eqType(); toast(m); })" style="display:inline-block;margin-top:9px;font:700 .76rem Inter,sans-serif;color:#D9480F;cursor:pointer">+ Créer un nouveau type</a>
+        <div class="eqr2" id="eq-com">
+          <div><div class="eqlab">Marque</div><input class="eqin" data-eqi="Marque" placeholder="Ex : Saunier Duval"></div>
+          <div><div class="eqlab">Modèle</div><input class="eqin" data-eqi="Modèle" placeholder="Ex : ThemaPlus 25"></div>
+          <div><div class="eqlab">N° de série</div><input class="eqin" data-eqi="N° de série" placeholder="Sur la plaque de l’appareil"></div>
+          <div><div class="eqlab">Quantité</div><input class="eqin" id="eq-qte" type="number" min="1" max="50" value="1"></div>
         </div>
       </div>
+      <div class="card eqbk"><h4>Où et quand</h4>
+        <div id="eq-sitebox" hidden><div class="eqlab" style="margin-top:0">Site du client</div><select class="eqin" id="eq-site"></select></div>
+        <div class="eqlab">Emplacement <em>*</em></div>
+        <input class="eqin" id="eq-lieu" placeholder="Ex : chaufferie, sous-sol B">
+        <div class="eqr2">
+          <div><div class="eqlab">Date d’installation</div><input class="eqin" id="eq-date" type="date" onchange="eqGar()"></div>
+          <div id="eq-garbox" hidden><div class="eqlab">Fin de garantie</div><div class="eqin eqro" id="eq-gar"></div></div>
+        </div>
+      </div>
+      <div class="card eqbk" id="eq-infbox" hidden><h4>Infos de ce type</h4><div id="eq-infos"></div></div>
+      <div class="card eqbk"><h4>Photo et note</h4>
+        <label class="eqph" id="eq-phl"><input type="file" accept="image/*" id="eq-ph" hidden onchange="eqPhoto(this)"><span id="eq-pht">📷 Ajouter une photo de la plaque ou de l’appareil</span></label>
+        <div class="eqlab">Note interne</div>
+        <textarea class="eqin" id="eq-note" rows="2" placeholder="Le client ne la voit pas"></textarea>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;padding:14px 20px;background:#fff;border-top:1px solid var(--line)">
+      <button class="btn" style="flex:1;justify-content:center" onclick="eqClose()">Annuler</button>
+      <button class="btn primary" style="flex:1;justify-content:center" onclick="eqSave()">Enregistrer</button>
     </div>
   </div>
 </div>
+<style>
+#eqveil .ipdrawer{display:flex;flex-direction:column}
+.eqbk{padding:16px 18px;margin-bottom:12px}.eqbk h4{margin:0 0 12px;padding-left:10px;border-left:3px solid var(--orange);font:800 .72rem Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#3B4150}
+.eqbk .eqlab em{color:#E5484D;font-style:normal}.eqr2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.eqchips{display:flex;flex-wrap:wrap;gap:7px}.eqchips a{border:1.5px solid var(--line);border-radius:11px;padding:8px 12px;font:600 .82rem Inter,sans-serif;color:var(--ink);background:#fff;cursor:pointer}
+.eqchips a:hover{border-color:#F3B99F}.eqchips a.on{border-color:var(--orange);background:#FFF4EE;color:#D9480F}
+.eqro{background:#F4F5F8;color:#128A46;font-weight:700}
+.eqph{display:block;border:1.5px dashed #CDD2DC;border-radius:11px;padding:13px;text-align:center;font:600 .8rem Inter,sans-serif;color:#6B7180;cursor:pointer}.eqph:hover{border-color:var(--orange);color:#D9480F}.eqph img{max-height:90px;border-radius:8px;display:block;margin:0 auto 6px}
+</style>
 <script>
 let EQTYPE = "";
 const eqKey = () => "tigerflow-equips-" + cliNom();
@@ -3328,7 +3354,11 @@ function eqOpen(){
   document.getElementById("eq-type").innerHTML = '<option value="">Choisir…</option>' + ts.map(t => '<option value="' + t.id + '">' + t.ic + " " + String(t.nom).replace(/</g, "&lt;") + '</option>').join("");
   document.getElementById("eq-site").innerHTML = P.liste.map(o => '<option value="' + o.k.replace(/"/g, "&quot;") + '">' + (o.site || "Adresse principale").replace(/</g, "&lt;") + '</option>').join("");
   document.getElementById("eq-sitebox").hidden = P.liste.length < 2;
-  document.getElementById("eq-lieu").value = ""; EQTYPE = ""; eqType();
+  document.getElementById("eq-lieu").value = ""; document.getElementById("eq-note").value = ""; document.getElementById("eq-qte").value = 1; EQTOUS = false; EQPH = "";
+  document.getElementById("eq-pht").innerHTML = "📷 Ajouter une photo de la plaque ou de l’appareil";
+  document.querySelectorAll("#eq-com [data-eqi]").forEach(e => { e.value = ""; });
+  const d0 = new Date(); document.getElementById("eq-date").value = d0.getFullYear() + "-" + String(d0.getMonth() + 1).padStart(2, "0") + "-" + String(d0.getDate()).padStart(2, "0");
+  EQTYPE = ""; eqType();
   document.getElementById("eqveil").classList.add("open");
   document.body.style.overflow = "hidden";
 }
@@ -3336,11 +3366,33 @@ function eqClose(){
   document.getElementById("eqveil").classList.remove("open");
   document.body.style.overflow = "";
 }
+let EQTOUS = false, EQPH = "";
+const EQPOSE = /ann[ée]e de pose|date de pose|mise en service/i;   /* déjà demandé par « Date d'installation » */
+/* 25/12 (patron : « fais-moi la template propre ») : 4 blocs. Marque, Modèle, N° de série sont communs à tout matériel ;
+   le bloc « Infos de ce type » ne montre que ce qui est propre au type choisi. */
+function eqChips(){
+  const ts = tfEq.actifs().slice().sort((a, b) => (a.base ? 1 : 0) - (b.base ? 1 : 0)), vus = EQTOUS || ts.length <= 6 ? ts : ts.slice(0, 5).concat(ts.filter((t, i) => i >= 5 && t.id === EQTYPE));
+  document.getElementById("eq-chips").innerHTML = vus.map(t => '<a class="' + (t.id === EQTYPE ? "on" : "") + '" onclick="eqPick(\'' + t.id + '\')">' + t.ic + " " + String(t.nom).replace(/</g, "&lt;") + '</a>').join("")
+    + (vus.length < ts.length ? '<a onclick="EQTOUS=true;eqChips()">⋯ ' + (ts.length - vus.length) + ' autres</a>' : "");
+}
+function eqPick(id){ document.getElementById("eq-type").value = id; eqType(); }
 function eqType(){
   EQTYPE = document.getElementById("eq-type").value;
-  const t = tfEq.est(EQTYPE), a = t && t.infos && t.infos.length && !(t.hid || {}).infos;
-  document.getElementById("eq-infbox").hidden = !a;
-  document.getElementById("eq-infos").innerHTML = a ? tfEq.infosForm(t, []) : "";
+  const t = tfEq.est(EQTYPE), propres = t && !(t.hid || {}).infos ? (t.infos || []).filter(c => !tfEq.COMRX.test(c.n) && !EQPOSE.test(c.n)) : [];
+  document.getElementById("eq-infbox").hidden = !propres.length;
+  document.getElementById("eq-infos").innerHTML = propres.length ? tfEq.infosForm({infos: propres}, []) : "";
+  eqChips(); eqGar();
+}
+function eqGar(){
+  const t = tfEq.est(EQTYPE), v = document.getElementById("eq-date").value, ok = !!(t && +t.gar && v);
+  document.getElementById("eq-garbox").hidden = !ok;
+  if(ok){ const d = new Date(v + "T12:00"); d.setFullYear(d.getFullYear() + +t.gar); document.getElementById("eq-gar").textContent = d.toLocaleDateString("fr-FR") + " · calculée"; }
+}
+function eqPhoto(inp){
+  const f = inp.files && inp.files[0]; if(!f) return; const r = new FileReader();
+  r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 900 / Math.max(im.width, im.height)), cv = document.createElement("canvas"); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+    cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); EQPH = cv.toDataURL("image/jpeg", .72); document.getElementById("eq-pht").innerHTML = '<img src="' + EQPH + '" alt="">Changer la photo'; }; im.src = r.result; };
+  r.readAsDataURL(f); inp.value = "";
 }
 function eqSave(){
   if(!EQTYPE){ toast("Choisis un type d'équipement"); return; }
@@ -3358,16 +3410,23 @@ function eqSave(){
     cx.fillStyle = "#9AA5B5"; cx.font = "600 22px sans-serif"; cx.fillText("Sans plan — positions indicatives", 24, 40);
     pl.niveaux = [{nom: "Rez-de-chaussée", fond: cv.toDataURL("image/jpeg", .7)}]; pl.fond = pl.niveaux[0].fond; pl.sansplan = true;
   }
-  const d = new Date(), auj = String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + String(d.getFullYear()).slice(2);
+  const dv = document.getElementById("eq-date").value, d = dv ? new Date(dv + "T12:00") : new Date(), auj = String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + String(d.getFullYear()).slice(2);
+  const qte = Math.max(1, Math.min(50, parseInt(document.getElementById("eq-qte").value, 10) || 1)), note = document.getElementById("eq-note").value.trim();
+  const com = tfEq.infosLit(document.getElementById("eq-com")), propres = tfEq.infosLit(document.getElementById("eq-infos")); let x;
   const PREF = {pa: "PA-", eko: "EK-", div: "DIV-", mec: "PM-", mon: "MN-", glu: "GL-", phe: "PH-"}, t = tfEq.est(EQTYPE), tn = tfEq.tous().filter(z => z.id === EQTYPE)[0] || {}, n = pl.postes.filter(x => !(x.niv > 0)).length;
-  pl.seq = (pl.seq || 0) + 1;
-  const x = {id: (PREF[EQTYPE] || "EQ-") + pl.seq, x: .1 + (n % 8) * .115, y: .16 + (Math.floor(n / 8) % 6) * .14, niv: 0, type: EQTYPE, zone: lieu.value.trim(), produit: "",
-    statut: EQTYPE === "div" ? "div" : "ok", conso: 0, releve: auj, hist: [[auj, "Équipement installé"]]};
-  if(t){ x.eq = {nom: t.nom, ic: t.ic}; x.infos = tfEq.infosLit(document.getElementById("eq-infos")); }
-  pl.postes.push(x); all[k] = pl;
+  for(let q = 0; q < qte; q++){
+  pl.seq = (pl.seq || 0) + 1; const n2 = n + q;
+  x = {id: (PREF[EQTYPE] || "EQ-") + pl.seq, x: .1 + (n2 % 8) * .115, y: .16 + (Math.floor(n2 / 8) % 6) * .14, niv: 0, type: EQTYPE, zone: lieu.value.trim(), produit: "",
+    statut: EQTYPE === "div" ? "div" : "ok", conso: 0, releve: auj, hist: [[auj, "Équipement installé"]].concat(note ? [[auj, "Note du bureau : " + note]] : [])};
+  /* plusieurs appareils d'un coup : le n° de série n'est gardé que pour un seul */
+  x.infos = com.filter(c => qte === 1 || !tfEq.SERIE.test(c[0])).concat(propres).concat(t ? (t.infos || []).filter(c => EQPOSE.test(c.n)).map(c => [c.n, auj]) : []);
+  if(t) x.eq = {nom: t.nom, ic: t.ic};
+  if(EQPH) x.photos = [{d: auj, img: EQPH}];
+  pl.postes.push(x); }
+  all[k] = pl;
   try{ localStorage.setItem("tigerflow-plans", JSON.stringify(all)); }catch(err){ toast("Mémoire du navigateur pleine : l'équipement n'est pas enregistré"); return; }
   planCarte(); eqClose();
-  toast("🧰 " + (tn.nom || "Équipement") + " " + x.id + " ajouté");
+  toast("🧰 " + (qte > 1 ? qte + " × " + (tn.nom || "Équipement") + " ajoutés" : (tn.nom || "Équipement") + " " + x.id + " ajouté"));
 }
 function eqLoad(){ try{ return JSON.parse(localStorage.getItem(eqKey())) || []; }catch(e){ return []; } }
 function eqDel(i){

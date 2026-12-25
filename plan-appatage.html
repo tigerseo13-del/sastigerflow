@@ -4,7 +4,7 @@
 <link rel="preload" as="image" href="logo-tigre.png">
 <meta charset="UTF-8">
 <script src="exemple-client.js"></script>
-<script src="equipements.js?v=12"></script>
+<script src="equipements.js?v=13"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="light only">
 <title>TigerFlow — Plan du site</title>
@@ -1662,7 +1662,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     if(x.retire){
       /* un poste retiré est en LECTURE : l'historique survit, l'auditeur le voit. */
       corps = '<div class="d-rows">'
-        + (x.eq ? eqInfos(x) : '<div class="d-row"><span class="k">Produit (dernier)</span><span class="v">' + esc(x.produit || "—") + '</span></div>')
+        + (x.eq ? eqInfos(x) : (x.infos || []).map(function(q){ return '<div class="d-row"><span class="k">' + esc(q[0]) + '</span><span class="v">' + esc(q[1]) + '</span></div>'; }).join("") + '<div class="d-row"><span class="k">Produit (dernier)</span><span class="v">' + esc(x.produit || "—") + '</span></div>')
         + lotRow + fixRow
         + '<div class="d-row"><span class="k">Retiré le</span><span class="v">' + esc(x.retire) + '</span></div>'
         + '</div>' + phs + histH
@@ -1686,7 +1686,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       var vC = x.type === "mec" ? esc(((x.hist || []).find(function(h){ return /capture|RAS/i.test(h[1] || ""); }) || ["", "—"])[1].split(" — ")[0]) : nCap ? (x.conso || 0) : (x.conso || 0) + " %";
       var cC = !nCap && x.type !== "mec" ? ((x.conso || 0) >= 50 ? "#C0362C" : (x.conso || 0) > 0 ? "#A16207" : "var(--ink)") : "var(--ink)";
       var cat0 = catDe(x.produit);
-      var gris = [x.produit ? esc(x.produit) + (cat0 && cat0.amm ? ' · <b class="famm">AMM ' + esc(cat0.amm) + '</b>' : "") : "", esc(x.fix || ""), x.lot ? "lot " + esc(x.lot) : ""].filter(Boolean);
+      var gris = (x.infos || []).map(function(q){ return esc(q[0] + " " + q[1]); }).concat([x.produit ? esc(x.produit) + (cat0 && cat0.amm ? ' · <b class="famm">AMM ' + esc(cat0.amm) + '</b>' : "") : "", esc(x.fix || ""), x.lot ? "lot " + esc(x.lot) : ""]).filter(Boolean);
       var poseD = ((x.hist || []).filter(function(h){ return /^Poste installé/.test(String(h[1] || "")); }).pop() || [])[0];
       if(poseD) gris.push("posé le " + esc(poseD));
       var opA = (cur().actions || []).filter(function(a){ return a.poste === x.id && a.st !== "faite"; });
@@ -2303,7 +2303,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     x.nom = ($("pf-nom") || {value: ""}).value.trim();
     if(x.nom === x.id.split("-")[1]) x.nom = "";
     x.zone = ($("pf-zone") || {value: ""}).value.trim();
-    if(x.eq){ var bi = document.querySelector((window.matchMedia("(max-width:980px)").matches ? "#mdetail" : "#detail") + " #pf-inf"); if(bi) x.infos = tfEq.infosLit(bi); }
+    if(x.eq){ var bi = document.querySelector((window.matchMedia("(max-width:980px)").matches ? "#mdetail" : "#detail") + " #pf-inf"); if(bi){ var te9 = tfEq.est(x.type) || {infos: []}; x.infos = (x.infos || []).filter(function(q){ return !te9.infos.some(function(c){ return c.n === q[0]; }); }).concat(tfEq.infosLit(bi)); } }
     else x.produit = ($("pf-prod") || {value: ""}).value.trim();
     if(!x.eq) x.fix = ($("pf-fix") || {value: ""}).value.trim();
     var tx0 = $("pf-tox"); if(tx0) x.tox = tx0.dataset.v === "1";
