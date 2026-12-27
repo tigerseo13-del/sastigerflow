@@ -2527,7 +2527,7 @@ function planBloc(m){
       : ["#ECFDF5", "#047857", p.eq ? "Conforme" : "RAS"];
     return `<div class="pbrow${open ? " open" : ""}" onclick="pbTog('${p.id}')">
       <span class="pbn" style="background:${p.statut === "alerte" ? "#DC2626" : p.statut === "conso" ? "#E8930C" : p.statut === "div" ? "#2453C6" : "#1B8A46"}">${p.id.split("-")[1]}</span>
-      <span class="pbz"><b>${p.zone || p.id}</b><small>${p.eq ? tfEq.esc(p.eq.nom) + " · " + tfEq.esc(tfEq.infosTxt(p)) : p.produit || ""}</small></span>
+      <span class="pbz"><b>${p.zone || p.id}</b><small>${p.eq ? tfEq.esc(p.eq.nom) + " · " + tfEq.esc(tfEq.infosTxt(p)) : [(typeof PBTYPL !== "undefined" && PBTYPL[p.type]) || "", p.produit].filter(Boolean).join(" · ")}</small></span>
       <span class="pbst" style="background:${ch[0]};color:${ch[1]}">${fait ? "✓ " : ""}${pbTdn(p)}${ch[2]}</span>
     </div>${open ? pbActs(p) + pbHist(p) : ""}`;
   }).join("");
@@ -2558,7 +2558,8 @@ function planBloc(m){
   const accHTML = P.acces ? `<div class="pbacc"><b>Accès</b><span>${pbesc(P.acces)}</span></div>` : "";
   const rasN = (P.postes || []).filter(p => !p.retire && p.releve !== auj && p.statut !== "alerte").length;
   const moveUI = window.PBMOVE ? `<div class="pbaddhint">Touche le plan au nouvel emplacement de l’équipement<span onclick="event.stopPropagation();pbMoveStop()">Annuler</span></div>` : "";
-  const rasUI = false ? `<button class="pbras${window.PBRAS ? " arm" : ""}" onclick="event.stopPropagation();pbRasAll()">${window.PBRAS ? "Confirmer : " + rasN + " équipement" + (rasN > 1 ? "s" : "") + " en RAS ?" : "\u2713 Tout est RAS — " + rasN + " équipement" + (rasN > 1 ? "s" : "") + " \u00e0 relever"}</button>` : "";
+  /* 27/12 (patron : « au plus simple ») : un tap valide tous les équipements restants, on n'ouvre que celui qui a quelque chose */
+  const rasUI = rasN >= 2 && !window.PBADD && !window.PBMOVE ? `<button class="pbras${window.PBRAS ? " arm" : ""}" onclick="event.stopPropagation();pbRasAll()">${window.PBRAS ? "Confirmer : " + rasN + " équipements conformes ?" : "\u2713 Tout est conforme — " + rasN + " équipements \u00e0 contr\u00f4ler"}</button>` : "";
   return `<div class="ctah" style="margin-top:4px">${fondN ? "Plan du site" : "Équipements"}${site ? " — " + site : ""}<span class="pbc">${(P.postes || []).filter(z => !z.retire).length}</span>${(function(){ const a9 = auj, ac = (P.postes || []).filter(z => !z.retire), f9 = ac.filter(z => z.releve === a9).length; return f9 ? `<span class="pbc2">\u2713 ${f9}/${ac.length} aujourd\u2019hui</span>` : ""; })()}</div> ${accHTML}${planHTML}${window.PBMOVE ? moveUI : addUI}${rasUI}<div class="cd pbcard">${rows || `<div class="pbvide">${fondN ? "Aucun équipement sur le plan de ce site." : "Aucun équipement sur ce site."}</div>`}</div>`;
 }
 /* ⚠️ leçon du jour côté bureau : on mute le poste DANS l'objet qu'on sauve. */
@@ -4342,9 +4343,9 @@ window.pbRasAll = function(){
     var pl = all[k]; if(!pl) return;
     var auj = pbAuj(), n = 0, nAl = 0;
     (pl.postes || []).forEach(function(x){
-      if(x.retire || x.eq || x.releve === auj) return;
+      if(x.retire || x.releve === auj) return;
       if(x.statut === "alerte"){ nAl++; return; }
-      var txt = x.type === "mec" ? "RAS \u2014 rien au pi\u00e8ge"
+      var txt = x.eq ? "Conforme" : x.type === "mec" ? "RAS \u2014 rien au pi\u00e8ge"
         : (x.type === "eko" || x.type === "glu" || x.type === "phe") ? "RAS \u2014 aucune capture"
         : x.type === "div" ? "0 capture"
         : "RAS \u2014 bloc intact";
@@ -4358,7 +4359,7 @@ window.pbRasAll = function(){
     localStorage.setItem("tigerflow-plans", JSON.stringify(all));
     if(window.PSG) window.PSGID = "";
     pbRefresh();
-    toast("\u2713 " + n + " équipement" + (n > 1 ? "s" : "") + " relev\u00e9" + (n > 1 ? "s" : "") + " RAS" + (nAl ? " \u2014 " + nAl + " \u00ab \u00e0 remplacer \u00bb \u00e0 traiter \u00e0 la main" : "") + ".");
+    toast("\u2713 " + n + " équipement" + (n > 1 ? "s" : "") + " conforme" + (n > 1 ? "s" : "") + (nAl ? " \u2014 " + nAl + " \u00ab \u00e0 remplacer \u00bb \u00e0 traiter \u00e0 la main" : "") + ".");
   }catch(e){}
 };
 window.pbAddSave = function(){
