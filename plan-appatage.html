@@ -4,7 +4,7 @@
 <link rel="preload" as="image" href="logo-tigre.png">
 <meta charset="UTF-8">
 <script src="exemple-client.js"></script>
-<script src="equipements.js?v=14"></script>
+<script src="equipements.js?v=15"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="light only">
 <title>TigerFlow — Plan du site</title>
@@ -877,7 +877,7 @@ body.mini .lprow{flex-wrap:wrap;justify-content:center;padding:8px 6px;gap:4px}b
           <p>Une photo ou un scan du plan (image). Les équipements se posent ensuite d'un clic dessus — et ils restent en place même si tu remplaces le fond plus tard.</p>
         </button>
         <!-- 25/11 (patron) : pas d'image du local = on ne doit pas rester bloqué -->
-        <div class="plsans" id="plsans" hidden>Pas d'image du local ? <a onclick="plSansPlan()">Commencer sans plan</a> — une grille vide, tu poses les équipements dessus et tu ajoutes le vrai plan plus tard.</div>
+        <div class="plsans" id="plsans" hidden>Pas d'image du local ? <a onclick="plSansPlan()">Commencer sans plan</a> — une simple liste d'équipements, tu ajoutes le plan plus tard si tu veux.</div>
 
         <div class="plnoplan" id="plnoplan" hidden>Pas de plan pour ce client : la liste juste en dessous suffit. <a onclick="document.getElementById('pl-file').click()">Ajouter un plan du local</a></div>
         <div class="legend">
@@ -1263,7 +1263,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
         gh = '<span>' + (DERNIER ? '<b class="plokp">\u2713</b>' : '') + 'Clique sur le plan pour placer : <b>' + (TYIC[q0.type] || "") + ' ' + esc(TYCO[q0.type] || "Équipement") + (q0.nom ? ' n° ' + esc(q0.nom) : '') + (q0.zone ? ', ' + esc(q0.zone) : '') + '</b> <small>· reste ' + reste + '</small></span><span class="sp">' + (reste > 1 ? '<button onclick="plPasse()">Plus tard</button>' : '') + '<button onclick="plFin()">Terminé</button></span>'; }
       else if(DUP && !PENDING) gh = '<span>' + (DERNIER ? '<b class="plokp">\u2713 n° ' + esc(DERNIER.n) + ' posé</b>' : '') + 'Le même : <b>' + (TYIC[DUP.type] || "") + ' ' + esc(TYCO[DUP.type]) + (DUP.infos.length ? ' ' + esc(DUP.infos.map(function(q){ return tfEq.val(q[1]); }).join(" · ")) : '') + '</b> <small>· clique sur le plan à chaque emplacement</small></span><span class="sp"><button onclick="plFin()">Terminé</button></span>';
       else if(!ADD && !PENDING && pl.aposer && pl.aposer.length){ doux = true; gh = '<span>Il reste ' + pl.aposer.length + ' équipement' + (pl.aposer.length > 1 ? 's' : '') + ' de ta liste à placer.</span><span class="sp"><button onclick="plListeX(this)">Retirer la liste</button><button class="go" onclick="plListe()">Continuer</button></span>'; }
-      else if(ADD || PENDING) gh = '<span>' + (DERNIER && !PENDING ? '<b class="plokp">\u2713 Équipement ' + esc(DERNIER.n) + ' posé \u00b7 ' + esc(DERNIER.t) + (DERNIER.z ? ", " + esc(DERNIER.z) : "") + '</b> Clique sur le plan pour le suivant' : (pl.sansplan && PENDING && !ADD) ? 'Nouvel équipement : remplis la fiche à droite' : 'Clique sur le plan pour poser un équipement') + (nb0 ? ' <small>· ' + nb0 + ' posé' + (nb0 > 1 ? "s" : "") + '</small>' : "") + '</span><span class="sp">' + (DERNIER && !PENDING ? '<button onclick="plDup()">Poser le même</button>' : '') + '<button onclick="plFin()">' + (nb0 ? "Terminé" : "Annuler") + '</button></span>';
+      else if(ADD || PENDING) gh = '<span>' + (DERNIER && !PENDING ? '<b class="plokp">\u2713 Équipement ' + esc(DERNIER.n) + ' posé \u00b7 ' + esc(DERNIER.t) + (DERNIER.z ? ", " + esc(DERNIER.z) : "") + '</b> Clique sur le plan pour le suivant' : ((pl || {}).sansplan && PENDING && !ADD) ? 'Nouvel équipement : remplis la fiche à droite' : 'Clique sur le plan pour poser un équipement') + (nb0 ? ' <small>· ' + nb0 + ' posé' + (nb0 > 1 ? "s" : "") + '</small>' : "") + '</span><span class="sp">' + (DERNIER && !PENDING ? '<button onclick="plDup()">Poser le même</button>' : '') + '<button onclick="plFin()">' + (nb0 ? "Terminé" : "Annuler") + '</button></span>';
       else if(!nb0){ doux = true; gh = '<span>Le plan est prêt. Il reste à placer les équipements dessus.</span><span class="sp"><button onclick="plImporte()">Importer une liste Excel</button><button class="go" onclick="plAdd()">+ Ajouter un équipement</button></span>'; }
       gd.innerHTML = gh; gd.hidden = !gh; gd.classList.toggle("doux", doux);
     }
@@ -1284,10 +1284,10 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     var ri = retardInfo(pl); window.PLFRQ = ri.f || 30; window.plPaint = paint; window.tst = window.tst || tst; window.tstU = window.tstU || tstU;
     var derniere = act.map(function(x){ var d = dParse(x.releve); return d ? d.getTime() : 0; }).sort().reverse()[0];
     /* 25/12 : sans plan (chauffagiste, un seul appareil…), pas de grille vide : la liste suffit */
-    var sansPl = !!pl.sansplan && !ADD && !MOVE, wr9 = document.querySelector(".wrap"), np9 = $("plnoplan");
+    var sansPl = !!(pl || {}).sansplan && !ADD && !MOVE, wr9 = document.querySelector(".wrap"), np9 = $("plnoplan");
     if(wr9) wr9.classList.toggle("sanspl", sansPl); if(np9) np9.hidden = !sansPl;
-    if($("pl-cur")) $("pl-cur").textContent = pl.sansplan ? "Équipements" : "Plan du site";
-    $("pl-titre").textContent = (pl.sansplan ? "Équipements — " : "Plan du site — ") + (n.site || n.client);
+    if($("pl-cur")) $("pl-cur").textContent = (pl || {}).sansplan ? "Équipements" : "Plan du site";
+    $("pl-titre").textContent = ((pl || {}).sansplan ? "Équipements — " : "Plan du site — ") + (n.site || n.client);
     var sub = (act.length ? act.length + " équipement" + (act.length > 1 ? "s" : "") + " en service" + (ret.length ? " · " + ret.length + " retiré" + (ret.length > 1 ? "s" : "") : "") : "aucun équipement pour l'instant");
     $("pl-sub").innerHTML = esc(sub) + (act.length
       ? (ri.retard ? ' <span class="plret ko">Contrôle en retard de ' + ri.retard + ' j</span>'
@@ -1336,11 +1336,11 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       var IC = ['<path d="M12 21s-7-5.5-7-11a7 7 0 0114 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>', '<path d="M20 6L9 17l-5-5"/>', '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/>'], CL = ["", " v", " o"];
       tl.innerHTML = [c1, c2, c3].map(function(c, i){ return c.replace(/^(<div class="plt[^"]*">)/, '$1<span class="ico' + CL[i] + '"><svg viewBox="0 0 24 24">' + IC[i] + '</svg></span>'); }).join("");
     })();
-    $("pl-bar").innerHTML = (n.site ? esc(n.site) + " · " : "") + (pl.sansplan ? "Équipements" : "Plan du site") + (fonds.length
+    $("pl-bar").innerHTML = (n.site ? esc(n.site) + " · " : "") + ((pl || {}).sansplan ? "Équipements" : "Plan du site") + (fonds.length
       ? ''
         + (act.some(function(x){ return !x.eq; }) ? '<span class="plheat"><span class="plhsw' + (window.PLHEAT ? " on" : "") + '" role="switch" tabindex="0" aria-checked="' + (window.PLHEAT ? "true" : "false") + '" onclick="plHeatTog()" onkeydown="if(event.key===\' \'||event.key===\'Enter\'){event.preventDefault();plHeatTog()}" title="Montre où ça consomme le plus depuis 90 jours"><i></i>Zones actives</span>' + (window.PLHEAT ? '<span class="plhleg">0<i></i>100 %</span>' : "") + '</span>' : "")
       : "");
-    var avEq = act.some(function(x){ return x.eq; }), avNu = act.some(function(x){ return !x.eq; }) || !act.length, avTy = {}; act.forEach(function(x){ avTy[x.type || "pa"] = 1; });
+    var avEq = act.some(function(x){ return x.eq; }) || (!demo && !act.length && tfEq.actifs().some(function(t){ return !t.base; })), avNu = act.some(function(x){ return !x.eq; }) || !act.length, avTy = {}; act.forEach(function(x){ avTy[x.type || "pa"] = 1; });
     document.querySelectorAll(".legend span[data-f]").forEach(function(l8){ var f8 = l8.getAttribute("data-f"); if(f8 === "div"){ l8.style.display = avTy.div || !avEq ? "" : "none"; return; }
       l8.lastChild.textContent = avEq ? tfEq.LIB[f8] : LBL2[f8]; });
     /* 02/12 : la légende sert de filtre, les compteurs suivent le filtre en cours */
