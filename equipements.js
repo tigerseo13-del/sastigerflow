@@ -63,6 +63,18 @@
     /* 25/12 (Jo : « pourquoi ici j'ai pas le truc Ekomille comme on a vu ») : l'Ekomille construit brique par brique, tout se modifie.
        Le type nuisible d'origine « Ekomille » garde sa fiche fixe pour les appareils déjà posés. */
     nuisplus: {nom: "Nuisibles à modifier", ic: "🪤", t: [
+      ["appatage", "Poste d'appâtage (modifiable)", "🐀", ["Produit posé|texte"], ["Consommation|pct", "Indices de présence|choix|Aucun,Crottes,Grignotage,Rongeur vu", ETAT],
+        ["Bloc remplacé|prod", "Poste nettoyé", "Poste déplacé|texte", "Poste abîmé ou disparu|texte|1"], []],
+      ["deiv", "DEIV (modifiable)", "💡", ["Nombre de tubes|nombre"], ["Captures|titre", "Mouches|nombre", "Moucherons|nombre", "Guêpes|nombre", "Autres insectes|nombre", "Entretien|titre", "Plaque de glu changée|ouinon", "Tubes changés|ouinon", ETAT],
+        ["Appareil nettoyé", "Appareil en panne|texte|1"], []],
+      ["mecanique", "Piège mécanique (modifiable)", "🪤", [], ["Capture|choix|Aucune,Souris,Rat,Autre", "Réarmé|ouinon", "Appât changé|ouinon", ETAT],
+        ["Déclenché à vide", "Piège déplacé|texte", "Piège abîmé ou disparu|texte|1"], []],
+      ["glu", "Piège glu blattes (modifiable)", "🪳", [], ["Plaque changée|ouinon", "Stade observé|choix|Aucun,Larves,Adultes,Les deux", ETAT],
+        ["Piège déplacé|texte", "Piège abîmé ou disparu|texte|1"], ["Blattes capturées"]],
+      ["pheromones", "Piège phéromones (modifiable)", "🦋", ["Insecte ciblé|texte"], ["Capsule changée|ouinon", "Plaque changée|ouinon", ETAT],
+        ["Piège déplacé|texte", "Piège abîmé ou disparu|texte|1"], ["Insectes capturés"]],
+      ["monitoring", "Monitoring (modifiable)", "📊", [], ["Grignotage|pct", "Indices de présence|choix|Aucun,Crottes,Grignotage,Rongeur vu", ETAT],
+        ["Bloc remplacé|prod", "Poste déplacé|texte", "Poste abîmé ou disparu|texte|1"], []],
       ["ekomille", "Ekomille (modifiable)", "🪤", ["N° de série|texte", "Emplacement précis|texte"], ["Espèce|choix|Souris,Rat,Autre", "Entretien de l’appareil|titre", "Bac de collecte vidé|ouinon", "Liquide conservateur (Ekofix)|choix|RAS,Complété,Changé", "Graines / appât rechargés|ouinon", ETAT],
         ["Appareil nettoyé", "Déplacé|texte", "Appareil abîmé|texte|1"], ["Rongeurs capturés"]]]}
   };
@@ -75,11 +87,16 @@
   var COM = T.COM = ["Marque", "Modèle", "N° de série"], COMRX = T.COMRX = /^(marque|mod[èe]le|n° de s[ée]rie)$/i;
   function avecCom(L){ return COM.filter(function(n){ return !L.some(function(s){ return s.split("|")[0].toLowerCase() === n.toLowerCase(); }); }).map(function(n){ return n + "|texte"; }).concat(L)
     .sort(function(a, b){ var ia = COM.indexOf(a.split("|")[0]), ib = COM.indexOf(b.split("|")[0]); return (ia < 0 ? 9 : ia) - (ib < 0 ? 9 : ib); }); }
-  function duModele(mk, m){ var t = {id: "m_" + m[0], nom: m[1], ic: m[2], infos: avecCom(m[3]).map(champ), ctrls: m[4].map(champ), rouge: true, mod: mk};
+  function duModele(mk, m){ var t = {id: "m_" + m[0], com: 1, nom: m[1], ic: m[2], infos: avecCom(m[3]).map(champ), ctrls: m[4].map(champ), rouge: true, mod: mk};
     if(m[5]){ t.cst = {on: 1, ok: "Conforme", su: "À surveiller", na: "Non accessible"}; t.past = m[5].map(function(z, i){ var p = z.split("|"); return {id: "p" + i, n: p[0], f: p[1] || "", w: p[2] ? 1 : 0}; }); t.cpt = (m[6] || []).map(function(z, i){ var p = z.split("|"); return {id: "k" + i, n: p[0], u: p[1] || "", max: p[2] || ""}; }); }
     return t; }
 
-  function lire(){ var v = null; try{ v = JSON.parse(localStorage.getItem(CLE)); }catch(e){} v = v && typeof v === "object" ? v : {}; v.types = v.types || []; v.base = v.base || {}; return v; }
+  function lire(){ var v = null; try{ v = JSON.parse(localStorage.getItem(CLE)); }catch(e){} v = v && typeof v === "object" ? v : {}; v.types = v.types || []; v.base = v.base || {};
+    var ch = false; v.types.forEach(function(t){ if(!t || t.com) return; t.com = 1; ch = true; t.infos = t.infos || [];
+      var mx = 0; t.infos.forEach(function(c){ var n = +String(c.id).slice(1); if(n > mx) mx = n; });
+      ["Marque", "Modèle", "N° de série"].slice().reverse().forEach(function(n){ if(!t.infos.some(function(c){ return String(c.n).toLowerCase() === n.toLowerCase(); })) t.infos.unshift({id: "c" + (++mx), n: n, t: "texte", o: [], u: ""}); }); });
+    if(ch){ try{ localStorage.setItem(CLE, JSON.stringify(v)); }catch(e){} }
+    return v; }
   function ecrire(v){ try{ localStorage.setItem(CLE, JSON.stringify(v)); return true; }catch(e){ return false; } }
   T.est = function(id){ return lire().types.filter(function(t){ return t.id === id; })[0] || null; };
   T.tous = function(){
@@ -243,7 +260,9 @@
   T.prends = function(k){ var n = T.modele(k); T.ferme(); if(FIN) FIN("m_" + MOD[k].t[0][0], n + " type" + (n > 1 ? "s" : "") + " ajouté" + (n > 1 ? "s" : "") + " : " + MOD[k].nom); };
   T.prendsBase = function(){ var n = 0; T.tous().forEach(function(t){ if(t.base && t.off){ T.masque(t.id, false); n++; } }); T.ferme(); if(FIN) FIN(BASE[0][0], n + " type" + (n > 1 ? "s" : "") + " ajouté" + (n > 1 ? "s" : "") + " : Nuisibles"); };
   T.depuisBase = function(id){ var t = T.tous().filter(function(z){ return z.id === id; })[0]; if(t && t.off) T.masque(id, false); T.modifie(id); };
-  T.zero = function(){ OUV = false; SEL = null; MENU = false; W = {id: "", nom: "", ic: "🔧", infos: COM.map(function(n, i){ return {id: "c" + i, n: n, t: "texte", o: [], u: ""}; }), ctrls: [{id: "c0", n: "Bon état", t: "ouinon", o: [], u: ""}], rouge: true, cst: {on: 1, ok: "Conforme", su: "À surveiller", na: "Non accessible"}, past: [], cpt: []}; dessine(); };
+  T.zero = function(){ OUV = false; SEL = null; MENU = false; W = {id: "", com: 1, nom: "", ic: "🔧", infos: COM.map(function(n, i){ return {id: "c" + i, n: n, t: "texte", o: [], u: ""}; }), ctrls: [{id: "c0", n: "Bon état", t: "ouinon", o: [], u: ""}], rouge: true, cst: {on: 1, ok: "Conforme", su: "À surveiller", na: "Non accessible"}, past: [], cpt: []}; dessine(); };
+  var NPL = {pa: "appatage", div: "deiv", eko: "ekomille", mec: "mecanique", glu: "glu", phe: "pheromones", mon: "monitoring"};
+  T.depuisCle = function(k, c){ var i = -1; MOD[k].t.forEach(function(m, j){ if(m[0] === c) i = j; }); if(i > -1) T.depuis(k, i); };
   T.depuis = function(k, i){ OUV = false; SEL = null; MENU = false; var t = duModele(k, MOD[k].t[i]), d = T.est(t.id); W = d || t; if(!d) W.neuf = MOD[k].t[i][1]; dessine(); };
   T.modifie = function(id, fin){ OUV = false; SEL = null; MENU = false; FIN = fin || FIN; W = T.tous().filter(function(t){ return t.id === id; })[0]; dessine(); };
   function ligne(L, c, i){
@@ -305,7 +324,7 @@
     var neuf = !W.id || W.neuf, ics = ICONES.indexOf(W.ic) < 0 ? [W.ic].concat(ICONES) : ICONES;
     panneau(tete(neuf ? "Nouveau type d’équipement" : "Modifier le type", W.neuf ? "Parti du modèle « " + esc(W.neuf) + " ». Tu changes ce que tu veux." : W.base ? "Type du modèle Nuisibles. Tu changes le nom, l’icône, le prix, et tu ajoutes tes contrôles." : "Valable pour tous tes clients.")
       + '<div class="eqc"><label class="eqlb">Nom <b>*</b></label><input class="eqnom" id="eq-nom" value="' + esc(W.nom) + '" placeholder="Ex. : Extincteur" oninput="tfEq.w(\'nom\',this.value)"><label class="eqlb">Icône</label><div class="eqics">' + ics.map(function(k){ return '<a class="' + (k === W.ic ? "on" : "") + '" onclick="tfEq.w(\'ic\',\'' + k + '\',1)">' + k + '</a>'; }).join("") + '</div></div>'
-      + (W.base ? '<div class="eqc"><label class="eqlb">Contrôles à chaque passage</label><p class="eqp">' + esc(W.res0) + '.<br>Ces contrôles nuisibles sont fixes.</p>' + (W.id === "eko" ? '<a class="eqadd" style="display:inline-block;margin-top:8px" onclick="tfEq.depuis(\'nuisplus\',0)">Tout modifier : partir de l’Ekomille modifiable →</a>' : '') + '</div>'
+      + (W.base ? '<div class="eqc"><label class="eqlb">Contrôles à chaque passage</label><p class="eqp">' + esc(W.res0) + '.<br>Ces contrôles nuisibles sont fixes.</p>' + (NPL[W.id] ? '<a class="eqadd" style="display:inline-block;margin-top:8px" onclick="tfEq.depuisCle(\'nuisplus\',\'' + NPL[W.id] + '\')">Tout modifier : partir de la version modifiable →</a>' : '') + '</div>'
         + '<div class="eqc"><label class="eqlb">Tes contrôles en plus</label>' + W.ctrls.map(function(c, i){ return ligne("ctrls", c, i); }).join("") + '<a class="eqadd" onclick="tfEq.add(\'ctrls\')">+ Ajouter un contrôle</a>'
         + '<p class="eqp">Le technicien les voit sous les contrôles nuisibles. Les réponses sont notées dans l’historique de l’équipement.</p></div>'
         + (PUCES[W.id] ? '<div class="eqc"><label class="eqlb">Pastilles du relevé</label>' + PUCES[W.id].map(function(q){ var o = W.puces[q[0]] || {};
@@ -423,6 +442,9 @@
     return r;
   };
   var boite = function(){ try{ return JSON.parse(localStorage.getItem("tigerflow-inbox-devis")) || []; }catch(e){ return []; } };
+  T.intervDe = function(x){ if(!x.interv) return null; var L = []; try{ L = JSON.parse(localStorage.getItem("tigerflow-added-interventions")) || []; }catch(e){}
+    var i = L.filter(function(q){ return q && q.uid === x.interv; })[0]; if(!i || !i.date) return null; var d = new Date(i.date + "T12:00"), n0 = new Date(); n0.setHours(0, 0, 0, 0); if(d < n0) return null;
+    return {d: d, txt: jj(d) + " à " + i.start + " h" + (i.tech ? " · " + i.tech : " · technicien à choisir"), date: i.date}; };
   T.garTxt = function(x, f){ var e = T.ech(x, f); return e.gar ? (e.sousgar ? "Sous garantie jusqu’au " : "Garantie finie le ") + jj(e.gar) : ""; };
   T.rapTxt = function(x, f){ var e = T.ech(x, f); return e.rap ? (e.rapfait ? "E-mail de rappel envoyé au client le " : "E-mail de rappel au client le ") + jj(e.rap) : ""; };
   /* 25/12 : une vraie intervention dans le Calendrier, pour CET équipement (même boîte que les autres pages : tigerflow-added-interventions) */

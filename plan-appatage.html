@@ -4,7 +4,7 @@
 <link rel="preload" as="image" href="logo-tigre.png">
 <meta charset="UTF-8">
 <script src="exemple-client.js"></script>
-<script src="equipements.js?v=13"></script>
+<script src="equipements.js?v=14"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="light only">
 <title>TigerFlow — Plan du site</title>
@@ -1619,7 +1619,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     relDirect(t, function(z){ z.conso = 0; if(z.statut !== "div") z.statut = "ok"; });
   };
   window.plNonAccDirect = function(){ relDirect("Poste non accessible ce jour", null); };
-  function eqEch(x){ var e = tfEq.ech(x, (cur() || {}).freq); return (e.rem ? '<div class="d-row"><span class="k">À remplacer</span><span class="v"' + (e.du ? ' style="color:' + (e.passe ? '#C0362C' : '#A16207') + '"' : '') + '>' + e.quand + '</span></div>' : "")
+  function eqEch(x){ var e = tfEq.ech(x, (cur() || {}).freq), iv = tfEq.intervDe(x); return (iv ? '<div class="d-row"><span class="k">Intervention prévue</span><span class="v"><a href="calendrier.html?d=' + iv.date + '" style="color:#D9480F;font-weight:700;text-decoration:none">' + esc(iv.txt) + ' ›</a></span></div>' : "") + (e.rem ? '<div class="d-row"><span class="k">À remplacer</span><span class="v"' + (e.du ? ' style="color:' + (e.passe ? '#C0362C' : '#A16207') + '"' : '') + '>' + e.quand + '</span></div>' : "")
     + (e.gar ? '<div class="d-row"><span class="k">Garantie</span><span class="v"' + (e.sousgar ? ' style="color:#128A46"' : '') + '>' + (e.sousgar ? "jusqu’au " : "finie le ") + tfEq.jj(e.gar) + '</span></div>' : "")
     + (e.rap ? '<div class="d-row"><span class="k">Rappel client</span><span class="v">e-mail ' + (e.rapfait ? "envoyé le " : "le ") + tfEq.jj(e.rap) + '</span></div>' : ""); }
   function eqInfos(x){ return (x.infos || []).map(function(q){ return '<div class="d-row"><span class="k">' + esc(q[0]) + '</span><span class="v">' + esc(tfEq.val(q[1])) + '</span></div>'; }).join("") + (x.retire ? "" : eqEch(x)); }
@@ -1686,7 +1686,8 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       var vC = x.type === "mec" ? esc(((x.hist || []).find(function(h){ return /capture|RAS/i.test(h[1] || ""); }) || ["", "—"])[1].split(" — ")[0]) : nCap ? (x.conso || 0) : (x.conso || 0) + " %";
       var cC = !nCap && x.type !== "mec" ? ((x.conso || 0) >= 50 ? "#C0362C" : (x.conso || 0) > 0 ? "#A16207" : "var(--ink)") : "var(--ink)";
       var cat0 = catDe(x.produit);
-      var gris = (x.infos || []).map(function(q){ return esc(q[0] + " " + q[1]); }).concat([x.produit ? esc(x.produit) + (cat0 && cat0.amm ? ' · <b class="famm">AMM ' + esc(cat0.amm) + '</b>' : "") : "", esc(x.fix || ""), x.lot ? "lot " + esc(x.lot) : ""]).filter(Boolean);
+      var iv9 = tfEq.intervDe(x);
+      var gris = (iv9 ? ['<a href="calendrier.html?d=' + iv9.date + '" style="color:#D9480F;font-weight:700;text-decoration:none">Intervention prévue le ' + esc(iv9.txt) + ' ›</a>'] : []).concat((x.infos || []).map(function(q){ return esc(q[0] + " " + q[1]); })).concat([x.produit ? esc(x.produit) + (cat0 && cat0.amm ? ' · <b class="famm">AMM ' + esc(cat0.amm) + '</b>' : "") : "", esc(x.fix || ""), x.lot ? "lot " + esc(x.lot) : ""]).filter(Boolean);
       var poseD = ((x.hist || []).filter(function(h){ return /^Poste installé/.test(String(h[1] || "")); }).pop() || [])[0];
       if(poseD) gris.push("posé le " + esc(poseD));
       var opA = (cur().actions || []).filter(function(a){ return a.poste === x.id && a.st !== "faite"; });

@@ -3,7 +3,7 @@
 <head>
 <link rel="preload" as="image" href="logo-tigre.png">
 <meta charset="UTF-8">
-<script src="equipements.js?v=13"></script>
+<script src="equipements.js?v=14"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="light only">
 <!-- 31/07 (demande patron) : épinglée sur l'écran d'accueil iPhone, la page
@@ -4190,7 +4190,7 @@ function rpose(){
   const dots = act.filter(z => (z.niv || 0) === PBNIV).map(z => `<span class="psdot" data-id="${e2(z.id)}" style="left:${z.x * 100}%;top:${z.y * 100}%;background:${col(z)}">${e2(z.nom || z.id.split("-")[1])}</span>`).join("");
   const TYC = tfEq.actifs().map(t => [t.id, t.ic + " " + e2(t.nom)]), TE = {}; act.forEach(z => { TE[z.type || "pa"] = 1; }); TYC.sort((a, b) => (TE[b[0]] || 0) - (TE[a[0]] || 0));
   if(Z && !TYC.some(t => t[0] === window.PZT)) window.PZT = (TYC[0] || ["pa"])[0];
-  const teq = tfEq.est(window.PZT), infs = teq && teq.infos.length ? `<div class="psl">Infos <i>(facultatif)</i></div><div oninput="window.PZ.inf=tfEq.infosLit(this)" onchange="window.PZ.inf=tfEq.infosLit(this)">${tfEq.infosForm(teq, (Z || {}).inf)}</div>` : "";
+  const teq = tfEq.est(window.PZT) || {infos: tfEq.COM.map((n, i) => ({id: "c" + i, n: n, t: "texte", o: [], u: ""}))}, infs = teq && teq.infos.length ? `<div class="psl">Infos <i>(facultatif)</i></div><div oninput="window.PZ.inf=tfEq.infosLit(this)" onchange="window.PZ.inf=tfEq.infosLit(this)">${tfEq.infosForm(teq, (Z || {}).inf)}</div>` : "";
   const zones = poseZones(P);
   const carte = !Z ? `<div class="pshint">👆 Touche le plan à l'endroit exact de l’équipement</div>`
     : `<div class="pscard" id="pscard"><b class="pst">Équipement ${act.length + 1}</b>
@@ -4267,7 +4267,7 @@ window.pbPoseSave = function(){
     const nom = String(Z.nom || "").trim();
     const x = {id: (PBPREF[typ] || "PA-") + pl.seq, nom: nom || undefined, x: Z.fx, y: Z.fy, niv: PBNIV || 0, type: typ, zone: z, produit: PBDEFP[typ],
       statut: typ === "div" ? "div" : "ok", conso: 0, releve: auj, hist: [[auj, "Poste install\u00e9 \u2014 pos\u00e9 sur place (mobile)", (window.TF_USER || "Thomas")]]};
-    const te = tfEq.est(typ); if(te){ x.id = "EQ-" + pl.seq; x.produit = ""; x.eq = {nom: te.nom, ic: te.ic}; x.infos = Z.inf || []; }
+    const te = tfEq.est(typ); if(te){ x.id = "EQ-" + pl.seq; x.produit = ""; x.eq = {nom: te.nom, ic: te.ic}; x.infos = Z.inf || []; } else if((Z.inf || []).length) x.infos = Z.inf;
     pl.postes = (pl.postes || []).concat([x]);
     if(z && !(pl.pieces || []).some(q => q.toLowerCase() === z.toLowerCase())) pl.pieces = (pl.pieces || []).concat([z]);
     localStorage.setItem("tigerflow-plans", JSON.stringify(all));
