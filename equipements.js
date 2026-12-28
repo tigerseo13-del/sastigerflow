@@ -101,7 +101,7 @@
   T.est = function(id){ return lire().types.filter(function(t){ return t.id === id; })[0] || null; };
   T.tous = function(){
     var v = lire();
-    return BASE.map(function(b){ var o = v.base[b[0]] || {}; return {id: b[0], nom: o.nom || b[1], ic: o.ic || b[2], off: !!o.off, base: true, mod: "nuisibles", res: b[3] + ((o.ctrls || []).length ? " + " + o.ctrls.map(function(c){ return c.n; }).join(", ") : ""), res0: b[3], perso: !!(o.nom || o.ic), prix: o.prix || "", pose: o.pose || "", ctrls: JSON.parse(JSON.stringify(o.ctrls || [])), puces: JSON.parse(JSON.stringify(o.puces || {})), infos: []}; })
+    return BASE.map(function(b){ var o = v.base[b[0]] || {}; return {id: b[0], nom: o.nom || b[1], ic: o.ic || b[2], off: !!o.off, rpl: !!o.rpl, base: true, mod: "nuisibles", res: b[3] + ((o.ctrls || []).length ? " + " + o.ctrls.map(function(c){ return c.n; }).join(", ") : ""), res0: b[3], perso: !!(o.nom || o.ic), prix: o.prix || "", pose: o.pose || "", ctrls: JSON.parse(JSON.stringify(o.ctrls || [])), puces: JSON.parse(JSON.stringify(o.puces || {})), infos: []}; })
       .concat(v.types.map(function(t){ t.res = (t.past || []).concat(t.cpt || [], t.ctrls.filter(function(c){ return c.t !== "titre"; })).map(function(c){ return c.n; }).join(", ") || "Constat en 3 boutons"; return t; }));
   };
   T.prm = function(id){ return T.est(id) || T.tous().filter(function(t){ return t.id === (id || "pa"); })[0] || {}; };
@@ -248,7 +248,7 @@
   var tete = function(t, s){ return '<div class="eqc tt"><div><h2>' + t + '</h2><p>' + s + '</p></div><button type="button" class="eqx" onclick="tfEq.ferme()" aria-label="Fermer">✕</button></div>'; };
   T.nouveau = function(fin){
     FIN = fin || FIN; W = null; var la = {}; T.tous().forEach(function(t){ la[t.id] = !t.off; });
-    panneau(tete("Nouveau type d’équipement", "Tape son nom : on te propose un modèle prêt. Tu pourras le personnaliser plus tard.")
+    panneau(tete("Nouvel équipement", "Tape son nom : on te propose un modèle prêt. Tu pourras le personnaliser plus tard.")
       + '<div class="eqc eqch"><label for="eq-q">Quel équipement veux-tu suivre ?</label><input type="text" id="eq-q" autocomplete="off" placeholder="ex. chauffe-eau, extincteur, portail…" oninput="tfEq.cherche(this.value)" onkeydown="if(event.key===\'Enter\'){var a=document.querySelector(\'#eq-sug a\');if(a)a.click()}"><div id="eq-sug"></div></div>'
       + '<p class="eqou">ou choisis dans ton métier</p>'
       + (function(){ var reste = BASE.some(function(b){ return !la[b[0]]; }), nm = {}; T.tous().forEach(function(t){ if(t.base) nm[t.id] = t; });
@@ -276,10 +276,12 @@
     var t = {id: "t_" + Date.now(), com: 1, nom: nom, ic: "🔧", infos: COM.map(function(n, i){ return {id: "c" + i, n: n, t: "texte", o: [], u: ""}; }), ctrls: [], rouge: true, cst: {on: 1, ok: "Conforme", su: "À surveiller", na: "Non accessible"}, past: [], cpt: []};
     if(!T.maj(t)) return; T.ferme(); if(FIN) FIN(t.id, "« " + nom + " » créé avec la fiche standard. « Personnaliser » si tu veux le changer"); };
   T.prends = function(k){ var n = T.modele(k); T.ferme(); if(FIN) FIN("m_" + MOD[k].t[0][0], n + " type" + (n > 1 ? "s" : "") + " ajouté" + (n > 1 ? "s" : "") + " : " + MOD[k].nom); };
-  T.prendsBase = function(){ var n = 0; T.tous().forEach(function(t){ if(t.base && t.off){ T.masque(t.id, false); n++; } }); T.ferme(); if(FIN) FIN(BASE[0][0], n + " type" + (n > 1 ? "s" : "") + " ajouté" + (n > 1 ? "s" : "") + " : Nuisibles"); };
+  T.prendsBase = function(){ var n = 0; T.tous().forEach(function(t){ if(t.base && t.off && !t.rpl){ T.masque(t.id, false); n++; } }); T.ferme(); if(FIN) FIN(BASE[0][0], n + " type" + (n > 1 ? "s" : "") + " ajouté" + (n > 1 ? "s" : "") + " : Nuisibles"); };
   T.depuisBase = function(id){ var t = T.tous().filter(function(z){ return z.id === id; })[0]; if(t && t.off) T.masque(id, false); T.modifie(id); };
   T.zero = function(){ OUV = false; SEL = null; MENU = false; W = {id: "", com: 1, nom: "", ic: "🔧", infos: COM.map(function(n, i){ return {id: "c" + i, n: n, t: "texte", o: [], u: ""}; }), ctrls: [{id: "c0", n: "Bon état", t: "ouinon", o: [], u: ""}], rouge: true, cst: {on: 1, ok: "Conforme", su: "À surveiller", na: "Non accessible"}, past: [], cpt: []}; dessine(); };
   var NPL = {pa: "appatage", div: "deiv", eko: "ekomille", mec: "mecanique", glu: "glu", phe: "pheromones", mon: "monitoring"};
+  /* 28/12 (patron : « fais tout ») : un seul Ekomille. Déverrouiller ouvre la version libre sous le MÊME nom ; à l'enregistrement elle prend la place du type d'origine (masqué, ses équipements déjà posés restent). */
+  T.libere = function(base, c){ var b = T.tous().filter(function(t){ return t.id === base; })[0]; T.depuisCle("nuisplus", c); if(!W || !b) return; W.remplace = base; if(W.neuf){ W.nom = b.nom; W.ic = b.ic; } dessine(); };
   T.depuisCle = function(k, c){ var i = -1; MOD[k].t.forEach(function(m, j){ if(m[0] === c) i = j; }); if(i > -1) T.depuis(k, i); };
   T.depuis = function(k, i){ OUV = false; SEL = null; MENU = false; var t = duModele(k, MOD[k].t[i]), d = T.est(t.id); W = d || t; if(!d) W.neuf = MOD[k].t[i][1]; dessine(); };
   T.modifie = function(id, fin){ OUV = false; SEL = null; MENU = false; FIN = fin || FIN; W = T.tous().filter(function(t){ return t.id === id; })[0]; dessine(); };
@@ -388,14 +390,14 @@
     var q = function(c, j){ var a = "'ctrls'," + j; return '<div class="fgc" data-l="ctrls" data-i="' + j + '"><div class="fgh"><input class="eqnm" value="' + esc(c.n) + '" placeholder="Ex. : Pression correcte" oninput="tfEq.set(' + a + ',\'n\',this.value)"><button type="button" class="fgx" aria-label="Supprimer ce champ" onclick="tfEq.sup(' + a + ')">✕</button></div><div class="fgb">'
       + '<div class="fgl"><b>' + (c.t === "choix" || c.t === "ouinon" ? "Options" : "Réponse") + '</b> · <select onchange="tfEq.set(' + a + ',\'t\',this.value,1)">' + Object.keys(REP).filter(function(z){ return z !== "titre"; }).map(function(z){ return '<option value="' + z + '"' + (z === c.t ? " selected" : "") + '>' + REP[z] + '</option>'; }).join("") + '</select></div>'
       + (c.t === "choix" ? '<div class="eqo">' + c.o.map(function(o, n){ return '<span><i style="background:' + COUL[o.s] + '" title="' + LIB[o.s] + ' : cliquer pour changer" onclick="tfEq.coul(' + j + ',' + n + ')"></i>' + esc(o.v) + '<u onclick="tfEq.oSup(' + a + ',' + n + ')">✕</u></span>'; }).join("") + '<input placeholder="+ Ajouter une option" onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur()}" onchange="tfEq.oAdd(' + a + ',this.value)"></div>' : c.t === "ouinon" ? '<div class="eqo"><span>Oui</span><span>Non</span></div>' : '<div class="fgpv">' + REP[c.t] + '</div>') + '</div></div>'; };
-    return (i > -1 ? '<div class="fgro"><span>🔒 Les champs d’origine de ce type nuisible sont fixes.</span><a onclick="tfEq.depuisCle(\'nuisplus\',\'' + k + '\')">Tout modifier : partir de la version modifiable →</a></div>' + figma(duModele("nuisplus", MOD.nuisplus.t[i]), true)
+    return (i > -1 ? '<div class="fgro"><span>🔒 Les champs d’origine sont verrouillés.</span><a onclick="tfEq.libere(\'' + W.id + '\',\'' + k + '\')">Déverrouiller pour tout modifier →</a></div>' + figma(duModele("nuisplus", MOD.nuisplus.t[i]), true)
         : '<div class="eqc"><div class="fgtt">Contrôles à chaque passage</div><p class="eqp">' + esc(W.res0) + '.<br>Ces contrôles nuisibles sont fixes.</p></div>')
       + '<div class="eqc"><div class="fgtt">Tes champs en plus</div><div class="fgg">' + W.ctrls.map(q).join("") + '<a class="fgadd" onclick="tfEq.add(\'ctrls\')">+ Ajouter un champ</a></div>'
       + '<p class="eqp">Le technicien les voit sous les contrôles nuisibles. Les réponses sont notées dans l’historique de l’équipement.</p></div>';
   }
   function dessine(){
     var neuf = !W.id || W.neuf, ics = ICONES.indexOf(W.ic) < 0 ? [W.ic].concat(ICONES) : ICONES;
-    panneau(tete(neuf ? "Nouveau type d’équipement" : "Modifier le type", W.neuf ? "Parti du modèle « " + esc(W.neuf) + " ». Tu changes ce que tu veux." : W.base ? "Type du modèle Nuisibles. Tu changes le nom, l’icône, le prix, et tu ajoutes tes contrôles." : "Valable pour tous tes clients.")
+    panneau(tete(W.remplace ? "Modifier l’équipement" : neuf ? "Nouvel équipement" : "Modifier l’équipement", W.remplace ? "Tout est déverrouillé. En enregistrant, cette fiche remplace l’ancienne : il n’y aura qu’un seul « " + esc(W.nom) + " »." : W.neuf ? "Parti du modèle « " + esc(W.neuf) + " ». Tu changes ce que tu veux." : W.base ? "Type du modèle Nuisibles. Tu changes le nom, l’icône, le prix, et tu ajoutes tes contrôles." : "Valable pour tous tes clients.")
       + '<div class="eqc"><div class="fgtt">Informations</div><label class="eqlb">Nom <b>*</b></label><input class="eqnom" id="eq-nom" value="' + esc(W.nom) + '" placeholder="Ex. : Extincteur" oninput="tfEq.w(\'nom\',this.value)"><label class="eqlb">Icône</label><div class="eqics">' + ics.map(function(k){ return '<a class="' + (k === W.ic ? "on" : "") + '" onclick="tfEq.w(\'ic\',\'' + k + '\',1)">' + k + '</a>'; }).join("") + '</div></div>'
       + (W.base ? figBase()
         + (PUCES[W.id] ? '<div class="eqc"><label class="eqlb">Pastilles du relevé</label>' + PUCES[W.id].map(function(q){ var o = W.puces[q[0]] || {};
@@ -432,7 +434,7 @@
   T.sauve = function(){
     var err = function(m){ document.getElementById("eq-err").textContent = m; }, v = lire(), nom = W.nom.trim(), neuf = !W.id || W.neuf;
     if(!nom){ err("Donne un nom à ce type."); document.getElementById("eq-nom").focus(); return; }
-    if(T.tous().some(function(t){ return t.id !== W.id && t.nom.toLowerCase() === nom.toLowerCase(); })){ err("Un autre type porte déjà ce nom."); return; }
+    var rpl = W.remplace || ""; if(T.tous().some(function(t){ return t.id !== W.id && t.id !== rpl && !(t.base && t.off) && t.nom.toLowerCase() === nom.toLowerCase(); })){ err("Un autre type porte déjà ce nom."); return; }
     if(W.base){
       W.ctrls = W.ctrls.filter(function(c){ c.n = c.n.trim(); return c.n; });
       var seul0 = W.ctrls.filter(function(c){ return c.t === "choix" && c.o.length < 2; })[0]; if(seul0){ err("« " + seul0.n + " » : ajoute au moins deux réponses."); return; }
@@ -442,15 +444,16 @@
       W.past = (W.past || []).filter(plein); W.cpt = (W.cpt || []).filter(plein);
       if(!W.ctrls.length && !(W.cst && W.cst.on) && !W.past.length && !W.cpt.length){ err("Ajoute au moins un contrôle, une pastille, un compteur, ou active le constat."); return; }
       var seul = W.infos.concat(W.ctrls).filter(function(c){ return c.t === "choix" && c.o.length < 2; })[0]; if(seul){ err("« " + seul.n + " » : ajoute au moins deux réponses."); return; }
-      W.nom = nom; if(!W.id) W.id = "t_" + Date.now(); delete W.neuf; delete W.off; if(!T.maj(W)){ err("Mémoire du navigateur pleine : le type n’est pas enregistré."); return; }
+      W.nom = nom; if(!W.id) W.id = "t_" + Date.now(); delete W.neuf; delete W.off; delete W.remplace; if(!T.maj(W)){ err("Mémoire du navigateur pleine : le type n’est pas enregistré."); return; }
+      if(rpl){ T.masque(rpl, 1); var v2 = lire(); (v2.base[rpl] = v2.base[rpl] || {}).rpl = 1; ecrire(v2); }
     }
     var id = W.id; T.ferme(); if(FIN) FIN(id, "« " + nom + " » " + (neuf ? "ajouté : il se pose maintenant sur les plans" : "modifié"));
   };
 
   /* ---------- la liste dans Réglages ---------- */
   T.liste = function(ic){
-    var L = T.tous(), n = T.poses(), gr = {}; L.filter(function(t){ return !t.base; }).concat(L.filter(function(t){ return t.base; })).forEach(function(t){ var k = t.mod || "perso"; (gr[k] = gr[k] || []).push(t); });
-    return '<div class="card"><div class="card-h">Types d’équipements suivis sur les plans<button class="addbtn" onclick="eqNouveau()">+ Nouveau type</button></div>'
+    var L = T.tous().filter(function(t){ return !(t.base && t.off && t.rpl); }), n = T.poses(), gr = {}; L.filter(function(t){ return !t.base; }).concat(L.filter(function(t){ return t.base; })).forEach(function(t){ var k = t.mod || "perso"; (gr[k] = gr[k] || []).push(t); });
+    return '<div class="card"><div class="card-h">Équipements suivis chez tes clients<button class="addbtn" onclick="eqNouveau()">+ Nouvel équipement</button></div>'
       + '<div class="tscroll"><table class="dt eqdt"><thead><tr><th>Type</th><th>Statut</th><th>Posés</th><th>Contrôles à chaque passage</th><th style="text-align:right">Actions</th></tr></thead><tbody>'
       + Object.keys(gr).map(function(k){ var act = gr[k].some(function(t){ return !t.off; });
         return '<tr class="eqgr"><td colspan="5"><b>' + T.nomMod(k) + '</b><a onclick="eqGroupe(\'' + k + '\',' + act + ')">' + (act ? "Tout masquer" : "Tout réactiver") + '</a></td></tr>'
