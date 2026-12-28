@@ -207,7 +207,7 @@
       else if((c.t === "nombre" || c.t === "pct") && !c.int) o.mes.push(c.n + " : " + a);
     });
     if(t.auto && o.st === "conso" && D.av === "conso"){ o.st = "alerte"; o.bad.push("2 passages de suite à surveiller"); }
-    var bc = o.bad.filter(function(b){ return o.bi.indexOf(b) < 0; });
+    var bc = o.bad.filter(function(b){ return o.bi.indexOf(b) < 0 && b !== LIB[o.st]; });
     o.txt = LIB[o.st] + (bc.length || o.mes.length ? " — " + bc.concat(o.mes).join(", ") : "") + (D.note.trim() ? " — note : " + D.note.trim() : "");
     return o;
   }
@@ -447,7 +447,7 @@
       W.nom = nom; if(!W.id) W.id = "t_" + Date.now(); delete W.neuf; delete W.off; delete W.remplace; if(!T.maj(W)){ err("Mémoire du navigateur pleine : le type n’est pas enregistré."); return; }
       if(rpl){ T.masque(rpl, 1); var v2 = lire(); (v2.base[rpl] = v2.base[rpl] || {}).rpl = 1; ecrire(v2); }
     }
-    var id = W.id; T.ferme(); if(FIN) FIN(id, "« " + nom + " » " + (neuf ? "ajouté : il se pose maintenant sur les plans" : "modifié"));
+    var id = W.id; T.ferme(); if(FIN) FIN(id, "« " + nom + " » " + (rpl ? "modifié : il remplace l’ancien" : neuf ? "ajouté : il se pose maintenant sur les plans" : "modifié"));
   };
 
   /* ---------- la liste dans Réglages ---------- */

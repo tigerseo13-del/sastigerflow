@@ -3,7 +3,7 @@
 <head>
 <link rel="preload" as="image" href="logo-tigre.png">
 <meta charset="UTF-8">
-<script src="equipements.js?v=17"></script>
+<script src="equipements.js?v=18"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="light only">
 <!-- 31/07 (demande patron) : épinglée sur l'écran d'accueil iPhone, la page
@@ -2534,7 +2534,7 @@ function planBloc(m){
   const nivx = (P.niveaux && P.niveaux.length) ? P.niveaux : (P.fond ? [{nom: "", fond: P.fond}] : []);
   if(PBNIV >= nivx.length) PBNIV = 0;
   const pbesc = v => String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-  const fondN = (nivx[PBNIV] || {}).fond || "";
+  const fondN = P.sansplan ? "" : ((nivx[PBNIV] || {}).fond || ""); /* 28/12 : ajouté depuis la fiche client sans plan = liste, pas de grille */
   const dotsN = (P.postes || []).filter(p => !p.retire && (p.niv || 0) === PBNIV).map(p => {
     const c = p.statut === "alerte" ? "#DC2626" : p.statut === "conso" ? "#E8930C" : p.statut === "div" ? "#2453C6" : "#1B8A46";
     const fait = p.releve === auj && (p.hist || []).some(h => h[0] === auj && /relevé mobile/.test(h[1] || ""));
@@ -4169,7 +4169,7 @@ window.PBDEFP = {pa: "Bloc app\u00e2t s\u00e9curis\u00e9 20 g", eko: "Ekomille",
 window.PBPREF = {pa: "PA-", eko: "EK-", div: "DIV-", mec: "PM-", mon: "MN-", glu: "GL-", phe: "PH-"};
 /* 02/12 (« simplifie au max ») : la POSE se fait en plein écran — le plan seul, en grand.
    Toucher le plan → la carte propose le type (celui d'avant) et la pièce → « ✓ Poser ». 2 taps. */
-window.pbSansPlan = function(){ const P = pbPlanOf(); return !!P && !P.fond && !((P.niveaux || [])[0] || {}).fond; };
+window.pbSansPlan = function(){ const P = pbPlanOf(); return !!P && (!!P.sansplan || (!P.fond && !((P.niveaux || [])[0] || {}).fond)); };
 window.pbSpNew = function(){ const P = pbPlanOf(), n = ((P || {}).postes || []).filter(z => !z.retire).length; window.PZ = {fx: .1 + (n % 8) * .11, fy: .1 + (Math.floor(n / 8) % 8) * .11, z: "", inf: []}; rpose(); };
 window.pbAddGo = function(){ PSV = {z: 1, x: 0, y: 0}; window.PZ = null; if(pbSansPlan()){ const P9 = pbPlanOf(), d9 = (P9.postes || []).filter(z => !z.retire).pop(); window.PZT = window.PZT || (d9 && d9.type) || (tfEq.actifs()[0] || {id: "pa"}).id; go("pose"); pbSpNew(); return; } { const P0 = pbPlanOf(), d0 = ((P0 || {}).postes || []).filter(z => !z.retire).pop(); window.PZT = window.PZT || (d0 && d0.type) || (tfEq.actifs()[0] || {id: "pa"}).id; } go("pose"); rpose(); };
 window.pbPoseFin = function(){
