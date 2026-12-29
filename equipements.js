@@ -107,7 +107,7 @@
   T.prm = function(id){ return T.est(id) || T.tous().filter(function(t){ return t.id === (id || "pa"); })[0] || {}; };
   T.actifs = function(){ return T.tous().filter(function(t){ return !t.off; }); };
   T.nuisibles = function(){ return T.actifs().some(function(t){ return t.base; }); };
-  T.nomMod = function(k){ return k === "nuisibles" ? "Nuisibles" : MOD[k] ? MOD[k].nom : "Mes types"; };
+  T.nomMod = function(k){ return k === "nuisibles" ? "Nuisibles" : MOD[k] ? MOD[k].nom : "Mes équipements"; };
   T.maj = function(t){ var v = lire(), i = v.types.map(function(z){ return z.id; }).indexOf(t.id); delete t.res; if(i > -1) v.types[i] = t; else v.types.push(t); return ecrire(v); };
   T.modele = function(k){ var v = lire(), n = 0; MOD[k].t.forEach(function(m){ var t = duModele(k, m), d = v.types.filter(function(z){ return z.id === t.id; })[0]; if(!d){ v.types.push(t); n++; } else if(d.off){ delete d.off; n++; } }); ecrire(v); return n; };
   T.masque = function(id, off){ var v = lire(), t = v.types.filter(function(z){ return z.id === id; })[0]; if(!t) t = v.base[id] = v.base[id] || {}; if(off) t.off = 1; else delete t.off; ecrire(v); };
@@ -264,7 +264,7 @@
     if(n.length > 1){ var L = [], nm = {}; T.tous().forEach(function(t){ if(t.base) nm[t.id] = t; });
       BASE.forEach(function(b){ var t = nm[b[0]]; if(sansAcc(t.nom).indexOf(n) > -1) L.push(["base", "'" + b[0] + "'", t.ic, t.nom, "Nuisibles", la[b[0]]]); });
       Object.keys(MOD).forEach(function(k){ if(k === "nuisplus") return; MOD[k].t.forEach(function(m, i){ if(sansAcc(m[1]).indexOf(n) > -1) L.push([k, i, m[2], m[1], MOD[k].nom, la["m_" + m[0]]]); }); });
-      T.tous().forEach(function(t){ if(!t.base && !/^m_/.test(t.id) && sansAcc(t.nom).indexOf(n) > -1) L.push(["", "", t.ic, t.nom, "Mes types", true]); });
+      T.tous().forEach(function(t){ if(!t.base && !/^m_/.test(t.id) && sansAcc(t.nom).indexOf(n) > -1) L.push(["", "", t.ic, t.nom, "Mes équipements", true]); });
       h = L.slice(0, 6).map(function(r){ return r[5] ? '<span class="eqm la"><i>' + r[2] + '</i><b>' + esc(r[3]) + '</b><small>déjà dans ta liste</small></span>' : '<a class="eqm" onclick="tfEq.ajoute(\'' + r[0] + '\',' + r[1] + ')"><i>' + r[2] + '</i><b>' + esc(r[3]) + '</b><em>' + esc(r[4]) + '</em><u>Ajouter</u></a>'; }).join("");
       if(!exact && !L.some(function(r){ return sansAcc(r[3]) === n; })) h += '<a class="eqm cree" onclick="tfEq.creeStd()"><i>+</i><b>Créer « ' + esc(q.trim()) + ' »</b><em>fiche standard</em></a>'; }
     box.innerHTML = h; };
@@ -454,13 +454,13 @@
   T.liste = function(ic){
     var L = T.tous().filter(function(t){ return !(t.base && t.off && t.rpl); }), n = T.poses(), gr = {}; L.filter(function(t){ return !t.base; }).concat(L.filter(function(t){ return t.base; })).forEach(function(t){ var k = t.mod || "perso"; (gr[k] = gr[k] || []).push(t); });
     return '<div class="card"><div class="card-h">Équipements suivis chez tes clients<button class="addbtn" onclick="eqNouveau()">+ Nouvel équipement</button></div>'
-      + '<div class="tscroll"><table class="dt eqdt"><thead><tr><th>Type</th><th>Statut</th><th>Posés</th><th>Contrôles à chaque passage</th><th style="text-align:right">Actions</th></tr></thead><tbody>'
+      + '<div class="tscroll"><table class="dt eqdt"><thead><tr><th>Équipement</th><th>Statut</th><th>Posés</th><th>Contrôles à chaque passage</th><th style="text-align:right">Actions</th></tr></thead><tbody>'
       + Object.keys(gr).map(function(k){ var act = gr[k].some(function(t){ return !t.off; });
         return '<tr class="eqgr"><td colspan="5"><b>' + T.nomMod(k) + '</b><a onclick="eqGroupe(\'' + k + '\',' + act + ')">' + (act ? "Tout masquer" : "Tout réactiver") + '</a></td></tr>'
           + (act ? gr[k] : []).map(function(t){ var q = "'" + t.id + "'", sup = !t.base && !n[t.id] && !n["r_" + t.id];
             return '<tr onclick="eqModifie(' + q + ')"' + (t.off ? ' style="opacity:.55"' : "") + '><td><span class="eqty"><i>' + t.ic + '</i><span><b>' + esc(t.nom) + '</b><small>' + esc((t.infos || []).map(function(c){ return c.n; }).join(", ")) + '</small></span></span></td><td><span class="bdg ' + (t.off ? "b-off" : "b-on") + '">' + (t.off ? "Masqué" : "Actif") + '</span></td><td>' + (n[t.id] || 0) + '</td><td class="eqres">' + esc(t.res) + '</td>'
               + '<td onclick="event.stopPropagation()"><span class="acti"><button class="aic" title="' + (t.off ? "Réactiver" : "Masquer") + '" onclick="tfEq.masque(' + q + ',' + !t.off + ');spRender()">' + ic.eyeoff + '</button><button class="eqperso" onclick="eqModifie(' + q + ')">Personnaliser</button>' + (sup ? '<button class="aic del" title="Supprimer" onclick="arm(this,function(){tfEq.supprime(' + q + ');spRender();toast(\'Type supprimé\')})">' + ic.del + '</button>' : "") + '</span></td></tr>'; }).join(""); }).join("")
-      + '</tbody></table></div><div class="tfoot"><span>Un type masqué ne se propose plus à la pose. Les équipements déjà posés restent.</span></div><span class="xlink" onclick="location.href=\'plan-appatage.html?exemple=incendie\'">Voir un plan d’exemple avec des extincteurs →</span> <span class="xlink" onclick="location.href=\'equipements.html\'">Tous les équipements posés →</span></div>';
+      + '</tbody></table></div><div class="tfoot"><span>Un équipement masqué ne se propose plus à la pose. Les équipements déjà posés restent.</span></div><span class="xlink" onclick="location.href=\'plan-appatage.html?exemple=incendie\'">Voir un plan d’exemple avec des extincteurs →</span> <span class="xlink" onclick="location.href=\'equipements.html\'">Tous les équipements posés →</span></div>';
   };
   T.supprime = function(id){ var v = lire(); v.types = v.types.filter(function(t){ return t.id !== id; }); ecrire(v); };
 
