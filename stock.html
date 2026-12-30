@@ -738,6 +738,23 @@ table.sk-t{width:100%;border-collapse:separate;border-spacing:0;background:#fff;
 .skca ul{list-style:none;margin:0 0 14px;padding:0;font-size:.88rem;color:#33435C}.skca li{padding:2px 0}.skca li.mu{color:#6B7280}
 .skca>.skb{margin-top:auto;width:100%;justify-content:center;text-align:center}
 .skca.add{border:2px dashed #C9D2DF;background:transparent;align-items:center;justify-content:center;font:700 .92rem Inter,sans-serif;color:#5B6B82}
+/* 30/12 (patron, design E « les camions ») — arrivée : chaque véhicule dessiné, qui se remplit comme une jauge */
+.skwg{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.skwc{background:#fff;border:1px solid #E6E9EF;border-radius:16px;padding:14px 16px 16px;display:flex;flex-direction:column;cursor:pointer;min-width:0;transition:box-shadow .15s}
+.skwc:hover{box-shadow:0 6px 18px rgba(30,51,80,.10)}
+.skwa{height:108px;margin:0 0 8px}.skwa svg{width:100%;height:100%;display:block}
+.skwn{display:flex;align-items:center;gap:9px;min-width:0}.skwn>div{min-width:0}
+.skwn .skav{width:34px;height:34px;font-size:.88rem}.skwn .skav.dep{border-radius:10px}
+.skwn b{font:700 1rem Inter,sans-serif;color:#16181D;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.skwn small{font-size:.74rem;color:#6B7280;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.skwp{margin:11px 0 0;height:22px;display:flex;align-items:center}.skwp .plq.sm{margin:0}
+.skwp small{font:600 .74rem Inter,sans-serif;color:#6B7280;white-space:nowrap}
+.skws{font:700 .86rem Inter,sans-serif;margin:11px 0 12px}.skws.o{color:#B45309}.skws.g{color:#1B8A46}
+.skwc>.skb{width:100%;text-align:center;padding:10px;margin-top:auto}
+.skwx{background:#fff;border:1px solid #E6E9EF;border-radius:16px;padding:12px;margin-top:14px}.skwx .sktd{padding:11px 14px}
+.skwd{margin-top:14px;border:2px dashed #C9D2DF;border-radius:14px;padding:12px;text-align:center;font:700 .88rem Inter,sans-serif;color:#5B6B82;cursor:pointer}
+.skwd:hover{border-color:#9AA7BA;color:#1E3350}
+@media(max-width:700px){.skwg{grid-template-columns:1fr 1fr;gap:10px}.skwc{padding:10px 12px 12px}.skwa{height:84px}.skwx .sktds{grid-template-columns:1fr}}
 @media(max-width:700px){.skcg{grid-template-columns:1fr}.skca{min-height:0}}
 .sk-tabs.pl .sk-tr .skgear{padding:8px 10px;color:#6B7280!important}
 .skchp{display:flex;flex-wrap:wrap;gap:7px}.skchp button{border:1.5px solid #D9DEE6;background:#fff;border-radius:99px;padding:7px 13px;font:600 .82rem Inter,sans-serif;color:#4B5563;cursor:pointer}.skchp button:hover{border-color:#1E3350}.skchp button.on{background:#1E3350;border-color:#1E3350;color:#fff}
@@ -1686,9 +1703,46 @@ function cartes(){ if(!peut("voir")){ var mien=cams()[0]; return '<div class="sk
   /* 02/12 (patron : « fais A ») — LISTE : une ligne par camion (photo, état, ce qui manque, bouton), comme le registre des postes */
   /* 07/12 (patron : « j'aime pas la vue liste, propose une vue pas liste » puis « fais le A ») — une CARTE légère par lieu :
      l'état en gros, 3 lignes au plus, un bouton. Au-delà de 10 lieux, on garde la liste (les cartes prendraient trop de place). */
-  if(L.length&&L.length<=10) return '<div class="skcg">'+L.map(carteA).join("")+(peut("gest")?'<div class="skca add" onclick="skLieuNew()">+ Ajouter un véhicule ou un dépôt</div>':'')+'</div>';
+  /* 30/12 (patron : « quand tu arrives j'aime pas trop le design », puis « E c'est pas mal » = design E « les camions ») —
+     chaque véhicule est DESSINÉ et se remplit comme une jauge (orange : il manque quelque chose, vert : plein), le dépôt est un entrepôt.
+     Sous les cartes, ce qui reste à régler ailleurs (panne, contrôle, commande en route). Au-delà de 10 lieux, on garde la liste. */
+  if(L.length&&L.length<=10) return camions(L);
   return '<div class="skls"><div class="skth"><span></span><span>Lieu</span><span>État</span><span>À régler</span><span></span></div>'+(L.length?L.map(ligneLieu).join(""):'<div class="sktr" style="cursor:default;color:#6B7280"><span></span><b style="font-weight:600">Aucun lieu dans ce cas. <a href="#" class="sk-lk" onclick="event.preventDefault();skEtT(\'v\',\'\')">Tout afficher</a></b></div>')+
     (peut("gest")?'<div class="sktr add" onclick="skLieuNew()"><span class="skav dep" style="background:#F3F5F8">+</span><b>Ajouter un véhicule ou un dépôt</b></div>':'')+'</div>'; }
+/* le dessin d'un lieu : r = part de ce qui est au complet (0 à 1), col = couleur du remplissage, i = numéro (pour l'identifiant du masque) */
+function dessinLieu(C,r,col,i){ var sol='<ellipse cx="100" cy="101" rx="86" ry="4.5" fill="#EEF1F5"/>', h;
+  if(!C){ h=Math.round(46*r); return '<svg viewBox="0 0 200 112" aria-hidden="true">'+sol+
+    '<path d="M24 98V47q0-5 4.5-7L96 14q4-1.6 8 0l67.5 26q4.5 2 4.5 7v51z" fill="#fff" stroke="#9AA7BA" stroke-width="2.6" stroke-linejoin="round"/>'+
+    '<defs><clipPath id="skwk'+i+'"><rect x="52" y="52" width="96" height="46" rx="5"/></clipPath></defs><rect x="52" y="52" width="96" height="46" rx="5" fill="#EEF1F5"/>'+
+    '<rect x="52" y="'+(98-h)+'" width="96" height="'+h+'" fill="'+col+'" clip-path="url(#skwk'+i+')"/><path d="M52 64h96M52 76h96M52 88h96" stroke="#fff" stroke-width="2" opacity=".55"/></svg>'; }
+  h=Math.round(54*r); return '<svg viewBox="0 0 200 112" aria-hidden="true">'+sol+
+    '<defs><clipPath id="skwk'+i+'"><rect x="19" y="28" width="108" height="54" rx="7"/></clipPath></defs>'+
+    '<path d="M26 20H148q9 0 13 8l13 24 10 4q6 2.5 6 9v15q0 7-7 7H19q-7 0-7-7V34q0-14 14-14z" fill="#fff" stroke="#9AA7BA" stroke-width="2.6" stroke-linejoin="round"/>'+
+    '<rect x="19" y="28" width="108" height="54" rx="7" fill="#EEF1F5"/><rect x="19" y="'+(82-h)+'" width="108" height="'+h+'" fill="'+col+'" clip-path="url(#skwk'+i+')"/>'+
+    '<path d="M137 29h10q5 0 7.5 5l9.5 18h-27z" fill="#DCE9F8" stroke="#9AA7BA" stroke-width="2" stroke-linejoin="round"/><path d="M176 68h8" stroke="#9AA7BA" stroke-width="2.6" stroke-linecap="round"/>'+
+    '<circle cx="50" cy="88" r="12.5" fill="#1E3350"/><circle cx="50" cy="88" r="5" fill="#fff"/><circle cx="160" cy="88" r="12.5" fill="#1E3350"/><circle cx="160" cy="88" r="5" fill="#fff"/></svg>'; }
+function camions(L){
+  var noms=function(A){ return esc(A.slice(0,2).map(function(p){ return p.nom.replace(/ \d+ ?(g|L|kg)$/,""); }).join(", "))+(A.length>2?" +"+(A.length-2):""); };
+  var un=function(l,i){ var C=l.t==="c", V0=vide(l), m=V0?[]:(C?aCharger(l):aCmd(l));
+    var tot=C?cons().filter(function(p){ return bes(l.id,p.id)>0; }).length:cons().length;
+    var r=V0?0:(tot?Math.max(0,tot-m.length)/tot:1), af=!!(m.length||V0||(C&&S.dem[l.id]));
+    var ici=cons().filter(function(p){ return q(l.id,p.id)>0; }), val=0; ici.forEach(function(p){ val+=q(l.id,p.id)*(p.pa||0); }); mats().forEach(function(p){ if((S.mat[p.id]||{}).l===l.id) val+=matN(p.id)*(p.pa||0); });
+    var sub=C?(l.modele||"Véhicule"):(on("prix")&&val>0?eur(val)+" HT":"Dépôt");
+    var bas=C?(l.plaque?'<span class="plq sm"><i>F</i>'+esc(l.plaque)+'</span>':''):'<small>'+pl(ici.length,"article")+' en stock</small>';
+    var st=C?(m.length?"Il manque "+pl(m.length,"article"):V0?"Véhicule vide":S.dem[l.id]?"Réassort demandé":"✓ Prêt, rien ne manque"):(m.length?pl(m.length,"article")+" à commander":"✓ Rien à commander");
+    var btn=C?(af&&peut("move")?'<button class="skb o" onclick="event.stopPropagation();skCharge(\''+l.id+'\')">Charger'+(m.length?" ("+m.length+")":"")+'</button>':''):(m.length&&peut("cmd")?'<button class="skb o" onclick="event.stopPropagation();skCommande(\''+l.id+'\')">Commander ('+m.length+')</button>':'');
+    return '<div class="skwc" onclick="skTab(\''+l.id+'\')" title="Ouvrir"><div class="skwa">'+dessinLieu(C,r,af?"#F3A93A":"#2FA862",i)+'</div><div class="skwn">'+avatar(l)+'<div><b>'+esc(C?court(l.nom):l.nom)+'</b><small>'+esc(sub)+'</small></div></div><div class="skwp">'+bas+'</div><div class="skws '+(af?"o":"g")+'">'+st+'</div>'+(btn||'<button class="skb w">Ouvrir</button>')+'</div>'; };
+  /* sous les cartes : la panne, le contrôle à prévoir, la commande en route (les mêmes cartes que dans la fiche d'un lieu) */
+  var AF=[], sg=function(x){ return '<span class="ti"><svg viewBox="0 0 24 24">'+x+'</svg></span>'; };
+  var ou=function(p){ var l=lieu((S.mat[p.id]||{}).l); return l?" · "+esc(l.t==="c"?court(l.nom):l.nom):""; };
+  var voir=function(A){ return '<button class="skb w" onclick="'+(A.length===1?"skMat('"+A[0].id+"')":"skTab('m')")+'">Voir</button>'; };
+  var pan=on("mat")?mats().filter(function(p){ return (S.mat[p.id]||{}).e>0; }):[];
+  if(pan.length) AF.push('<div class="sktd r">'+sg(ICB.m)+'<div><b>'+pl(pan.length,"matériel")+' en panne</b><small>'+noms(pan)+(pan.length===1?ou(pan[0]):"")+'</small></div>'+voir(pan)+'</div>');
+  var ctlM=on("mat")&&on("ctl")?mats().filter(function(p){ return !((S.mat[p.id]||{}).e>0)&&ctlE(p.id)>0; }):[];
+  if(ctlM.length) AF.push('<div class="sktd o">'+sg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')+'<div><b>'+pl(ctlM.length,"contrôle")+' à prévoir</b><small>'+noms(ctlM)+(ctlM.length===1?ou(ctlM[0]):"")+'</small></div>'+voir(ctlM)+'</div>');
+  var cmdK=Object.keys(S.cmd).filter(prod), cmdL=cmdK.map(prod);
+  if(cmdL.length) AF.push('<div class="sktd n">'+sg(ICB.c)+'<div><b>'+pl(cmdL.length,"commande")+' en route</b><small>'+(cmdL.length===1?nf(S.cmd[cmdK[0]].n||1)+" × "+esc(cmdL[0].nom)+" · commandé le "+fr(S.cmd[cmdK[0]].d):noms(cmdL))+(cmdK.some(retard)?" · en retard":"")+'</small></div>'+(peut("cmd")?'<button class="skb w" onclick="skRecu()">Recevoir</button>':'')+'</div>');
+  return '<div class="skwg">'+L.map(un).join("")+'</div>'+(AF.length?'<div class="skwx"><div class="sktds n'+Math.min(AF.length,3)+'">'+AF.join("")+'</div></div>':'')+(peut("gest")?'<div class="skwd" onclick="skLieuNew()">+ Ajouter un véhicule ou un dépôt</div>':''); }
 function carteA(l){ var C=l.t==="c", m=C?aCharger(l):aCmd(l);
   var M=mats().filter(function(p){ return (S.mat[p.id]||{}).l===l.id; }), pan=on("mat")?M.filter(function(p){ return (S.mat[p.id]||{}).e>0; }):[];
   var nc=!C?Object.keys(S.cmd).filter(function(p){ return prod(p)&&S.cmd[p].l===l.id; }).length:0;
