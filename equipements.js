@@ -684,4 +684,9 @@
     + ".fgc.fx{background:#FAFBFC}.eqsw.ro{cursor:default;opacity:.75}.fgro{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;background:#E9EEF5;border-radius:12px;padding:11px 15px;font:600 .8rem Inter,sans-serif;color:#1E3350;flex:none}.fgro a{color:#D9480F;cursor:pointer;font-weight:700}"
     + "@media(max-width:820px){.fgg{grid-template-columns:1fr}}";
   document.head.appendChild(css);
+  /* 30/12 (patron : « ça marche pas, essaye ») : les équipements nuisibles DÉJÀ posés passent eux aussi sur la fiche des Réglages (historique gardé). Une seule fois. */
+  try{ var v7 = lire(); if(!v7.mig7p){ var N7p = {pa: "appatage", div: "deiv", eko: "ekomille", mec: "mecanique", glu: "glu", phe: "pheromones", mon: "monitoring"}, P7 = JSON.parse(localStorage.getItem("tigerflow-plans") || "{}"), ch7 = false;
+    Object.keys(P7).forEach(function(k){ ((P7[k] || {}).postes || []).forEach(function(x){ var t = x.type || "pa"; if(x.eq || !N7p[t]) return; var n = T.est("m_" + N7p[t]); if(!n) return;
+      x.type = n.id; x.eq = {nom: n.nom, ic: n.ic}; x.infos = x.infos || []; if(x.statut === "div") x.statut = "ok"; ch7 = true; }); });
+    if(ch7) localStorage.setItem("tigerflow-plans", JSON.stringify(P7)); v7 = lire(); v7.mig7p = 1; ecrire(v7); } }catch(e7){}
 })();
