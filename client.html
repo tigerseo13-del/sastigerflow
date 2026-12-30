@@ -4,7 +4,7 @@
 <link rel="preload" as="image" href="logo-tigre.png">
 <meta charset="UTF-8">
 <script src="exemple-client.js"></script>
-<script src="equipements.js?v=25"></script>
+<script src="equipements.js?v=26"></script>
 <script src="relance-plan.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="light only">
@@ -3309,6 +3309,7 @@ document.addEventListener("keydown", e => {
           <div><div class="eqlab">Marque</div><input class="eqin" data-eqi="Marque" placeholder="Ex : Saunier Duval"></div>
           <div><div class="eqlab">Modèle</div><input class="eqin" data-eqi="Modèle" placeholder="Ex : ThemaPlus 25"></div>
           <div><div class="eqlab">N° de série</div><input class="eqin" data-eqi="N° de série" placeholder="Sur la plaque de l’appareil"></div>
+          <div><div class="eqlab">Référence</div><input class="eqin" data-fx="ref" placeholder="Ta référence interne"></div>
           <div><div class="eqlab">Quantité</div><input class="eqin" id="eq-qte" type="number" min="1" max="50" value="1"></div>
         </div>
       </div>
@@ -3318,7 +3319,10 @@ document.addEventListener("keydown", e => {
         <input class="eqin" id="eq-lieu" placeholder="Ex : chaufferie, sous-sol B">
         <div class="eqr2">
           <div><div class="eqlab">Date d’installation</div><input class="eqin" id="eq-date" type="date" onchange="eqGar()"></div>
-          <div id="eq-garbox" hidden><div class="eqlab">Fin de garantie</div><div class="eqin eqro" id="eq-gar"></div></div>
+          <div><div class="eqlab">Date de mise en service</div><input class="eqin" type="date" data-fx="service"></div>
+          <div><div class="eqlab">Date d’achat</div><input class="eqin" type="date" data-fx="achat"></div>
+          <div><div class="eqlab">Date de fin de garantie</div><input class="eqin" type="date" data-fx="gar" id="eq-garin" oninput="this.dataset.main=1"></div>
+          <div id="eq-garbox" hidden style="display:none"><div class="eqlab">Fin de garantie</div><div class="eqin eqro" id="eq-gar"></div></div>
         </div>
       </div>
       <div class="card eqbk" id="eq-infbox" hidden><h4>Infos de ce type</h4><div id="eq-infos"></div></div>
@@ -3357,6 +3361,7 @@ function eqOpen(){
   document.getElementById("eq-lieu").value = ""; document.getElementById("eq-note").value = ""; document.getElementById("eq-qte").value = 1; EQTOUS = false; EQPH = "";
   document.getElementById("eq-pht").innerHTML = "📷 Ajouter une photo de la plaque ou de l’appareil";
   document.querySelectorAll("#eq-com [data-eqi]").forEach(e => { e.value = ""; });
+  document.querySelectorAll("#eqveil [data-fx]").forEach(e => { e.value = ""; delete e.dataset.main; });
   const d0 = new Date(); document.getElementById("eq-date").value = d0.getFullYear() + "-" + String(d0.getMonth() + 1).padStart(2, "0") + "-" + String(d0.getDate()).padStart(2, "0");
   EQTYPE = ""; eqType();
   document.getElementById("eqveil").classList.add("open");
@@ -3386,7 +3391,11 @@ function eqType(){
 function eqGar(){
   const t = tfEq.est(EQTYPE), v = document.getElementById("eq-date").value, ok = !!(t && +t.gar && v);
   document.getElementById("eq-garbox").hidden = !ok;
-  if(ok){ const d = new Date(v + "T12:00"); d.setFullYear(d.getFullYear() + +t.gar); document.getElementById("eq-gar").textContent = d.toLocaleDateString("fr-FR") + " · calculée"; }
+  const gi = document.getElementById("eq-garin");
+  if(ok){ const d = new Date(v + "T12:00"); d.setFullYear(d.getFullYear() + +t.gar); document.getElementById("eq-gar").textContent = d.toLocaleDateString("fr-FR") + " · calculée";
+    /* 30/12 : la fin de garantie est un vrai champ, pré-rempli par le calcul du type tant qu'on ne l'a pas saisi à la main */
+    if(gi && !gi.dataset.main) gi.value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  else if(gi && !gi.dataset.main) gi.value = "";
 }
 function eqPhoto(inp){
   const f = inp.files && inp.files[0]; if(!f) return; const r = new FileReader();
@@ -3422,6 +3431,7 @@ function eqSave(){
   x.infos = com.filter(c => qte === 1 || !tfEq.SERIE.test(c[0])).concat(propres).concat(t ? (t.infos || []).filter(c => EQPOSE.test(c.n)).map(c => [c.n, auj]) : []);
   if(t) x.eq = {nom: t.nom, ic: t.ic};
   if(EQPH) x.photos = [{d: auj, img: EQPH}];
+  const fx = {}; document.querySelectorAll("#eqveil [data-fx]").forEach(e => { const v = e.value.trim(); if(v && (e.dataset.fx !== "gar" || e.dataset.main)) fx[e.dataset.fx] = v; }); if(Object.keys(fx).length) x.fx = fx;
   pl.postes.push(x); }
   all[k] = pl;
   try{ localStorage.setItem("tigerflow-plans", JSON.stringify(all)); }catch(err){ toast("Mémoire du navigateur pleine : l'équipement n'est pas enregistré"); return; }
