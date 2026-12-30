@@ -131,6 +131,10 @@
         : '<input' + a + ' type="' + (c.t === "date" ? "date" : c.t === "nombre" || c.t === "pct" ? "number" : "text") + '" step="any" value="' + esc(v) + '">') + '</label>';
     }).join("") + '</div>';
   };
+  /* 30/12 : les 4 champs communs à toute pose (bureau, plan, téléphone) et à « Modifier » : mêmes champs partout */
+  T.FX = [["ref", "Référence", "text"], ["achat", "Date d’achat", "date"], ["service", "Date de mise en service", "date"], ["gar", "Date de fin de garantie", "date"]];
+  T.fxForm = function(fx, js){ fx = fx || {}; return '<div class="eqinf"' + (js ? ' oninput="' + esc(js) + '" onchange="' + esc(js) + '"' : "") + '>' + T.FX.map(function(q){ return '<label><span>' + q[1] + '</span><input type="' + q[2] + '" data-fx="' + q[0] + '" value="' + esc(fx[q[0]] || "") + '"></label>'; }).join("") + '</div>'; };
+  T.fxLit = function(box){ var o = {}; if(box) box.querySelectorAll("[data-fx]").forEach(function(e){ var v = e.value.trim(); if(v) o[e.getAttribute("data-fx")] = v; }); return o; };
   T.infosLit = function(box){ var o = []; if(box) box.querySelectorAll("[data-eqi]").forEach(function(e){ var v = e.value.trim(); if(v) o.push([e.getAttribute("data-eqi"), v]); }); return o; };
   T.val = function(v){ var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v); return m ? m[3] + "/" + m[2] + "/" + m[1] : v; };
   T.infosTxt = function(x){ return (x.infos || []).map(function(q){ return T.val(q[1]); }).join(" · "); };

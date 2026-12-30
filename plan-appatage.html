@@ -4,7 +4,7 @@
 <link rel="preload" as="image" href="logo-tigre.png">
 <meta charset="UTF-8">
 <script src="exemple-client.js"></script>
-<script src="equipements.js?v=26"></script>
+<script src="equipements.js?v=27"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="light only">
 <title>TigerFlow — Plan du site</title>
@@ -1830,7 +1830,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
   function formEdit(x){
     if(x.eq){ var te = tfEq.est(x.type);
       return '<div class="plform"><label>Numéro / nom</label><input type="text" id="pf-nom" value="' + esc(x.nom || "") + '" placeholder="' + esc(x.id.split("-")[1]) + '"><label>Emplacement</label><input type="text" id="pf-zone" value="' + esc(x.zone || "") + '">'
-        + (te && te.infos.length ? '<label>Infos</label><div id="pf-inf">' + tfEq.infosForm(te, x.infos) + '</div>' : "")
+        + (te && te.infos.length ? '<label>Infos</label><div id="pf-inf">' + tfEq.infosForm(te, x.infos) + tfEq.fxForm(x.fx) + '</div>' : "")
         + '<div class="d-actions"><button class="btn primary" onclick="plEditSave()">Enregistrer</button><button class="btn outline" onclick="plEditAnnule()">Annuler</button></div></div>'; }
     return '<div class="plform">'
       + '<label>Numéro / nom de l’équipement (les étiquettes déjà en place)</label><input type="text" id="pf-nom" value="' + esc(x.nom || "") + '" placeholder="' + esc(x.id.split("-")[1]) + ' — ou R3, S1…">'
@@ -1867,7 +1867,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
   tfEq.photo = function(){ plPhotoBtn(); };
   tfEq.enregistre = function(o){ window.__EQO = o; plRelSave(); };
   window.plTypeNouveau = function(){ tfEq.nouveau(function(id, m){ majTypes(); LASTT = id; LASTP = ""; BINF = []; paint(); tst("✓ " + m); }); };
-  var BINF = [];
+  var BINF = [], BFX = {};
   /* 23/12 : poser le même en série (DUP) et placer une liste importée (FILE, pl.aposer) : un clic sur le plan = un équipement */
   var DUP = null, FILE = false;
   window.plDup = function(){ var pl = cur(), x = poste(pl, SELID || (DERNIER || {}).id); if(!x) return;
@@ -1937,14 +1937,14 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       + '<span class="' + (BLIBRE ? "on" : "") + '" onclick="plBLibre()">+ autre</span></div>';
     if(BLIBRE) h += '<div class="plpopl"><input type="text" id="pf-zone" placeholder="ex. : Cuisine, sous l\'évier" value="' + esc(BZ) + '" oninput="plBLibreTape(this.value)"></div>';
     else h += '<input type="hidden" id="pf-zone" value="' + esc(BZ) + '">';
-    var tb = tfEq.est(LASTT); if(!DUP && tb && tb.infos.length) h += '<div class="pltlab">INFOS <span class="pldet">· facultatif</span></div><div oninput="plBInf(this)" onchange="plBInf(this)">' + tfEq.infosForm(tb, BINF) + '</div>';
+    var tb = tfEq.est(LASTT); if(!DUP && tb && tb.infos.length) h += '<div class="pltlab">INFOS <span class="pldet">· facultatif</span></div><div oninput="plBInf(this)" onchange="plBInf(this)">' + tfEq.infosForm(tb, BINF) + tfEq.fxForm(BFX) + '</div>';
     h += BZ ? '<button class="plposer" id="plposer" onclick="plNewSave()">✓ Poser · ' + esc(TYCO[LASTT]) + ", " + esc(BZ) + '</button>'
             : '<button class="plposer off" id="plposer" onclick="plNewSave()">Choisis la pièce ↑</button>'
       + '<a class="plpopx" onclick="plNewAnnule()" title="Annuler">×</a></div>';
     return h;
   }
   window.plBChg = function(){ BTCHG = true; paint(); };
-  window.plBInf = function(b){ BINF = tfEq.infosLit(b); };
+  window.plBInf = function(b){ BINF = tfEq.infosLit(b); BFX = tfEq.fxLit(b); };
   window.plBType = function(k){ if(k !== LASTT) BINF = []; LASTT = k; LASTP = ""; paint(); };
   window.plBZone = function(z){ BZ = z; BLIBRE = false; BZLU = false; paint(); if(DUP){ plNewSave(); return; } var b = $("plposer"); if(b) b.focus(); };
   window.plBLibre = function(){ BLIBRE = true; BZ = ""; paint(); };
@@ -2104,7 +2104,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       + '<div class="plform">'
       + '<label>Type</label><div class="plrad">' + typesPose().map(function(v){ return '<label><input type="radio" name="pf-t" value="' + v + '"' + (LASTT === v ? " checked" : "") + ' onchange="plTypeDef(this.value)">' + TYIC[v] + " " + esc(TYCO[v]) + '</label>'; }).join("") + '</div><a class="plautres" onclick="plTypeNouveau()">+ Nouveau type</a>'
       + '<label>Emplacement <span style="color:#DC2626">*</span></label><input type="text" id="pf-zone" placeholder="Cuisine — angle nord-ouest">' + zoneChips()
-      + (tn ? (tn.infos.length ? '<label>Infos</label><div oninput="plBInf(this)" onchange="plBInf(this)">' + tfEq.infosForm(tn, BINF) + '</div>' : "") : '<label>Produit en place</label><input type="text" id="pf-prod" list="plprods" value="' + esc(LASTP || DEFP[LASTT]) + '">')
+      + (tn ? (tn.infos.length ? '<label>Infos</label><div oninput="plBInf(this)" onchange="plBInf(this)">' + tfEq.infosForm(tn, BINF) + tfEq.fxForm(BFX) + '</div>' : "") : '<label>Produit en place</label><input type="text" id="pf-prod" list="plprods" value="' + esc(LASTP || DEFP[LASTT]) + '">')
       + '<div class="d-actions"><button class="btn primary" onclick="plNewSave()">Poser l’équipement</button><button class="btn outline" onclick="plNewAnnule()">Annuler</button></div></div>';
   }
   window.plTypeDef = function(v){
@@ -2304,7 +2304,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
     x.nom = ($("pf-nom") || {value: ""}).value.trim();
     if(x.nom === x.id.split("-")[1]) x.nom = "";
     x.zone = ($("pf-zone") || {value: ""}).value.trim();
-    if(x.eq){ var bi = document.querySelector((window.matchMedia("(max-width:980px)").matches ? "#mdetail" : "#detail") + " #pf-inf"); if(bi){ var te9 = tfEq.est(x.type) || {infos: []}; x.infos = (x.infos || []).filter(function(q){ return !te9.infos.some(function(c){ return c.n === q[0]; }); }).concat(tfEq.infosLit(bi)); } }
+    if(x.eq){ var bi = document.querySelector((window.matchMedia("(max-width:980px)").matches ? "#mdetail" : "#detail") + " #pf-inf"); if(bi){ var te9 = tfEq.est(x.type) || {infos: []}; x.infos = (x.infos || []).filter(function(q){ return !te9.infos.some(function(c){ return c.n === q[0]; }); }).concat(tfEq.infosLit(bi)); x.fx = tfEq.fxLit(bi); } }
     else x.produit = ($("pf-prod") || {value: ""}).value.trim();
     if(!x.eq) x.fix = ($("pf-fix") || {value: ""}).value.trim();
     var tx0 = $("pf-tox"); if(tx0) x.tox = tx0.dataset.v === "1";
@@ -2464,7 +2464,7 @@ document.getElementById('tbody').innerHTML = POSTES.map(p=>`
       statut: type === "div" ? "div" : "ok", conso: 0, releve: aujFR(),
       hist: [[aujFR(), "Poste installé"]]
     };
-    var tx = tfEq.est(type); if(tx){ x.eq = {nom: tx.nom, ic: tx.ic}; x.infos = BINF;
+    var tx = tfEq.est(type); if(tx){ x.eq = {nom: tx.nom, ic: tx.ic}; x.infos = BINF; if(Object.keys(BFX).length) x.fx = BFX; BFX = {};
       /* le suivant est souvent du même modèle : on garde les choix de liste, pas les textes (n° de série, année…) */
       BINF = BINF.filter(function(q){ return tx.infos.some(function(c){ return c.n === q[0] && c.t === "choix"; }); }); }
     if(dir && dir.nom) x.nom = dir.nom;
