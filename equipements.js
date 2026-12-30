@@ -62,20 +62,20 @@
       ["localpiscine", "Local technique", "🧰", ["Emplacement de la clé|texte"], ["Propre et ventilé|ouinon", "Produits rangés|ouinon", "Coffret électrique en bon état|ouinon"]]]},
     /* 25/12 (Jo : « pourquoi ici j'ai pas le truc Ekomille comme on a vu ») : l'Ekomille construit brique par brique, tout se modifie.
        Le type nuisible d'origine « Ekomille » garde sa fiche fixe pour les appareils déjà posés. */
-    nuisplus: {nom: "Nuisibles à modifier", ic: "🪤", t: [
-      ["appatage", "Poste d'appâtage (modifiable)", "🐀", ["Produit posé|texte"], ["Consommation|pct", "Indices de présence|choix|Aucun,Crottes,Grignotage,Rongeur vu", ETAT],
+    nuisplus: {nom: "Nuisibles", ic: "🪤", t: [
+      ["appatage", "Poste d'appâtage", "🐀", ["Produit posé|texte"], ["Consommation|pct", "Indices de présence|choix|Aucun,Crottes,Grignotage,Rongeur vu", ETAT],
         ["Bloc remplacé|prod", "Poste nettoyé", "Poste déplacé|texte", "Poste abîmé ou disparu|texte|1"], []],
-      ["deiv", "DEIV (modifiable)", "💡", ["Nombre de tubes|nombre"], ["Captures|titre", "Mouches|nombre", "Moucherons|nombre", "Guêpes|nombre", "Autres insectes|nombre", "Entretien|titre", "Plaque de glu changée|ouinon", "Tubes changés|ouinon", ETAT],
+      ["deiv", "DEIV", "💡", ["Nombre de tubes|nombre"], ["Captures|titre", "Mouches|nombre", "Moucherons|nombre", "Guêpes|nombre", "Autres insectes|nombre", "Entretien|titre", "Plaque de glu changée|ouinon", "Tubes changés|ouinon", ETAT],
         ["Appareil nettoyé", "Appareil en panne|texte|1"], []],
-      ["mecanique", "Piège mécanique (modifiable)", "🪤", [], ["Capture|choix|Aucune,Souris,Rat,Autre", "Réarmé|ouinon", "Appât changé|ouinon", ETAT],
+      ["mecanique", "Piège mécanique", "🪤", [], ["Capture|choix|Aucune,Souris,Rat,Autre", "Réarmé|ouinon", "Appât changé|ouinon", ETAT],
         ["Déclenché à vide", "Piège déplacé|texte", "Piège abîmé ou disparu|texte|1"], []],
-      ["glu", "Piège glu blattes (modifiable)", "🪳", [], ["Plaque changée|ouinon", "Stade observé|choix|Aucun,Larves,Adultes,Les deux", ETAT],
+      ["glu", "Piège glu blattes", "🪳", [], ["Plaque changée|ouinon", "Stade observé|choix|Aucun,Larves,Adultes,Les deux", ETAT],
         ["Piège déplacé|texte", "Piège abîmé ou disparu|texte|1"], ["Blattes capturées"]],
-      ["pheromones", "Piège phéromones (modifiable)", "🦋", ["Insecte ciblé|texte"], ["Capsule changée|ouinon", "Plaque changée|ouinon", ETAT],
+      ["pheromones", "Piège phéromones", "🦋", ["Insecte ciblé|texte"], ["Capsule changée|ouinon", "Plaque changée|ouinon", ETAT],
         ["Piège déplacé|texte", "Piège abîmé ou disparu|texte|1"], ["Insectes capturés"]],
-      ["monitoring", "Monitoring (modifiable)", "📊", [], ["Grignotage|pct", "Indices de présence|choix|Aucun,Crottes,Grignotage,Rongeur vu", ETAT],
+      ["monitoring", "Monitoring", "📊", [], ["Grignotage|pct", "Indices de présence|choix|Aucun,Crottes,Grignotage,Rongeur vu", ETAT],
         ["Bloc remplacé|prod", "Poste déplacé|texte", "Poste abîmé ou disparu|texte|1"], []],
-      ["ekomille", "Ekomille (modifiable)", "🪤", ["N° de série|texte", "Emplacement précis|texte"], ["Espèce|choix|Souris,Rat,Autre", "Entretien de l’appareil|titre", "Bac de collecte vidé|ouinon", "Liquide conservateur (Ekofix)|choix|RAS,Complété,Changé", "Graines / appât rechargés|ouinon", ETAT],
+      ["ekomille", "Ekomille", "🪤", ["N° de série|texte", "Emplacement précis|texte"], ["Espèce|choix|Souris,Rat,Autre", "Entretien de l’appareil|titre", "Bac de collecte vidé|ouinon", "Liquide conservateur (Ekofix)|choix|RAS,Complété,Changé", "Graines / appât rechargés|ouinon", ETAT],
         ["Appareil nettoyé", "Déplacé|texte", "Appareil abîmé|texte|1"], ["Rongeurs capturés"]]]}
   };
   var ICONES = "🧯 💡 💧 🚨 🔔 🚪 🔧 🔥 ❄️ 🌀 ⚙️ 🛢️ 🕳️ ⚡ 📷 🔒 🛗 🌿 🐀 🪤 🧰".split(" ");
@@ -95,6 +95,13 @@
     var ch = false; v.types.forEach(function(t){ if(!t || t.com) return; t.com = 1; ch = true; t.infos = t.infos || [];
       var mx = 0; t.infos.forEach(function(c){ var n = +String(c.id).slice(1); if(n > mx) mx = n; });
       ["Marque", "Modèle", "N° de série"].slice().reverse().forEach(function(n){ if(!t.infos.some(function(c){ return String(c.n).toLowerCase() === n.toLowerCase(); })) t.infos.unshift({id: "c" + (++mx), n: n, t: "texte", o: [], u: ""}); }); });
+    /* 30/12 (patron : « c'est pas cohérent », « fais le ») : plus de verrou. Les 7 équipements nuisibles prennent d'office la fiche réglable (celle des Réglages), sous le même nom ; l'ancien type fixe est masqué, ses équipements déjà posés gardent leur fiche. Une seule fois. */
+    if(!v.mig7){ v.mig7 = 1; ch = true; var N7 = {pa: "appatage", div: "deiv", eko: "ekomille", mec: "mecanique", glu: "glu", phe: "pheromones", mon: "monitoring"};
+      BASE.forEach(function(b){ var o = v.base[b[0]] = v.base[b[0]] || {}; if(o.rpl) return; var m = MOD.nuisplus.t.filter(function(z){ return z[0] === N7[b[0]]; })[0]; if(!m) return;
+        var t = duModele("nuisplus", m), d = v.types.filter(function(z){ return z.id === t.id; })[0];
+        if(!d){ t.nom = o.nom || b[1]; t.ic = o.ic || b[2]; if(o.prix) t.prix = o.prix; if(o.pose) t.pose = o.pose; if(o.off) t.off = 1;
+          (o.ctrls || []).forEach(function(c, i){ var c2 = JSON.parse(JSON.stringify(c)); c2.id = "x" + i; t.ctrls.push(c2); }); v.types.push(t); }
+        o.off = 1; o.rpl = 1; }); }
     if(ch){ try{ localStorage.setItem(CLE, JSON.stringify(v)); }catch(e){} }
     return v; }
   function ecrire(v){ try{ localStorage.setItem(CLE, JSON.stringify(v)); return true; }catch(e){ return false; } }
@@ -251,9 +258,6 @@
     panneau(tete("Nouvel équipement", "Tape son nom : on te propose un modèle prêt. Tu pourras le personnaliser plus tard.")
       + '<div class="eqc eqch"><label for="eq-q">Quel équipement veux-tu suivre ?</label><input type="text" id="eq-q" autocomplete="off" placeholder="ex. chauffe-eau, extincteur, portail…" oninput="tfEq.cherche(this.value)" onkeydown="if(event.key===\'Enter\'){var a=document.querySelector(\'#eq-sug a\');if(a)a.click()}"><div id="eq-sug"></div></div>'
       + '<p class="eqou">ou choisis dans ton métier</p>'
-      + (function(){ var reste = BASE.some(function(b){ return !la[b[0]]; }), nm = {}; T.tous().forEach(function(t){ if(t.base) nm[t.id] = t; });
-        return '<details class="eqc eqmet"><summary><i>🐀</i><b>Nuisibles</b><small>' + (reste ? BASE.length + ' modèles' : '✓ dans ta liste') + '</small></summary>' + (reste ? '<a class="eqadd" onclick="tfEq.prendsBase()">Tout ajouter</a>' : "")
-          + BASE.map(function(b){ var t = nm[b[0]]; return '<a class="eqm" onclick="tfEq.ajoute(\'base\',\'' + b[0] + '\')"><i>' + t.ic + '</i><b>' + esc(t.nom) + '</b><small>' + (la[b[0]] ? "dans ta liste" : "") + '</small></a>'; }).join("") + '</details>'; })()
       + Object.keys(MOD).map(function(k){ var reste = MOD[k].t.some(function(m){ return !la["m_" + m[0]]; });
         return '<details class="eqc eqmet"><summary><i>' + MOD[k].ic + '</i><b>' + MOD[k].nom + '</b><small>' + (reste ? MOD[k].t.length + ' modèles' : '✓ dans ta liste') + '</small></summary>' + (reste ? '<a class="eqadd" onclick="tfEq.prends(\'' + k + '\')">Tout ajouter</a>' : "")
           + MOD[k].t.map(function(m, i){ var d = la["m_" + m[0]]; return '<a class="eqm" onclick="tfEq.ajoute(\'' + k + '\',' + i + ')"><i>' + m[2] + '</i><b>' + m[1] + '</b><small>' + (d ? "dans ta liste" : "") + '</small></a>'; }).join("") + '</details>'; }).join(""));
@@ -262,8 +266,7 @@
   var sansAcc = function(x){ return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, ""); };
   T.cherche = function(q){ var box = document.getElementById("eq-sug"); if(!box) return; var n = sansAcc(q).trim(), h = "", la = {}, exact = false; T.tous().forEach(function(t){ la[t.id] = !t.off; if(sansAcc(t.nom) === n && !t.off) exact = true; });
     if(n.length > 1){ var L = [], nm = {}; T.tous().forEach(function(t){ if(t.base) nm[t.id] = t; });
-      BASE.forEach(function(b){ var t = nm[b[0]]; if(sansAcc(t.nom).indexOf(n) > -1) L.push(["base", "'" + b[0] + "'", t.ic, t.nom, "Nuisibles", la[b[0]]]); });
-      Object.keys(MOD).forEach(function(k){ if(k === "nuisplus") return; MOD[k].t.forEach(function(m, i){ if(sansAcc(m[1]).indexOf(n) > -1) L.push([k, i, m[2], m[1], MOD[k].nom, la["m_" + m[0]]]); }); });
+      Object.keys(MOD).forEach(function(k){ MOD[k].t.forEach(function(m, i){ if(sansAcc(m[1]).indexOf(n) > -1) L.push([k, i, m[2], m[1], MOD[k].nom, la["m_" + m[0]]]); }); });
       T.tous().forEach(function(t){ if(!t.base && !/^m_/.test(t.id) && sansAcc(t.nom).indexOf(n) > -1) L.push(["", "", t.ic, t.nom, "Mes équipements", true]); });
       h = L.slice(0, 6).map(function(r){ return r[5] ? '<span class="eqm la"><i>' + r[2] + '</i><b>' + esc(r[3]) + '</b><small>déjà dans ta liste</small></span>' : '<a class="eqm" onclick="tfEq.ajoute(\'' + r[0] + '\',' + r[1] + ')"><i>' + r[2] + '</i><b>' + esc(r[3]) + '</b><em>' + esc(r[4]) + '</em><u>Ajouter</u></a>'; }).join("");
       if(!exact && !L.some(function(r){ return sansAcc(r[3]) === n; })) h += '<a class="eqm cree" onclick="tfEq.creeStd()"><i>+</i><b>Créer « ' + esc(q.trim()) + ' »</b><em>fiche standard</em></a>'; }
