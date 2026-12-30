@@ -2770,6 +2770,13 @@ const dvActifs = () => DEVAT.filter(x => x && x.etat === "attente");
 const dvDe = c => dvActifs().find(x => x.client === c);
 /* 11/12 — devis mis en attente à la main depuis le menu Actions : lié à l'intervention (iid) */
 const dvMan = v => dvActifs().find(x => x.iid === v.id) || null;
+/* 30/12 — devis signé ou refusé depuis le menu Actions : la carte le DIT (vert coche / gris croix) */
+const dvFin = v => dvMan(v) ? null : (DEVAT.slice().reverse().find(x => x && x.iid === v.id && (x.etat === "gagne" || x.etat === "perdu")) || null);
+function devisFinRetire(id){
+  const v = INTERVS.find(x => x.id === id); const x = v && dvFin(v); if(!x) return;
+  const av = x.etat; x.etat = "retire"; dvSave(); DMENU = false; render(); renderDetail();
+  toast("Statut du devis retiré · " + v.client, () => { x.etat = av; dvSave(); render(); renderDetail(); toast("Annulé"); });
+}
 function devisAttente(id){
   const v = INTERVS.find(x => x.id === id); if(!v || v.cancelled || dvMan(v)) return;
   const r = new Date(TODAYD); r.setDate(r.getDate() + 3);
@@ -3228,6 +3235,11 @@ const techs = techsOrdonnes().filter(t=>VIS.has(t.id));   /* ordre du patron */
          couleur de donnees ; type en pastille teintee ; client en pied avec
          les badges. Le badge existe en double (en-tete/pied) : le CSS montre
          l'un OU l'autre selon la hauteur du creneau. */
+      const _fin = (!v.cancelled && typeof dvFin === "function") ? dvFin(v) : null;
+      if(_fin){
+        dvwCls = " done " + (_fin.etat === "gagne" ? "dvs" : "dvk");
+        badge = _fin.etat === "gagne" ? '<span class="lbadge okd">✓ Devis signé</span>' : '<span class="lbadge dvref">✕ Devis refusé' + (_fin.motif ? " · " + _fin.motif : "") + '</span>';
+      }
       const nl = NL[v.id] || 1, li = LN[v.id] || 0;
       const lanePos = nl > 1 ? `left:calc(6px + ${li} * ((100% - 12px) / ${nl}));width:calc((100% - 12px) / ${nl} - 3px);right:auto;` : "";
       /* la carte que le trait orange traverse : elle vit MAINTENANT */
@@ -3754,7 +3766,9 @@ function renderDetail(){
   const v = INTERVS.find(x=>x.id===DID);
   if(!v) return closeDetail();
   const T = typeDe(v), M = MODES[v.mode], t = TECHS[v.tech];
-  const [sc, sl] = statusOf(v);
+  let [sc, sl] = statusOf(v);
+  { const _f = (!v.cancelled && typeof dvFin === "function") ? dvFin(v) : null;
+    if(_f) sl += '</span> <span class="dst ' + (_f.etat === "gagne" ? 'done dvok">✓ Devis signé' : 'dvref">✕ Devis refusé' + (_f.motif ? " · " + _f.motif : "")); }
   const d = new Date(v.date + "T12:00:00");
   const dateTxt = JOURS[d.getDay()] + " " + d.getDate() + " " + MOIS[d.getMonth()];
   const amt = v.montant ? v.montant + " €" : (80 + (v.id * 37) % 160).toFixed(2).replace(".", ",") + " €";
@@ -3872,6 +3886,7 @@ function renderDetail(){
     menuItems += _dm
       ? mi(`devisAttenteFin(${v.id},'gagne')`, "ok", "Devis signé") + mi(`devisAttenteFin(${v.id},'perdu')`, "x", "Devis refusé") + mi(`devisAttenteFin(${v.id},'retire')`, "back", "Retirer « devis en attente »")
       : mi(`devisAttente(${v.id})`, "hour", "Devis en attente");
+    { const _f = dvFin(v); if(_f) menuItems += mi("devisFinRetire(" + v.id + ")", "back", _f.etat === "gagne" ? "Retirer « devis signé »" : "Retirer « devis refusé »"); }
     if(!v.done) menuItems += mi(`standbyInt(${v.id})`, "phoneoff", "Client injoignable — à reprogrammer")
       + mi(`cancelInt(${v.id})`, "x", "Le client annule");
   }
@@ -6918,6 +6933,20 @@ a[href*="wa.me"]:focus-visible, [title="WhatsApp"]:focus-visible{ outline:2px so
 .ev.ticket.done.dvw.dvlate2 .mgt b{color:#7A3A35}
 .ev.ticket.done.dvw.dvlate2::before{background-image:url('data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M18%208h28M18%2056h28M22%208v8c0%208%2010%2012%2010%2016s-10%208-10%2016v8M42%208v8c0%208-10%2012-10%2016s10%208%2010%2016v8%22%20fill%3D%22none%22%20stroke%3D%22rgba%28192%2C64%2C58%2C.5%29%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E')}
 .ev.ticket.done.dvw .lbadge.dvwait{background:#FFFBEB;color:#A16207;border:1px solid #F6DE8B;position:relative;z-index:5}
+/* 30/12 — devis REFUSÉ : gris, croix, titre barré. Pas de rouge : il n'y a plus rien à faire. */
+.ev.ticket.done.dvk{background:#F7F8FA;border-color:#D5DBE4}
+.ev.ticket.done.dvk .mgl{background:#ECEFF3;color:#8C97A8}
+.ev.ticket.done.dvk .mgpin{stroke:#8C97A8}
+.ev.ticket.done.dvk .mgr{background:#F7F8FA}
+.ev.ticket.done.dvk .mgt b{color:#8C97A8;text-decoration:line-through}
+.ev.ticket.done.dvk .mgr3{color:#9AA3B2}
+.ev.ticket.done.dvk::before{background-image:url('data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M14%2014%20L50%2050%20M50%2014%20L14%2050%22%20fill%3D%22none%22%20stroke%3D%22rgba%28107%2C118%2C135%2C.45%29%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E')}
+.lbadge.dvref{background:#fff;color:#6B7687;border:1px solid #C9D1DC;position:relative;z-index:5}
+.dst.dvref{background:#EEF1F5;color:#6B7687}
+.dst.dvref,.dst.dvok{white-space:nowrap;flex:none}
+.lbadge.dvref{white-space:nowrap}
+.ev.ticket.done.dvs .mgt b{text-decoration:none}
+.bhead2 .brow2{flex-wrap:wrap;justify-content:flex-end}
 .ev.ticket.done.dvw .lbadge.dvlate{background:#FDF0EF;color:#B3261E;border:1px solid #F3C1BC;position:relative;z-index:5}
 /* la croix : deux diagonales tracées d'un coin à l'autre, PAR-DESSUS le
    contenu (z-index 4) pour qu'aucun texte ne vienne les couper. */
