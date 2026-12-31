@@ -142,3 +142,112 @@
   window.tfMenuChantiers=poser;
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", poser); else poser();
 })();
+
+/* ═══ MENU : « Réduire le menu » (31/12, patron : « tu mets un toggle et quand on clique ça réduit le menu là ») ═══
+   Éteint par défaut. Réglages › Bêta › « Réduire le menu (bouton Réduire) » : actif → le menu de gauche se replie
+   sur les icônes, sur toutes les pages, et un bouton « Réduire » reste collé en bas du menu pour le rouvrir ou le
+   replier. Deux clés : tigerflow-beta-menu-reduit = "1" (la fonction est active) et tigerflow-menu-mini = "1"
+   (le menu est replié en ce moment). Ce fichier est chargé dans le <head> : la classe est posée sur <html> avant
+   l'affichage, donc le menu ne « saute » pas à chaque changement de page. Rien ne s'applique sous la largeur où
+   la page cache déjà son menu (téléphone), ni à l'impression. Les pages sans menu ne sont pas touchées. */
+(function(){
+  var KA="tigerflow-beta-menu-reduit", KM="tigerflow-menu-mini", H=document.documentElement, tm=0, tip=null, cur=null;
+  function lit(k){ try{ return localStorage.getItem(k)==="1"; }catch(e){ return false; } }
+  function ecrit(k,v){ try{ if(v) localStorage.setItem(k,"1"); else localStorage.removeItem(k); }catch(e){} }
+  /* les fiches devis et facture cachent leur menu plus tôt que les autres pages (860 px au lieu de 760) */
+  var pg=location.pathname.split("/").pop().replace(/\.html$/,"");
+  var bp=/^(?:devis|facture)-detail$/.test(pg)?861:761;
+  /* les 4 pages qui ont une barre d'actions collée en bas, calée sur la largeur du menu */
+  var barre=/^(?:client-nouveau|intervention-nouvelle)$/.test(pg)?".savebar":/^(?:devis|facture)$/.test(pg)?".vfoot":"";
+  /* le menu défile partout quand il est plus haut que l'écran (4 pages ne le faisaient pas : le bas était coupé) */
+  var M="html.tfmini .sidebar", css=
+    "aside.sidebar{overflow-y:auto;scrollbar-width:none}aside.sidebar::-webkit-scrollbar{width:0;height:0}"
+   +".tfmr{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;gap:11px;flex:none;width:100%;margin:0;padding:11px 25px;background:inherit;border:0;border-top:1px solid rgba(255,255,255,.07);color:#7E8593;font-family:inherit;font-size:.78rem;font-weight:600;cursor:pointer;text-align:left;transition:color .13s}"
+   +".tfmr:hover{color:#fff}"
+   +".tfmr svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}"
+   +"#tfmtip{position:fixed;left:80px;top:0;z-index:500;transform:translateY(-50%);background:#171A20;color:#fff;font:600 12.5px/1 Inter,system-ui,sans-serif;padding:8px 11px;border-radius:9px;box-shadow:0 10px 26px -8px rgba(0,0,0,.5);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s}"
+   +"#tfmtip.on{opacity:1}"
+   +"@media screen and (min-width:"+bp+"px){"
+   +"html.tfmanim .sidebar{transition:width .2s ease;overflow-x:hidden}"
+   +"html.tfmanim .sidebar .nav > a,html.tfmanim .sidebar .side-user,html.tfmanim .tfmr{white-space:nowrap;overflow:hidden}"
+   +"html.tfmanim .sidebar ~ .main{transition:margin-left .2s ease}"
+   +M+"{width:72px;overflow-x:hidden}"
+   +M+" ~ .main{margin-left:72px}"
+   +(barre?"html.tfmanim "+barre+"{transition:left .2s ease}html.tfmini "+barre+"{left:72px}":"")
+   +M+" .brand{padding:16px 0 12px;justify-content:center}"
+   +M+" .brand .blogo{display:none}"
+   +M+" .brand .bmini{display:block;width:40px;height:40px;border-radius:50%}"
+   +M+" .nav{padding-left:0;padding-right:0;align-items:center}"
+   +M+" .nav > a{width:44px;height:42px;padding:0;gap:0;justify-content:center;font-size:0;flex:none}"
+   +M+" .nav > a > span:not(.i){display:none}"
+   +M+" .nav > a > svg{width:19px;height:19px;margin:0}"
+   +M+" .nav > a > .i{font-size:1.05rem;margin:0}"
+   +M+" .lprow{padding:4px 0;gap:4px;justify-content:center}"
+   +M+" .lprow > svg,"+M+" .lprow > .i,"+M+" .lprow .lpl{display:none}"
+   +M+" .lprow a{min-width:34px;height:26px;padding:0 5px;font-size:.66rem}"
+   +M+" .side-user{justify-content:center;padding:12px 0}"
+   +M+" .side-user > div:not(.umenu),"+M+" .side-user .uchev{display:none}"
+   +M+" .side-user .umenu{position:fixed;left:80px;right:auto;bottom:10px;width:232px}"
+   +M+" .tfmr{justify-content:center;padding:12px 0}"
+   +M+" .tfmr span{display:none}"
+   +M+" .tfmr svg{transform:rotate(180deg)}"
+   +"}";
+  var st=document.createElement("style"); st.id="tfmr-css"; st.textContent=css; (document.head||H).appendChild(st);
+  function etat(){ H.classList.toggle("tfmini", lit(KA)&&lit(KM)); }
+  etat();
+
+  /* le nom de l'onglet, affiché à droite de l'icône quand le menu est replié */
+  function libelle(a){
+    if(a.id==="tfmr") return "Agrandir le menu";
+    if(a.classList.contains("side-user")) return a.classList.contains("open")?"":"Mon compte";
+    var t=""; Array.prototype.forEach.call(a.childNodes, function(n){ if(n.nodeType===3) t+=n.nodeValue; });
+    t=t.replace(/\s+/g," ").trim();
+    if(a.parentNode&&a.parentNode.classList.contains("lprow")) t=a.getAttribute("title")||a.getAttribute("data-tft")||t;
+    return t||a.getAttribute("title")||a.getAttribute("data-tft")||"";
+  }
+  function cache(){
+    if(cur&&cur.hasAttribute("data-tft")){ cur.setAttribute("title", cur.getAttribute("data-tft")); cur.removeAttribute("data-tft"); }
+    cur=null; if(tip) tip.classList.remove("on");
+  }
+  function montre(a){
+    if(!H.classList.contains("tfmini")||H.classList.contains("tfmanim")||!document.body) return;
+    var tx=libelle(a); if(!tx) return;
+    /* le titre du navigateur ferait une 2e bulle par-dessus : on le range le temps du survol */
+    if(a.hasAttribute("title")){ a.setAttribute("data-tft", a.getAttribute("title")); a.removeAttribute("title"); }
+    if(!tip){ tip=document.createElement("div"); tip.id="tfmtip"; tip.setAttribute("aria-hidden","true"); document.body.appendChild(tip); }
+    var r=a.getBoundingClientRect(); tip.textContent=tx; tip.style.top=Math.round(r.top+r.height/2)+"px"; tip.classList.add("on"); cur=a;
+  }
+  document.addEventListener("mouseover", function(e){
+    var a=e.target&&e.target.closest?e.target.closest(".sidebar .nav > a,.sidebar .lprow a,.sidebar .side-user,#tfmr"):null;
+    if(a===cur) return; cache(); if(a) montre(a);
+  });
+  document.addEventListener("click", cache, true);
+  document.addEventListener("scroll", cache, true);
+
+  function bouton(){
+    var sb=document.querySelector("aside.sidebar"); if(!sb) return;
+    var b=document.getElementById("tfmr");
+    if(!lit(KA)){ if(b) b.parentNode.removeChild(b); return; }
+    if(!b){
+      b=document.createElement("button"); b.type="button"; b.id="tfmr"; b.className="tfmr";
+      b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Réduire</span>';
+      b.onclick=function(e){ e.stopPropagation(); ecrit(KM, !lit(KM)); poser(true); };
+      var u=sb.querySelector(".side-user"); if(u&&u.parentNode===sb) sb.insertBefore(b,u); else sb.appendChild(b);
+    }
+    var m=lit(KM); b.setAttribute("aria-label", m?"Agrandir le menu":"Réduire le menu"); b.setAttribute("aria-expanded", m?"false":"true");
+  }
+  /* anim = true quand on vient de cliquer : le menu glisse, puis on prévient la page que sa largeur a changé
+     (agenda, cartes). Au chargement d'une page, pas d'animation. */
+  function poser(anim){
+    cache();
+    if(anim===true){
+      H.classList.add("tfmanim"); clearTimeout(tm);
+      tm=setTimeout(function(){ H.classList.remove("tfmanim"); try{ window.dispatchEvent(new Event("resize")); }catch(e){} }, 260);
+    }
+    etat(); bouton();
+  }
+  window.tfMenuReduit=poser;
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", function(){ poser(); }); else poser();
+  /* un autre onglet du navigateur a changé le réglage : on suit */
+  window.addEventListener("storage", function(e){ if(e.key===KA||e.key===KM||e.key===null) poser(); });
+})();
