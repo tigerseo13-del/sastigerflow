@@ -1009,7 +1009,10 @@ table.sk-t{width:100%;border-collapse:separate;border-spacing:0;background:#fff;
 .skct.r{background:#FCECEA;border-color:#F5C6C1}.skct.r .num{color:#C63B33}.skct.r .kico{background:#FADDD9}.skct.r .kico svg{stroke:#C63B33}
 .skct.o{background:#FBF3D9;border-color:#EEDFAE}.skct.o .kico{background:rgba(255,255,255,.72)}.skct.o .kico svg{stroke:#A16207}
 .skct.g{background:#E6F6EF;border-color:#BFE5D8}.skct.g .kico{background:rgba(255,255,255,.72)}.skct.g .kico svg{stroke:#047857}
+.skct.b{background:#E9EEF6;border-color:#C6D2E4}.skct.b .num{color:#1E3350}.skct.b .kico{background:rgba(255,255,255,.72)}.skct.b .kico svg{stroke:#1E3350}
 .skct.on{outline:2.5px solid #FF5A1F;outline-offset:2px}
+/* 31/12 : fenêtre moyenne (901 à 1230 px), où le chiffre dépassait de la cartouche : sans l'icône et avec un chiffre un peu plus petit, tout tient */
+@media(min-width:901px) and (max-width:1230px){.skct{grid-template-columns:1fr;padding:14px 15px}.skct>*{grid-column:1}.skct .kico{display:none}.skct .num{font-size:1.3rem}.skct .lbl{white-space:nowrap}}
 @media(max-width:900px){.skcts{grid-template-columns:1fr 1fr;gap:9px}.skct{padding:12px 14px}.skct .num{font-size:1.2rem}}
 .skals{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:8px}
 .skal{border:1px solid #EEF0F4;border-radius:14px;padding:12px 14px}.skal.pb{border-color:#F3B9A0;background:#FFF8F4}
@@ -1439,7 +1442,7 @@ window.skEtiq=function(){ var go=function(){ var e=document.getElementById("sk-p
   if(window.qrcode){ go(); return; } var sc=document.createElement("script"); sc.src="qrcode.min.js"; sc.onload=go; sc.onerror=function(){ toast("Impossible de préparer les étiquettes"); }; document.head.appendChild(sc); };
 window.TABV=function(){ return TAB; };
 window.skOu2=function(v){ OU=v; if(lieu(TAB)) TAB=""; paint(); };
-window.skTab=function(t){ var av=TAB; TAB=t; ART=""; OU=""; FT="c"; var g=document.getElementById("sk-ou2"); if(g) g.value=""; paint(); try{ if(!lieu(t)&&!lieu(av)) window.scrollTo(0,0); }catch(e){} };
+window.skTab=function(t){ var av=TAB; TAB=t; ART=""; OU=""; FT="c"; ET=""; /* 31/12 : changer d'onglet remontre tout, le tri d'une cartouche ne reste pas */ var g=document.getElementById("sk-ou2"); if(g) g.value=""; paint(); try{ if(!lieu(t)&&!lieu(av)) window.scrollTo(0,0); }catch(e){} };
 window.skFt=function(t){ FT=t; paint(); };
 function show(h){ var m=document.getElementById("sk-m"), sel="input:not([type=checkbox]):not([type=file]),textarea,select", k=[].slice.call(m.querySelectorAll(sel)).indexOf(document.activeElement), ouvert=document.getElementById("sk-ov").classList.contains("on");
   m.style.maxWidth=""; m.innerHTML=h; document.getElementById("sk-ov").classList.add("on"); document.getElementById("sk-ov").classList.toggle("side",CTX.k==="mat");
@@ -1485,7 +1488,7 @@ function paint(){
   var tb=function(k,t,n,r){ return '<button class="'+((lieu(TAB)?"v":TAB)===k?"on":"")+'" onclick="skTab(\''+k+'\')">'+t+(n?' <span class="tn'+(r?" r":"")+'">'+n+'</span>':'')+'</button>'; };
   document.getElementById("sk-tabs").className="sk-tabs pl";
   document.getElementById("sk-tabs").style.display=(!peut("voir"))?"none":"";
-  document.getElementById("sk-tabs").innerHTML=tb("v",'Véhicules<span class="hm"> et dépôt</span>',aCh.length||L.length,aCh.length>0)+tb("","Consommables",cons().length)+(on("mat")?tb("m","Matériel",(function(){ var u={}; mats().forEach(function(p){ u[p.nom]=1; }); return Object.keys(u).length; })()):"")+(on("fact")?tb("f","À facturer",nf2,1):"")+(TAB==="h"?tb("h","Mouvements"):"")+
+  document.getElementById("sk-tabs").innerHTML=tb("v",'Véhicules<span class="hm"> et dépôt</span>',aCh.length||L.length,aCh.length>0)+tb("","Consommables",cons().length)+(on("mat")?tb("m","Matériel",mats().length /* 31/12 : compte les pastilles (un matériel rangé à deux endroits = deux pastilles), comme les groupes en dessous */):"")+(on("fact")?tb("f","À facturer",nf2,1):"")+(TAB==="h"?tb("h","Mouvements"):"")+
     '<span class="sk-tr"><button onclick="skPlus()">Outils</button>'+(VUE==="g"?'<button class="skgear" title="Réglages du stock" aria-label="Réglages du stock" onclick="skRegl()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;vertical-align:-3px"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3h0a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8v0a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>':'')+'</span>';
   /* 03/12 (ergonomie, patron : « fais tout ») — deux boutons qui disent ce qu'ils font, à la place de « + Mouvement » */
   var ac=document.getElementById("sk-act"); if(ac) ac.innerHTML=(peut("cmd")?'<button class="skb w" onclick="skRecu()">Recevoir</button>':'')+(peut("move")&&C.length?'<button class="btn-top-new" onclick="skCharge()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="width:15px;height:15px"><path d="M12 5v14M5 12h14"/></svg>Charger un véhicule</button>':'')+'<button class="skb w skmo" onclick="skPlus()">Outils</button>'+(VUE==="g"?'<button class="skb w skmo" aria-label="Réglages du stock" onclick="skRegl()">⚙</button>':'');
@@ -1508,7 +1511,7 @@ function paint(){
   else if(!TAB){
     /* 02/12 : bandeaux « il lui manque » retirés (déjà sur les cartes de l'accueil) */
     var large=false, cols=L;
-    if(ET!=="") P=P.filter(function(p){ return String(pire(p))===ET; });
+    /* 31/12 : le tri par cartouche se fait dans consPast (un bloc par cartouche), plus par « le lieu le moins bien servi » */
     /* 31/12 : des pastilles rangées par « ce qu'il y a à faire », plus de tableau ni de liste à part pour le téléphone (voir consPast) */
     h+=outils()+consPast(P);
   }else{
@@ -2090,6 +2093,18 @@ function listeEt(a){ return a.length>1?a.slice(0,-1).join(", ")+" et "+a[a.lengt
 var ICZ={move:'<path d="M7 7h13M16 3l4 4-4 4M17 17H4M8 13l-4 4 4 4"/>',out:'<path d="M12 19V5M5 12l7-7 7 7"/>'};
 function svz(d){ return '<svg viewBox="0 0 24 24">'+d+'</svg>'; }
 /* ---- onglet Consommables ---- */
+/* 31/12 (« tu peux améliorer quoi encore ») — UNE seule façon de ranger les consommables, pour les blocs de l'onglet ET pour les 4 cartouches du haut.
+   A : à commander (un dépôt est sous son seuil, pas encore commandé) · B : il en manque dans un véhicule, donc à charger · K : commandé, en route · O : tout va bien · Z : pas encore en stock.
+   Une pastille = une chose à faire ou à suivre : un même article peut être dans A, B et K à la fois. */
+function rangs(P){ var D=deps(), C=cams(), R={A:[],B:[],K:[],O:[],Z:[]};
+  P.forEach(function(p){ var c=S.cmd[p.id], t=0, dq=D.filter(function(d){ return etat(d.id,p.id)>0; }), mq=C.filter(function(v){ return etat(v.id,p.id)>0; });
+    S.lieux.forEach(function(l){ t+=q(l.id,p.id); });
+    if(!c) dq.forEach(function(d){ R.A.push([p,d]); });
+    if(mq.length) R.B.push([p,mq]);
+    if(c) R.K.push(p);
+    if(!mq.length&&!c&&!dq.length){ if(t>0) R.O.push(p); else R.Z.push(p); } });
+  return R; }
+var ETN={B:"À charger",A:"À commander",K:"Commandé",O:"Tout va bien"};
 function consPast(P){ var D=deps(), C=cams();
   if(!cons().length) return '<div class="sk-card skvide"><b>Aucun consommable</b><span>Appâts, gels, gants… ajoutez-les pour savoir combien il en reste, et où.</span>'+(peut("art")?'<button class="skb o" onclick="skProdK(\'c\')">+ Ajouter un consommable</button>':'')+'</div>';
   if(!P.length) return '<div class="skz skzv">Aucun article ne correspond. <a href="#" class="sk-lk" onclick="event.preventDefault();skToutCons()">Tout afficher</a></div>';
@@ -2100,10 +2115,9 @@ function consPast(P){ var D=deps(), C=cams();
   var tPer=function(p){ var e=perEtat(p.id), x=S.lot[p.id]; if(!e||!x||!x.per) return ""; var z=x.per.split("-"); return ' <em class="tg pe'+(e===2?" x":"")+'">'+(e===2?"périmé":"périme "+z[1]+"/"+z[0])+'</em>'; };
   /* A : à commander (le dépôt est sous son seuil, pas encore commandé) · B : il en manque dans un véhicule · K : commandé, en route · O : tout va bien · Z : pas encore en stock.
      Une pastille = une chose à faire : un article à commander ET qui manque à un véhicule a donc une pastille dans chaque bloc. */
-  var A=[], B=[], K=[], O=[], Z=[];
-  P.forEach(function(p){ var c=S.cmd[p.id], dq=D.filter(function(d){ return etat(d.id,p.id)>0; }), mq=C.filter(function(v){ return etat(v.id,p.id)>0; });
-    if(!c) dq.forEach(function(d){ A.push([p,d]); });
-    if(mq.length) B.push([p,mq]); else if(c) K.push(p); else if(!dq.length){ if(tot(p)>0) O.push(p); else Z.push(p); } });
+  var R=rangs(P), A=R.A, B=R.B, K=R.K, O=R.O, Z=R.Z;
+  /* 31/12 : un clic sur une cartouche ne montre que son bloc (ET), un deuxième clic ou « Tout afficher » remontre tout */
+  var seul=ETN[ET]?ET:"", voir=function(k){ return !seul||seul===k; };
   A.sort(function(a,b){ return (q(a[1].id,a[0].id)>0?1:0)-(q(b[1].id,b[0].id)>0?1:0); });
   var rg=function(x){ return x[1].some(function(v){ return q(v.id,x[0].id)===0; })?0:1; }; B.sort(function(a,b){ return rg(a)-rg(b); });
   var pA=function(x){ var p=x[0], d=x[1], n=q(d.id,p.id);
@@ -2118,14 +2132,16 @@ function consPast(P){ var D=deps(), C=cams();
     return '<div class="skz"><div class="sknh"><i style="background:'+col+'"></i><b>'+titre+'</b><span class="cnt">'+X.length+'</span>'+(droite||'')+'</div><div class="sknps">'+v.map(f).join("")+'</div>'+
       (r.length?'<details class="flabs"><summary>Voir les '+r.length+' autres</summary><div class="sknps">'+r.map(f).join("")+'</div></details>':'')+(pied||'')+'</div>'; };
   var aide='<small>Un clic sur un article : où il est, le déplacer, le corriger</small>', h="";
-  if(B.length){ var V=[]; B.forEach(function(x){ x[1].forEach(function(v){ if(V.indexOf(v)<0) V.push(v); }); }); V.sort(function(a,b){ return aCharger(b).length-aCharger(a).length; });
+  if(B.length&&voir("B")){ var V=[]; B.forEach(function(x){ x[1].forEach(function(v){ if(V.indexOf(v)<0) V.push(v); }); }); V.sort(function(a,b){ return aCharger(b).length-aCharger(a).length; });
     h+=bloc("#F3A93A","Il en manque dans un véhicule",B,pB,peut("move")?'<span class="skza">'+V.slice(0,3).map(function(v){ return '<button class="skzb" title="Charger '+esc(nomL(v))+' depuis le dépôt" onclick="skCharge(\''+v.id+'\')">'+avatar(v)+'Charger '+esc(nomL(v))+' ('+aCharger(v).length+')</button>'; }).join("")+'</span>':''); }
-  if(A.length){ var DD=[]; A.forEach(function(x){ if(DD.indexOf(x[1])<0) DD.push(x[1]); });
+  if(A.length&&voir("A")){ var DD=[]; A.forEach(function(x){ if(DD.indexOf(x[1])<0) DD.push(x[1]); });
     h+=bloc("#F3A93A","À commander",A,pA,peut("cmd")?'<span class="skza">'+DD.slice(0,2).map(function(d){ return '<button class="skzb t" onclick="skCommande(\''+d.id+'\')">'+svz(IC.bag)+'Commander'+(D.length>1?" pour "+esc(d.nom):"")+' ('+aCmd(d).length+')</button>'; }).join("")+'</span>':''); }
-  if(K.length) h+=bloc("#1E3350","Commandé, en route",K,pK,peut("cmd")?'<span class="skza"><button class="skzb t" onclick="skRecu()">'+svz(ICB.c)+'Recevoir</button></span>':'');
+  if(K.length&&voir("K")) h+=bloc("#1E3350","Commandé, en route",K,pK,peut("cmd")?'<span class="skza"><button class="skzb t" onclick="skRecu()">'+svz(ICB.c)+'Recevoir</button></span>':'');
   var piedZ=(O.length&&Z.length)?'<details class="flabs"><summary>'+pl(Z.length,"article")+' sans stock pour l\'instant</summary><div class="sknps">'+Z.map(pZ).join("")+'</div></details>':'';
-  if(O.length) h+=bloc("#2FA862","Tout va bien",O,pO,aide,piedZ);
-  else if(Z.length) h+=bloc("#C9D2DF","Pas encore en stock",Z,pZ,aide);
+  if(voir("O")){ if(O.length) h+=bloc("#2FA862","Tout va bien",O,pO,aide,piedZ);
+    else if(Z.length&&!seul) h+=bloc("#C9D2DF","Pas encore en stock",Z,pZ,aide); }
+  if(seul){ var RIEN={B:"Rien à charger : aucun véhicule ne manque de rien.",A:"Rien à commander pour l\'instant.",K:"Aucune commande en route.",O:"Aucun article n\'est au complet pour l\'instant."};
+    h+='<div class="skz skzv">'+(h?"Les autres articles sont masqués.":"✓ "+RIEN[seul])+' <a href="#" class="sk-lk" onclick="event.preventDefault();skToutCons()">Tout afficher</a></div>'; }
   return h; }
 window.skToutCons=function(){ ET=""; CAT=""; paint(); };
 /* ---- onglet Matériel ---- */
@@ -2210,12 +2226,19 @@ function compteurs(){
     var f2=function(k){ return "skEtT('m','"+k+"')"; }, e2=EF.m;
     return '<div class="skcts">'+c(f2("r"),e2==="r",pl(H.r.length,"matériel"),"En panne ou à contrôler","r",IW,qui(H.r,"aucun"))+c(f2("o"),e2==="o",pl(H.o.length,"matériel"),"Contrôle bientôt","o",IH,qui(H.o,"aucun"))+
       c(f2("g"),e2==="g",pl(H.g.length,"matériel"),"En état","g",IK,qui(H.g,"aucun"))+c(f2(""),false,pl(MM.length,"matériel"),"Tout le matériel","n",ICB.m,pl(un,"unité")+" au total")+'</div>'; }
-  var A=cons(), n=[0,0,0], N=[[],[],[]]; A.forEach(function(p){ var w=pire(p); n[w]++; N[w].push(p.nom.replace(/ \d+ ?(g|L|kg)$/,"")); });
-  var f3=function(k){ return "skEt('"+k+"')"; };
-  return '<div class="skcts">'+c(f3("2"),ET==="2",pl(n[2],"article"),"En rupture","r",IW,qui(N[2],"aucun"))+c(f3("1"),ET==="1",pl(n[1],"article"),"Bientôt fini","o",IH,qui(N[1],"aucun"))+
-    c(f3("0"),ET==="0",pl(n[0],"article"),"Stock OK","g",IK,"rien à faire")+c(f3(""),false,pl(A.length,"article"),"Tous les consommables","n",IC.box,pl(S.lieux.length,"lieu").replace("lieus","lieux")+(on("prix")&&valeur().t>0?" · "+eur(valeur().t)+" HT":""))+'</div>'; }
+  /* 31/12 (« tu peux améliorer quoi encore ») — les 4 cartouches comptent et parlent comme les blocs de l'onglet Consommables (rangs).
+     Avant : « En rupture : 1 article » dès qu'UN camion n'avait plus de gants, alors que le dépôt en avait 6 et disait « Rien à commander ».
+     Une cartouche à zéro reste blanche : une couleur veut dire qu'il y a quelque chose à voir. Elles restent LES MÊMES sur tous les onglets (03/12). */
+  var R=rangs(cons()), V=[], nA=[]; R.B.forEach(function(x){ x[1].forEach(function(v){ if(V.indexOf(v)<0) V.push(v); }); }); V.sort(function(a,b){ return aCharger(b).length-aCharger(a).length; });
+  R.A.forEach(function(x){ var t=x[0].nom.replace(/ \d+ ?(g|L|kg)$/,""); if(nA.indexOf(t)<0) nA.push(t); });
+  var tard=R.K.filter(function(p){ return retard(p.id); }).length, f3=function(k){ return "skEt('"+k+"')"; }, z=function(n,cl){ return n?cl:"n"; };
+  return '<div class="skcts">'+
+    c(f3("B"),ET==="B",pl(R.B.length,"article"),ETN.B,z(R.B.length,"o"),IC.truck,R.B.length?"pour "+(V.length>2?pl(V.length,"véhicule"):esc(listeEt(V.map(nomL)))):"rien à charger")+
+    c(f3("A"),ET==="A",pl(R.A.length,"article"),ETN.A,z(R.A.length,"r"),IC.bag,qui(nA,"rien à commander"))+
+    c(f3("K"),ET==="K",pl(R.K.length,"article"),ETN.K,z(R.K.length,"b"),IH,R.K.length?(tard?"dont "+tard+" en retard":"en route"):"rien en route")+
+    c(f3("O"),ET==="O",pl(R.O.length,"article"),ETN.O,z(R.O.length,"g"),IK,on("prix")&&valeur().t>0?"stock total "+eur(valeur().t)+" HT":"rien à faire")+'</div>'; }
 window.skEtT=function(t,k){ EF[t]=(EF[t]===k)?"":k; paint(); };
-window.skEt=function(k){ ET=(ET===k)?"":k; if(TAB!==""){ TAB=""; OU=""; var g=document.getElementById("sk-ou2"); if(g) g.value=""; } paint(); };
+window.skEt=function(k){ /* 31/12 : depuis un autre onglet, un clic montre toujours le bloc demandé ; sur l'onglet Consommables, un deuxième clic remontre tout */ ET=(ET===k&&TAB==="")?"":k; if(TAB!==""){ TAB=""; OU=""; var g=document.getElementById("sk-ou2"); if(g) g.value=""; } paint(); };
 window.skFind=function(v){ Q=v; paint(); var e=document.getElementById("sk-find"); if(e){ e.focus(); try{ e.setSelectionRange(v.length,v.length); }catch(x){} } };
 window.skCat=function(i){ CAT=i<0?"":(cats()[i]||""); paint(); };
 window.skMetier=function(m){ S=demo(m); norm(); TAB="v"; ART=""; Q=""; CAT=""; UNDO=""; save(); paint(); toast("Exemple : "+({general:"général",nuisibles:"nuisibles",plomberie:"plomberie",assainissement:"assainissement",nettoyage:"nettoyage"})[S.metier]); };
