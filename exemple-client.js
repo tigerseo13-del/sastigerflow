@@ -106,7 +106,7 @@
   function poser(){
     var on=actif();
     Array.prototype.forEach.call(document.querySelectorAll('a[href="taches.html"]'), function(t){
-      var p=t.parentNode; if(!p||!p.querySelector('a[href="reglages.html"]')||!p.querySelector('a[href="clients.html"]')) return; /* un vrai menu, pas un lien « Voir la tâche » */
+      var p=t.parentNode; if(!p||!p.querySelector('a[href="reglages.html"]')||!(p.querySelector('a[href="clients.html"]')||p.querySelector('a[href="calendrier.html"]'))) return; /* un vrai menu, pas un lien « Voir la tâche » (31/12 : sur la page Clients, le lien Clients est « # » : le lien Calendrier compte aussi) */
       var deja=p.querySelector('a[href="stock.html"]');
       if(deja&&!deja.hasAttribute("data-tfstock")) return; /* la page Stock a déjà son lien en dur */
       if(!on){ if(deja) p.removeChild(deja); return; }
